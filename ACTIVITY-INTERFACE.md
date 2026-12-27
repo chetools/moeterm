@@ -294,6 +294,12 @@ fails validation and the whole write is rejected).
 | `sparkKey` | string | — | The series the trend plot should draw. See the selection order below. |
 | `sparkRefKey` | string | — | A `data` field whose current value is drawn as a dashed reference line on the trend plot (typically a setpoint), and the plot's scale expands to include it. The value is coerced to a number; if it does not coerce to a finite number, no line is drawn. |
 | `fields` | array of string | auto | The `data` fields shown in the card's detail line, in order. See below. |
+| `labels` | object (string → string) | — | Display label per field key, used in the detail line and as the big number's caption. See *Field presentation*. |
+| `units` | object (string → string) | — | Unit per field key, appended after a numeric value in the detail line. |
+| `precisions` | object (string → string) | — | Decimal count per field key, as a one-character string `"0"`–`"6"`. See *Field presentation* for why it is a string. |
+| `plot` | string | `"trend"` | The card's visual: `"trend"`, `"trend-axis"`, `"dual"`, `"xy"`, or `"bar"` (§8). An absent or unknown value gives `"trend"`. |
+| `sparkKey2` | string | — | The second series, for the `dual` and `xy` plots. |
+| `barMin`, `barMax` | number | — | The bar plot's range. Both must be present, numeric, and `barMax` greater than `barMin`, or the card falls back to the trend. |
 | `joining` | string | `"closed"` | `"open"` / `"closed"` / `"admit-one"` — registration state. Managed by the console, not by activities. |
 | `admitSlots` | number 0–100 | 0 | Remaining single admissions while `joining` is `"admit-one"`. Console-managed. |
 
@@ -316,6 +322,23 @@ in `fields` is a trap: the key is present, so it is shown — rendered
 by the number formatter's fallback as the literal text
 `[object Object]`. Nested values are not rendered on the card today.
 
+**Field presentation.** Three flat maps — `labels`, `units`,
+`precisions` — present each field properly in the detail line: the
+label replaces the raw key, a numeric value is formatted to the
+field's precision when one is set (exactly that many decimals,
+replacing the global rule of §8 for that field), and the unit is
+appended after the value. The label also captions the big number
+when the field is `sortBy`; precisions and units apply only to the
+detail line, and only to finite numeric values — strings and
+booleans render as before. Malformed entries degrade per field to
+the default presentation, never to an error. Two writing rules,
+both forced by the validation above: the maps' values are
+**strings** (a precision is written `"2"`, not `2` — a numeric
+value inside a config map fails validation and the whole config
+write is rejected), and presentation travels as these parallel maps
+rather than as objects inside `fields`, because an object item in a
+config array fails the same validation.
+
 ## 8. How the board renders a card
 
 Every card is the same fixed size — **150 px tall**, in columns
@@ -327,16 +350,32 @@ width) — and never resizes. Its anatomy, top to bottom:
 1. Rank (from the `sortBy` ordering, row-major: ranks read left to
    right across each row, so the front runners are always at the top
    of the screen), student name, and display code.
-2. The trend plot: a canvas with a 200 × 46 drawing buffer,
-   displayed at the plot column's width when that is narrower than
-   200 px — as it usually is at the column floor — and at the full
-   200 px when the column is wider; always 46 px tall. It draws the selected
-   series from the board's trend store (§6 — fed live by reports,
-   recovered at startup), auto-scaled to the shown points' minimum and
-   maximum (the scale pads by ±0.5 when the range is under 1, and
-   expands to include the reference value). A gap in activity time
-   over 3 s breaks the line instead of interpolating across it. No
-   axes or numeric scale are drawn.
+2. The plot, in the same 46 px slot in every mode. The default is
+   the **trend**: a canvas with a 200 × 46 drawing buffer, displayed
+   at the plot column's width when that is narrower than 200 px —
+   as it usually is at the column floor — and at the full 200 px
+   when the column is wider; always 46 px tall. It draws the
+   selected series from the board's trend store (§6 — fed live by
+   reports, recovered at startup), auto-scaled to the shown points'
+   minimum and maximum (the scale pads by ±0.5 when the range is
+   under 1, and expands to include the reference value). A gap in
+   activity time over 3 s breaks the line instead of interpolating
+   across it. No axes or numeric scale are drawn. `config.plot`
+   selects the alternatives: **trend-axis** (the trend plus its
+   scale-end values drawn at the plot's left edge), **dual** (the
+   selected series and the `sparkKey2` series on one shared scale
+   and the primary series' time window, the second series in blue),
+   **xy** (the selected series' values against the `sparkKey2`
+   series' values, paired by equal activity time, points joined and
+   dotted; no reference line), and **bar** (the `sortBy` value as a
+   horizontal bar over `barMin`–`barMax`, the ends labelled, the
+   fill clamped to the range; the canvas is replaced by the bar).
+   Any plot whose inputs are missing or invalid — no second series,
+   fewer than two paired points, an absent, non-numeric, or reversed
+   bar range, a non-numeric bar value — falls back to the trend for
+   that card. Bar inputs pass a strict numeric test: a real number
+   or a plain decimal string counts; an empty string, a boolean, or
+   other text does not.
 3. The detail line: `key **value**` pairs joined by ` · `, built from
    text nodes (field names are student-controlled and are never
    interpreted as markup). Numbers are formatted by one rule
@@ -393,28 +432,20 @@ you are on the board.
 - This contract is version **1**. A change that alters existing
   behaviour (rather than adding an optional key) increments it and
   must be recorded here with the commit that made it.
+- Change record: 2026-12-27, commit `d93cc8c` — optional keys
+  added, no existing behaviour changed (version stays 1): field
+  presentation (`labels`, `units`, `precisions`, §7) and plot
+  selection (`plot`, `sparkKey2`, `barMin`, `barMax`, §8). §11's
+  sketched form for presentation — objects inside `fields` — was
+  not buildable under the database rules and was implemented as
+  parallel maps instead; §7 records the substitution.
 
 ## 11. Planned extensions — not yet implemented
 
 Recorded so a future change builds on a stated design instead of
 improvising one. **None of the following exists in the code today.**
 
-1. **Field presentation.** `config.fields` entries may also be
-   objects — `{ key, label, unit, precision }` — rendering as
-   `label **value unit**` with the number rounded to `precision`
-   decimals, replacing the global formatting rule for that field.
-   Plain string entries keep today's behaviour. (Backward compatible:
-   today's renderer treats a non-string entry as an absent field, so
-   an early config degrades to a shorter detail line, never an
-   error.)
-2. **Plot types.** A `config.plot` key selecting the card's visual:
-   `trend` (today's plot), `trend-axis` (trend plus minimum/maximum
-   scale labels), `dual` (two series on one plot; second series from
-   `config.sparkKey2`), `xy` (series plotted against another field's
-   series instead of against time), `bar` (the `sortBy` value as a
-   bar over a range from `config.barMin`/`config.barMax`, for
-   activities with no trend).
-3. **Board hardening.** Per-card change detection so a render
+1. **Board hardening.** Per-card change detection so a render
    redraws only the plots whose data changed, and downsampling of
    long series to the canvas width before drawing — the measured
    bottleneck (§8) is replotting, not DOM work.
@@ -435,8 +466,10 @@ improvising one. **None of the following exists in the code today.**
 - [ ] The field named by `sortBy` (or the default, `score`) is
       numeric and present in every report.
 - [ ] Room config for the activity (`sortBy`, `sparkKey`,
-      `sparkRefKey`, `fields`) is written down with the activity, so
-      the room can be set up without reading the activity's code.
+      `sparkRefKey`, `fields`, and as needed `labels`, `units`,
+      `precisions`, `plot`, `sparkKey2`, `barMin`, `barMax`) is
+      written down with the activity, so the room can be set up
+      without reading the activity's code.
 - [ ] Previewed on the teacher console at class scale before the
       session (the console's `?test=25` / `?test=50` URLs show the
       board layout with synthetic students; a live check with a few
