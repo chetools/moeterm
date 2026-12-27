@@ -448,9 +448,14 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
-document.getElementById("resetBtn").addEventListener("click", async () => {
+document.getElementById("resetBtn").onclick = async () => {
+  const note = document.getElementById("actionError");
+  note.textContent = "Reset room clicked — confirming in the dialog clears the room.";
   if (!confirm(`Clear the roster, names, codes, reports, and history in room “${room}”?\n` +
-               `Joining will be closed. Students must register again.`)) return;
+               `Joining will be closed. Students must register again.`)) {
+    note.textContent = "Reset cancelled — nothing was changed.";
+    return;
+  }
   clearActionError();
   try {
   await update(ref(db), {
@@ -465,8 +470,9 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
   students.clear(); roster.clear(); history = {};
   localStorage.removeItem(HISTORY_KEY);
   render();
+  note.textContent = `Room reset at ${new Date().toLocaleTimeString()} — roster empty, joining closed.`;
   } catch (err) { showActionError(err); }
-});
+};
 setInterval(renderBoardOnly, 2000);
 </script>
 </body>
