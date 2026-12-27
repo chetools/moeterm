@@ -149,7 +149,11 @@ const HISTORY_SECONDS =
   Number.isFinite(historyParam) && historyParam > 0 ? historyParam : 30;
 const HISTORY_KEY = `moeterm:history:${room}`;
 let history = {};
-let lastSave = 0;
+// Seeded to now, not 0: the restore below merges through
+// mergePoints, whose throttled save would otherwise fire on the
+// FIRST restored student and overwrite the saved entry with a
+// first-student-only snapshot before the loop finishes.
+let lastSave = Date.now();
 try {
   const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
   if (saved && Date.now() - saved.savedAt < 10 * 60_000) {

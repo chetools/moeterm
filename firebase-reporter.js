@@ -217,7 +217,7 @@ export class MoeFirebaseReporter {
     this._down = false;      // onStatus(false) already delivered
     this._announced = false; // onStatus(true) delivered for first success
     this._hasIdentity = false;
-    this._ringAdopted = false;
+    this._adoptPromise = null;
     this._disconnectArmed = false;
   }
 
@@ -311,9 +311,18 @@ export class MoeFirebaseReporter {
   // separately detects session restarts when drawing sparklines. The
   // same read seeds the sequence floor, so a fresh tab never writes
   // a lower seq than the node already has. Runs at most once per page.
-  async _adoptRing() {
-    if (this._ringAdopted) return;
-    this._ringAdopted = true;
+  // Adoption is a single shared promise: whoever arrives first (the
+  // roster listener's first-appearance branch, or init) starts it,
+  // and every later caller awaits the SAME in-flight work. Returning
+  // an already-resolved promise to init while the listener's adoption
+  // was still running would let init return — and pass its removal
+  // check — before the ring index and seq floor exist.
+  _adoptRing() {
+    if (!this._adoptPromise) this._adoptPromise = this._doAdoptRing();
+    return this._adoptPromise;
+  }
+
+  async _doAdoptRing() {
     try {
       const [histSnap, nodeSnap] = await Promise.all([
         get(ref(this.db, `rooms/${this.room}/history/${this.uid}`)),
@@ -418,6 +427,12 @@ export class MoeFirebaseReporter {
 
   async reportOnce() {
     if (!this.studentRef) { this.failures += 1; return false; }
+    // If ring adoption is still in flight, wait for it before
+    // computing anything: adoption merges into the live index, and a
+    // commit built from a pre-adoption snapshot would overwrite the
+    // merged entries and drop them from the index unpruned. Adoption
+    // is one-time and never rejects, so this costs one wait, once.
+    if (this._adoptPromise) await this._adoptPromise;
     // Index changes (new points, prunes) are computed against copies
     // and committed to this.historyKeys only after the writes land;
     // mutating the live index first orphaned server points whenever
@@ -484,11 +499,19 @@ export class MoeFirebaseReporter {
       // head: point order inside a series is not guaranteed.
       const adoptedExpired = this._adoptedAt > 0 &&
         Date.now() - this._adoptedAt > 30000;
+      // A point key this very report is rewriting is never pruned in
+      // the same update: the prune null would land after the append
+      // in the paths object and delete the live point just written.
+      const sentKeys = {};
+      for (const [key, sent] of Object.entries(sentNow)) {
+        sentKeys[key] = new Set(sent.map((e) => e.key));
+      }
       for (const [key, sent] of Object.entries(this.historyKeys)) {
         const adopted = this._adopted.get(key);
         const keep = [];
         for (const e of sent) {
-          if (e.t < t - 30 || (adoptedExpired && adopted?.has(e.key))) {
+          if (!sentKeys[key]?.has(e.key) &&
+              (e.t < t - 30 || (adoptedExpired && adopted?.has(e.key)))) {
             (prunes[key] ??= []).push(e.key);
           } else keep.push(e);
         }
@@ -508,8 +531,15 @@ export class MoeFirebaseReporter {
       // Writes landed: commit the index.
       for (const [key, keep] of keeps) this.historyKeys[key] = keep;
       for (const [key, sent] of Object.entries(sentNow)) {
-        (this.historyKeys[key] ??= []).push(...sent);
-        this.historyKeys[key].sort((a, b) => a.t - b.t);
+        // Replace, never duplicate: an index entry whose key this
+        // report just rewrote (e.g. an adopted entry kept by the
+        // sentKeys prune guard) is superseded by the live entry.
+        const keys = sentKeys[key];
+        const arr = (this.historyKeys[key] ??= [])
+          .filter((e) => !keys.has(e.key));
+        arr.push(...sent);
+        arr.sort((a, b) => a.t - b.t);
+        this.historyKeys[key] = arr;
       }
       for (const [key, keys] of Object.entries(prunes)) {
         const adopted = this._adopted.get(key);
