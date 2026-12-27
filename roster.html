@@ -482,7 +482,9 @@ async function deleteStudent(uid) {
       [`rooms/${room}/students/${r.uid}`]: null,
       [`rooms/${room}/history/${r.uid}`]: null,
     });
-    roster.delete(r.uid); students.delete(r.uid); render();
+    roster.delete(r.uid); students.delete(r.uid);
+    delete history[r.uid]; sparkChoice.delete(r.uid);
+    render();
   } catch (err) { showActionError(err); }
 }
 
@@ -583,6 +585,14 @@ function listen() {
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
+    // A departed student's local history dies with their roster
+    // entry (mirroring the database delete): retained points would
+    // otherwise be re-persisted to the cache by the next save and
+    // could surface as a stale sparkline if the same laptop (same
+    // uid) re-registers before any new series point is sampled.
+    for (const uid of Object.keys(history)) {
+      if (!roster.has(uid)) { delete history[uid]; sparkChoice.delete(uid); }
+    }
     render();
   }, showListenerError);
   onValue(ref(db, `rooms/${room}/config`), (snap) => {

@@ -139,6 +139,15 @@ try {
     // The roster listener already rendered the removal state while
     // init() was in flight; nothing here may override it or start
     // the reporter.
+  } else if (!reporter.uid && err.code !== "not-registered") {
+    // Sign-in itself never completed (init retried it for a minute
+    // before throwing): no roster listener was ever attached, so
+    // nothing can recover this page in place. Say so plainly instead
+    // of promising a recovery that cannot arrive.
+    document.getElementById("name").textContent = "Connection problem";
+    document.getElementById("status").textContent =
+      `Failed: ${err.code || err.message} — check the connection and reload this page.`;
+    document.getElementById("joinLink").hidden = false;
   } else {
     document.getElementById("name").textContent =
       err.code === "not-registered" ? "Not registered" : "Connection problem";
