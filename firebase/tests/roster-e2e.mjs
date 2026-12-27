@@ -182,7 +182,12 @@ async function wipeRoom(teacher) {
     const res = await db(teacher, "PATCH", "", paths);
     if (!res.ok) return false;
   }
-  const after = (await get(teacher, `rooms/${room}`)).data;
+  // The verification read must itself succeed: db() maps a failed
+  // read to data === null, which would otherwise read as "empty room"
+  // and let the run proceed on unverified, possibly dirty state.
+  const afterRes = await get(teacher, `rooms/${room}`);
+  if (!afterRes.ok) return false;
+  const after = afterRes.data;
   return after === null ||
     ["students", "history", "roster", "names", "codes", "config"]
       .every((n) => after[n] == null);
@@ -312,13 +317,13 @@ try {
   const b2 = await studentSignIn();
   const collide = await claim(b2, "Comet", { code: claimA.code });
   check("claim with another student's display code is denied", denied(collide));
-  const [colName, colRoster, colCode] = await Promise.all([
-    get(teacher, `rooms/${room}/names/comet`),
-    get(teacher, `rooms/${room}/roster/${b2.uid}`),
+  const [colNameGone, colRosterGone, colCode] = await Promise.all([
+    absent(teacher, `rooms/${room}/names/comet`),
+    absent(teacher, `rooms/${room}/roster/${b2.uid}`),
     get(teacher, `rooms/${room}/codes/${claimA.code}`),
   ]);
   check("code-collision rejection: no residue, victim's binding untouched",
-    colName.data === null && colRoster.data === null && colCode.data === a.uid);
+    colNameGone && colRosterGone && colCode.data === a.uid);
   const claimB2 = await claim(b2, "Comet");
   check("same student succeeds with a fresh code", claimB2.ok);
   for (const [who, student, claim, name] of [

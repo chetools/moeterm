@@ -142,10 +142,11 @@ try {
   } else {
     document.getElementById("name").textContent =
       err.code === "not-registered" ? "Not registered" : "Connection problem";
-    // Any init failure leaves the reporter's roster listener alive,
-    // and it owns identity for the page's lifetime: when the entry
-    // (re)appears — registration completed in another tab, or the
-    // network recovering after a transient read failure — the
+    // Failures after sign-in leave the reporter's roster listener
+    // alive (sign-in itself retries inside init for up to a minute),
+    // and the listener owns identity for the page's lifetime: when
+    // the entry (re)appears — registration completed in another tab,
+    // or the network recovering after a transient read failure — the
     // onIdentity recovery branch starts reporting with no reload.
     waiting = true;
     document.getElementById("status").textContent = err.code === "not-registered"

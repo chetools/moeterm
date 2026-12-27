@@ -149,18 +149,22 @@ const HISTORY_SECONDS =
   Number.isFinite(historyParam) && historyParam > 0 ? historyParam : 30;
 const HISTORY_KEY = `moeterm:history:${room}`;
 let history = {};
+let lastSave = 0;
 try {
   const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
   if (saved && Date.now() - saved.savedAt < 10 * 60_000) {
-    // Series names are student-controlled keys; store them on
-    // null-prototype objects so "__proto__" or "constructor" are
-    // ordinary keys, not prototype accessors.
+    // Restore THROUGH mergePoints, never by direct assignment: the
+    // saved entry is stored data like any other, and mergePoints is
+    // the one ingress that normalises every point to a [number,
+    // number] pair and drops anything else. A malformed saved series
+    // (corrupt write, hand-edited cache, a shape from another build)
+    // assigned verbatim would throw inside the render path on every
+    // render until the cache was cleared.
     for (const [uid, series] of Object.entries(saved.students || {})) {
-      history[uid] = Object.assign(Object.create(null), series);
+      mergePoints(uid, series);
     }
   }
 } catch {}
-let lastSave = 0;
 const sparkChoice = new Map();   // uid -> series the card is showing
 function mergePoints(uid, series) {
   const stored = history[uid] ??= Object.create(null);
@@ -382,7 +386,11 @@ function renderBoard() {
     : "Waiting for student reports…";
 }
 
-const render = () => { renderJoinState(); renderRoster(); renderBoard(); };
+// The board part goes through the same coalescing gate as every
+// other path: a synchronous renderBoard() here would rebuild the
+// board once per roster event (and again in the pending frame),
+// defeating the dirty-flag batching the report path relies on.
+const render = () => { renderJoinState(); renderRoster(); renderBoardOnly(); };
 
 // Student reports arrive about twice a second. Rebuilding the roll-call
 // rows on every report (and on the old 2 s full render) replaced the

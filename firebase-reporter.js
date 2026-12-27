@@ -93,7 +93,8 @@ export async function loadJoining(db, room) {
 }
 
 // Claim a unique name. Throws Error with .code one of:
-// "name-taken" | "joining-closed" | "invalid-name". A uid that is
+// "name-taken" | "joining-closed" | "invalid-name" |
+// "registration-failed" (all claim attempts exhausted). A uid that is
 // already registered gets its existing identity returned instead.
 export async function claimName(db, room, uid, rawName) {
   const name = cleanName(rawName);
@@ -225,7 +226,21 @@ export class MoeFirebaseReporter {
   }
 
   async init() {
-    const { auth, db, uid } = await signInStudent();
+    // Sign-in is retried in place for up to a minute: it is the one
+    // step before the roster listener exists, so a transient network
+    // failure here would otherwise be the only unrecoverable init
+    // failure — no listener would ever fire to rescue the page, and
+    // the student would sit on a recovery promise nothing can keep.
+    let session = null;
+    const deadline = Date.now() + 60000;
+    for (;;) {
+      try { session = await signInStudent(); break; }
+      catch (err) {
+        if (Date.now() >= deadline) throw err;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+    const { auth, db, uid } = session;
     this.db = db;
     this.uid = uid;
     this.studentRef = ref(this.db, `rooms/${this.room}/students/${this.uid}`);
@@ -499,6 +514,14 @@ export class MoeFirebaseReporter {
       for (const [key, keys] of Object.entries(prunes)) {
         const adopted = this._adopted.get(key);
         if (adopted) for (const k of keys) adopted.delete(k);
+      }
+      // A live point written over an adopted point's key REPLACES it:
+      // the value at that key is now this session's, governed by the
+      // activity-age rule. Unmark the key, or the adopted wall-age
+      // expiry would delete the live point early.
+      for (const [key, sent] of Object.entries(sentNow)) {
+        const adopted = this._adopted.get(key);
+        if (adopted) for (const e of sent) adopted.delete(e.key);
       }
       this.failures = 0;
       if (!this._disconnectArmed) {
