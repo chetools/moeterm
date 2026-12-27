@@ -42,17 +42,32 @@
     .panel { padding: 1rem; }
     .toolbar button { flex: 1 1 42%; }
   }
-  /* The roll call is a masonry wall too: up to ~40 names must fit
+  /* The roll call is a wall too: up to ~40 names must fit
      the projector at the start of class. */
-  /* 340px floor, wider than the board's: the row's dot + two buttons
-     consume ~224px, and below a ~116px name column the meta clamp
-     would cut the reporting state itself, not just the joined time. */
-  .roster-list { columns: 340px; column-gap: .8rem; }
+  /* 340px floor (the board's floor is the same): the row's dot + two
+     buttons consume ~224px, and below a ~116px name column the meta
+     clamp would cut the reporting state itself, not just the joined
+     time. A grid, like the board: names read left to right in order. */
+  .roster-list {
+    display: grid; gap: .8rem;
+    /* min(340px, 100%): the floor can never exceed the wall itself.
+       At 150% wall zoom the layout space inside the wall shrinks by
+       the zoom factor, and a bare 340px floor would force the single
+       track wider than the wall and spill it. */
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    grid-auto-rows: 88px;
+  }
+  @media (max-width: 420px) { .roster-list { grid-template-columns: 1fr; } }
+  .roster-list .empty { grid-column: 1 / -1; }
+  /* The empty message is the list's only item when it shows, and it
+     is taller than a row at phone widths: its track sizes to it
+     instead of pinning it to 88px and spilling the text. */
+  .roster-list:has(> .empty) { grid-auto-rows: auto; }
   .roster-row {
     display: flex; align-items: center; gap: .7rem;
-    padding: .65rem .8rem; margin-bottom: .8rem;
+    padding: .65rem .8rem;
     background: var(--white); border: 1px solid var(--line);
-    border-radius: 6px; break-inside: avoid;
+    border-radius: 6px;
     /* Fixed size (with .card below): every wall component is the
        same height at every column width, so a value change can
        never resize a card and shove the wall around. The height is
@@ -75,19 +90,30 @@
   .roster-row button { padding: .35rem .65rem; font-size: .88rem; }
   .presence { width: .8rem; height: .8rem; border-radius: 50%; background: #c9c9c9; flex: 0 0 auto; }
   .presence.live { background: var(--ok); }
-  /* Masonry wall: CSS columns pack the cards tightly (cards are
-     near-uniform but not equal height — names wrap, field counts
-     vary), and break-inside keeps a card whole. Column width is a
-     target, so the wall gains columns as space allows. */
+  /* Row-major order (1, 2, 3 run left to right, then the next row):
+     a grid in DOM order, which multi-column layout cannot do — it
+     fills down each column, scattering the front runners down the
+     left edge and off the bottom of the screen. With every card the
+     same fixed height, the grid loses nothing the columns gave.
+     grid-auto-rows pins the track to the card height. */
   #grid {
-    columns: 300px; column-gap: .8rem;
+    display: grid; gap: .8rem;
+    /* 340px floor, not 300: auto-fill otherwise packs an extra,
+       narrower column in at projector widths and the name column
+       shrinks until ordinary names ellipsize. 340 restores the
+       ~378px columns the multi-column layout produced at 1920px.
+       min(340px, 100%) caps the floor at the wall's own width, as
+       on the roll call: under wall zoom the layout space shrinks
+       and a bare floor would spill the track past the wall. */
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    grid-auto-rows: 150px;
   }
+  @media (max-width: 420px) { #grid { grid-template-columns: 1fr; } }
   .card {
     background: var(--white); border: 1px solid var(--line);
     border-left: 6px solid var(--red); border-radius: 6px;
     padding: .8rem 1rem; display: flex; gap: .9rem; align-items: center;
     box-shadow: 0 2px 8px rgba(0,0,0,.05);
-    break-inside: avoid; margin-bottom: .8rem;
     /* Fixed size: see .roster-row. 150px is the measured worst case
        at the narrowest column. */
     height: 150px; overflow: hidden;
