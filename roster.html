@@ -170,6 +170,19 @@ try {
   }
 } catch {}
 const sparkChoice = new Map();   // uid -> series the card is showing
+// A departed student's local history dies with their roster entry
+// (mirroring the database delete): retained points would otherwise
+// be re-persisted to the cache by the next save and could surface as
+// a stale sparkline if the same laptop (same uid) re-registers
+// before any new series point is sampled. Called from the roster
+// listener AND at the end of the startup history recovery, because
+// the two race: whichever runs last must leave local history
+// consistent with the roster.
+function purgeDepartedHistory() {
+  for (const uid of Object.keys(history)) {
+    if (!roster.has(uid)) { delete history[uid]; sparkChoice.delete(uid); }
+  }
+}
 function mergePoints(uid, series) {
   const stored = history[uid] ??= Object.create(null);
   const batches = [];
@@ -572,6 +585,11 @@ function listen() {
         mergePoints(uid, series);
       }
     }
+    // The snapshot may predate a delete the roster listener already
+    // processed (or the listener may not have delivered yet): purge
+    // after merging so this path cannot resurrect a departed
+    // student's points.
+    purgeDepartedHistory();
     render();
   }).catch(showListenerError);
   onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
@@ -585,14 +603,7 @@ function listen() {
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
-    // A departed student's local history dies with their roster
-    // entry (mirroring the database delete): retained points would
-    // otherwise be re-persisted to the cache by the next save and
-    // could surface as a stale sparkline if the same laptop (same
-    // uid) re-registers before any new series point is sampled.
-    for (const uid of Object.keys(history)) {
-      if (!roster.has(uid)) { delete history[uid]; sparkChoice.delete(uid); }
-    }
+    purgeDepartedHistory();
     render();
   }, showListenerError);
   onValue(ref(db, `rooms/${room}/config`), (snap) => {
