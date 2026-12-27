@@ -81,14 +81,16 @@ const reporter = new MoeFirebaseReporter({
       document.getElementById("joinLink").hidden = false;
     } else {
       document.getElementById("name").textContent = identity.name;
-      if (removed) {
-        // Re-registered while this tab stayed open: the reporter has
-        // resumed; restore the live display to match.
+      if (removed || waiting) {
+        // Registered (or re-registered) while this tab stayed open:
+        // the reporter has started; restore the live display to match.
         removed = false;
+        waiting = false;
         document.getElementById("joinLink").hidden = true;
         document.getElementById("status").textContent =
           "Connecting to the class board…";
         startSampling();
+        reporter.start(reportState);
       }
     }
   },
@@ -102,6 +104,7 @@ const reporter = new MoeFirebaseReporter({
 const started = performance.now();
 let pv = 50;
 let removed = false;
+let waiting = false;   // page opened before registration completed
 let sampler = null;
 function startSampling() {
   if (sampler) return;
@@ -114,6 +117,11 @@ function startSampling() {
       Math.round(1000 - Math.abs(pv - 50) * 20);
   }, 100);
 }
+function reportState() {
+  const t = (performance.now() - started) / 1000;
+  return { t, data: { score: Math.round(1000 - Math.abs(pv - 50) * 20),
+                      pv: +pv.toFixed(1), sp: 50, status: "running" } };
+}
 function stopSampling() {
   clearInterval(sampler);
   sampler = null;
@@ -125,14 +133,11 @@ try {
   // first successful report through onStatus; claiming to report
   // before any report has landed would be an unearned assertion.
   startSampling();
-  reporter.start(() => {
-    const t = (performance.now() - started) / 1000;
-    return { t, data: { score: Math.round(1000 - Math.abs(pv - 50) * 20),
-                        pv: +pv.toFixed(1), sp: 50, status: "running" } };
-  });
+  reporter.start(reportState);
 } catch (err) {
   document.getElementById("name").textContent =
     err.code === "not-registered" ? "Not registered" : "Connection problem";
+  if (err.code === "not-registered") waiting = true;
   document.getElementById("status").textContent = err.code === "not-registered"
     ? "Join the workshop first so your name appears on the board."
     : `Failed: ${err.code || err.message} — check the network and reload.`;

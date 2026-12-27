@@ -48,7 +48,8 @@
                 }
               }
             },
-            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && root.child('rooms').child($room).child('roster').child($uid).exists()))"
+            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && root.child('rooms').child($room).child('roster').child($uid).exists()))",
+            ".read": "auth != null && (auth.uid === $uid || root.child('teachers').child(auth.uid).val() === true)"
           },
           ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
           ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
@@ -68,7 +69,7 @@
             },
             ".read": "auth != null && (auth.uid === $uid || root.child('teachers').child(auth.uid).val() === true)",
             ".validate": "newData.hasChildren(['name','normalized','code','status','joinedAt']) && newData.child('normalized').val() === newData.child('name').val().toLowerCase().replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace(' ','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('.','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('\\'','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','').replace('-','')",
-            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && data.exists() === false && newData.parent().parent().child('names').child(newData.child('normalized').val()).val() === auth.uid && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))",
+            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && data.exists() === false && newData.parent().parent().child('names').child(newData.child('normalized').val()).val() === auth.uid && newData.parent().parent().child('codes').child(newData.child('code').val()).val() === auth.uid && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))",
             "code": {
               ".validate": "newData.isString() && newData.val().length === 6"
             },
@@ -95,7 +96,7 @@
             },
             ".read": "auth != null && (auth.uid === $uid || root.child('teachers').child(auth.uid).val() === true)",
             ".validate": "newData.hasChildren(['code','name','seq','t','serverTs'])",
-            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && root.child('rooms').child($room).child('roster').child($uid).exists() && (newData.child('name').val() === root.child('rooms').child($room).child('roster').child($uid).child('name').val() || newData.child('name').val() === data.child('name').val()) && (newData.child('code').val() === root.child('rooms').child($room).child('roster').child($uid).child('code').val() || newData.child('code').val() === data.child('code').val())))",
+            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && root.child('rooms').child($room).child('roster').child($uid).exists() && (newData.child('name').val() === root.child('rooms').child($room).child('roster').child($uid).child('name').val()) && (newData.child('code').val() === root.child('rooms').child($room).child('roster').child($uid).child('code').val())))",
             "activity": {
               ".validate": "newData.isString() && newData.val().length <= 64"
             },
@@ -106,6 +107,7 @@
               ".validate": "newData.isString() && newData.val().length === 6"
             },
             "connected": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('roster').child($uid).exists()",
               ".validate": "newData.isBoolean()"
             },
             "data": {

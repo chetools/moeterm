@@ -101,6 +101,11 @@ export async function claimName(db, room, uid, rawName) {
   const normalized = normalizeName(name);
   const existing = await loadIdentity(db, room, uid);
   if (existing) return existing;
+  const joining0 = await loadJoining(db, room);
+  if (joining0.mode !== "open" &&
+      !(joining0.mode === "admit-one" && joining0.admitSlots > 0)) {
+    throw Object.assign(new Error("joining closed"), { code: "joining-closed" });
+  }
   const taken = await get(ref(db, `rooms/${room}/names/${normalized}`));
   if (taken.exists() && taken.val() !== uid) {
     throw Object.assign(new Error("name taken"), { code: "name-taken" });
@@ -147,7 +152,8 @@ export async function claimName(db, room, uid, rawName) {
       code = makeCode(); // assume display-code collision; retry with a fresh code
     }
   }
-  throw new Error("could not register; please try again");
+  throw Object.assign(new Error("could not register; please try again"),
+    { code: "registration-failed" });
 }
 
 // Payload hygiene. The rules reject a whole report if any data leaf is
@@ -207,6 +213,8 @@ export class MoeFirebaseReporter {
     this._removed = false;   // roster entry deleted while page open
     this._down = false;      // onStatus(false) already delivered
     this._announced = false; // onStatus(true) delivered for first success
+    this._hasIdentity = false;
+    this._ringAdopted = false;
     this._disconnectArmed = false;
   }
 
@@ -218,6 +226,45 @@ export class MoeFirebaseReporter {
     const { auth, db, uid } = await signInStudent();
     this.db = db;
     this.uid = uid;
+    this.studentRef = ref(this.db, `rooms/${this.room}/students/${this.uid}`);
+    // Follow teacher rename/delete live. The listener is attached
+    // before the not-registered throw below, and it (not the one-shot
+    // load) owns identity from here on: a page opened before the
+    // student registered starts reporting when the registration lands
+    // in another tab, with no reload.
+    onValue(ref(this.db, `rooms/${this.room}/roster/${this.uid}`), (snap) => {
+      const next = snap.val();
+      if (!next) {
+        if (this._hasIdentity) {
+          this._removed = true;
+          this.stop();
+          this._notifyIdentity(null);
+        }
+        return;
+      }
+      const firstAppearance = !this._hasIdentity;
+      this._hasIdentity = true;
+      this.applyIdentity(next);
+      if (firstAppearance) this._adoptRing();
+      this._notifyIdentity(next);
+      if (this._removed) {
+        // Re-registered while this page stayed open: resume reporting
+        // with fresh status latches, so the page re-announces its
+        // state instead of inheriting the previous session's.
+        this._removed = false;
+        this._announced = false;
+        this._down = false;
+        if (this._wantRun) this.start();
+      }
+    });
+    // If the student-app session is ever replaced under this page
+    // (another tab completing a first sign-in), the captured uid goes
+    // stale and every write is denied forever. Reload into the fresh
+    // session. The teacher console uses a different app instance and
+    // is never affected by this.
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.uid !== this.uid) location.reload();
+    });
     const identity = await loadIdentity(db, this.room, uid);
     if (!identity) {
       throw Object.assign(
@@ -225,22 +272,29 @@ export class MoeFirebaseReporter {
         { code: "not-registered" });
     }
     this.applyIdentity(identity);
-    this.studentRef = ref(this.db, `rooms/${this.room}/students/${this.uid}`);
-    // Adopt the existing history ring instead of wiping it: a second
-    // tab of the same student may be actively maintaining it, and a
-    // wipe destroyed its last 30 s. Points adopted here are pruned by
-    // the normal age rule as this session's reports advance; the
-    // teacher console separately detects session restarts when
-    // drawing sparklines. The same read seeds the sequence floor, so
-    // a fresh tab never writes a lower seq than the node already has.
+    this._hasIdentity = true;
+    await this._adoptRing();
+    return this;
+  }
+
+  // Adopt the existing history ring instead of wiping it: a second
+  // tab of the same student may be actively maintaining it, and a
+  // wipe destroyed its last 30 s. Points adopted here are pruned by
+  // the normal age rule as this session's reports advance; the
+  // teacher console separately detects session restarts when drawing
+  // sparklines. The same read seeds the sequence floor, so a fresh
+  // tab never writes a lower seq than the node already has. Runs at
+  // most once per page.
+  async _adoptRing() {
+    if (this._ringAdopted) return;
+    this._ringAdopted = true;
     try {
       const [histSnap, nodeSnap] = await Promise.all([
         get(ref(this.db, `rooms/${this.room}/history/${this.uid}`)),
         get(this.studentRef),
       ]);
-      this.historyKeys = {};
       for (const [key, points] of Object.entries(histSnap.val() || {})) {
-        if (!validKey(key)) continue;
+        if (!validKey(key) || this.historyKeys[key]) continue;
         this.historyKeys[key] = Object.entries(points || {})
           .map(([pointKey, pt]) => ({
             key: pointKey,
@@ -252,32 +306,6 @@ export class MoeFirebaseReporter {
       const prevSeq = nodeSnap.val()?.seq;
       if (Number.isFinite(prevSeq)) this.seq = Math.max(this.seq, prevSeq);
     } catch { /* ring starts empty; reporting is unaffected */ }
-    // If the student-app session is ever replaced under this page
-    // (another tab completing a first sign-in), the captured uid goes
-    // stale and every write is denied forever. Reload into the fresh
-    // session. The teacher console uses a different app instance and
-    // is never affected by this.
-    onAuthStateChanged(auth, (user) => {
-      if (user && user.uid !== this.uid) location.reload();
-    });
-    // Follow teacher rename/delete live.
-    onValue(ref(this.db, `rooms/${this.room}/roster/${this.uid}`), (snap) => {
-      const next = snap.val();
-      if (!next) {
-        this._removed = true;
-        this.stop();
-        this._notifyIdentity(null);
-        return;
-      }
-      this.applyIdentity(next);
-      this._notifyIdentity(next);
-      if (this._removed) {
-        // Re-registered while this page stayed open: resume reporting.
-        this._removed = false;
-        if (this._wantRun) this.start();
-      }
-    });
-    return this;
   }
 
   // Page callbacks are the page's code, not the engine's: a throwing
@@ -316,11 +344,9 @@ export class MoeFirebaseReporter {
       let ok = false;
       try { ok = await this.reportOnce(); } catch { ok = false; }
       if (gen !== this._gen) return;   // stopped while a report was in flight
-      if (ok && !this._announced) {
-        this._announced = true;
-        this._notifyStatus(true);
-      } else if (ok && this._down) {
+      if (ok && (this._down || !this._announced)) {
         this._down = false;
+        this._announced = true;
         this._notifyStatus(true);
       }
       if (!ok && !this._down) {
@@ -348,6 +374,7 @@ export class MoeFirebaseReporter {
     // the update failed.
     const sentNow = {};
     const prunes = {};   // key -> [pointKeys to delete]
+    const keeps = new Map();   // key -> surviving index entries
     let series = {};
     try {
       const state = this._getState?.() || {};
@@ -371,9 +398,15 @@ export class MoeFirebaseReporter {
       this.pending = {};
       // Points already older than the ring window (e.g. re-queued after
       // a long outage) are dropped, never written: the ring's contract
-      // is the last 30 s only.
+      // is the last 30 s only. Each series is also capped at the ring
+      // size, newest first: the state.series ingress bypasses
+      // sample()'s pending cap, so without this a single report could
+      // write thousands of points.
       for (const [key, points] of Object.entries(series)) {
-        series[key] = points.filter(([pt]) => pt >= t - 30);
+        series[key] = points
+          .filter(([pt]) => pt >= t - 30)
+          .sort((a, b) => a[0] - b[0])
+          .slice(-400);
         if (!series[key].length) delete series[key];
       }
       this.seq = Math.max(this.seq + 1, Date.now());
@@ -410,20 +443,16 @@ export class MoeFirebaseReporter {
         while (merged.length + (sentNow[key]?.length || 0) > 400 && merged.length) {
           (prunes[key] ??= []).push(merged.shift().key);
         }
-        prunes[`__keep_${key}`] = merged;
+        keeps.set(key, merged);
       }
       for (const [key, keys] of Object.entries(prunes)) {
-        if (key.startsWith("__keep_")) continue;
         for (const pointKey of keys) {
           paths[`rooms/${this.room}/history/${this.uid}/${key}/${pointKey}`] = null;
         }
       }
       if (Object.keys(paths).length) await update(ref(this.db), paths);
       // Writes landed: commit the index.
-      for (const key of Object.keys(this.historyKeys)) {
-        const keep = prunes[`__keep_${key}`];
-        if (keep) this.historyKeys[key] = keep;
-      }
+      for (const [key, keep] of keeps) this.historyKeys[key] = keep;
       for (const [key, sent] of Object.entries(sentNow)) {
         (this.historyKeys[key] ??= []).push(...sent);
         this.historyKeys[key].sort((a, b) => a.t - b.t);

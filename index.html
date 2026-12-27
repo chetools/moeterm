@@ -107,14 +107,16 @@ function renderJoinState() {
   pill.className = "status-pill " +
     (joining.mode === "open" ? "open" : open ? "admit" : "closed");
   pill.textContent = joining.mode === "open" ? "Joining is open"
-    : open ? "Admitting one student" : "Joining is closed";
+    : open ? (joining.admitSlots === 1 ? "Admitting one student"
+              : `Admitting ${joining.admitSlots} students`)
+      : "Joining is closed";
   $("nameInput").disabled = !open;
   $("joinBtn").disabled = !open;
-  if (!open && !identity && $("message").dataset.keep !== "1") {
+  if (!open && !identity && !$("message").dataset.keep) {
     $("message").textContent =
       "Waiting for your instructor to open joining. This page will update automatically.";
     $("message").className = "muted";
-  } else if (open && $("message").dataset.keep !== "1") {
+  } else if (open && !$("message").dataset.keep) {
     $("message").textContent = "";
   }
 }
@@ -140,7 +142,10 @@ try {
     // A mode change retires any pinned message: it described the old
     // state ("joining just closed", a removal under a locked roster),
     // and keeping it pinned would contradict the new state forever.
-    if (next.mode !== joining.mode) delete $("message").dataset.keep;
+    if (next.mode !== joining.mode &&
+        $("message").dataset.keep !== "removal") {
+      delete $("message").dataset.keep;
+    }
     joining = next;
     renderJoinState();
   });
@@ -148,7 +153,7 @@ try {
     const next = snap.val();
     if (identity && !next) {
       showIdentity(null);
-      $("message").dataset.keep = "1";
+      $("message").dataset.keep = "removal";
       $("message").className = "error";
       $("message").textContent =
         "Your registration was removed by the instructor. Please see them before rejoining.";
@@ -172,7 +177,7 @@ $("joinForm").addEventListener("submit", async (e) => {
   if (!validName(name)) {
     message.className = "error";
     message.textContent =
-      "Use 2–24 characters: letters, numbers, spaces, hyphens, or apostrophes.";
+      "Use 2–24 characters: letters, numbers, spaces, periods, hyphens, or apostrophes.";
     return;
   }
   $("joinBtn").disabled = true;

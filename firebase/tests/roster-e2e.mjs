@@ -68,13 +68,15 @@ if (!email || !password) {
 }
 const room = process.env.MOETERM_ROOM ||
   `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-if (!room.startsWith("e2e-")) {
-  console.error(`Refusing room "${room}": test rooms must start with "e2e-".`);
+if (!room.startsWith("e2e-") || !/^[A-Za-z0-9-]+$/.test(room)) {
+  console.error(`Refusing room "${room}": test rooms must start with "e2e-" ` +
+    "and contain only letters, digits and hyphens (a name containing " +
+    '"/" or ".." could resolve outside the test room).');
   process.exit(2);
 }
 console.log(`Test room: ${room} (throwaway; deleted at the end)`);
 
-let passed = 0, failed = 0;
+let passed = 0, failed = 0, aborted = false;
 function check(label, ok, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
   ok ? passed++ : failed++;
@@ -109,8 +111,11 @@ async function db(user, method, path, body) {
   return { ok: res.ok, status: res.status, data };
 }
 // A denial is HTTP 401 with a Permission denied body, for .write and
-// .validate rejections alike; anything else is reported, not hidden.
-const denied = (res) => res.status === 401;
+// .validate rejections alike; a 401 of any other kind (an expired or
+// malformed token never reaches rules evaluation) does not count.
+const denied = (res) => res.status === 401 &&
+  typeof res.data?.error === "string" &&
+  res.data.error.includes("Permission denied");
 const get = (user, path) => db(user, "GET", path);
 
 const normalize = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -226,7 +231,12 @@ try {
   const b = await studentSignIn();
   const dup = await claim(b, "n o v a");
   check("duplicate name (spacing variant) denied", denied(dup));
-  await expectNoResidue(teacher, b, "n o v a", dup.code, "duplicate rejection");
+  const [dupName, dupRoster] = await Promise.all([
+    get(teacher, `rooms/${room}/names/nova`),
+    get(teacher, `rooms/${room}/roster/${b.uid}`),
+  ]);
+  check("duplicate rejection: victim's binding intact, claimant got nothing",
+    dupName.data === a.uid && dupRoster.data === null);
 
   check("registered student can report (with history append)",
     (await report(a, "Nova", claimA.code)).ok);
@@ -240,8 +250,15 @@ try {
 
   // History surface: prune delete, malformed point, session wipe,
   // teacher read, student read denial.
+  const histBefore = await get(teacher, `rooms/${room}/history/${a.uid}/pv`);
+  check("history append landed (both points readable by the teacher)",
+    histBefore.data && "0" in histBefore.data && "1000" in histBefore.data);
   check("student can prune own history points (ring maintenance)",
     (await db(a, "DELETE", `rooms/${room}/history/${a.uid}/pv/0`)).ok);
+  const histAfterPrune = await get(teacher, `rooms/${room}/history/${a.uid}/pv`);
+  check("prune removed exactly the pruned point",
+    histAfterPrune.data && !("0" in histAfterPrune.data) &&
+    "1000" in histAfterPrune.data);
   check("malformed history point is denied",
     denied(await db(a, "PATCH", "", {
       [`rooms/${room}/history/${a.uid}/pv/bad`]: [0],
@@ -252,6 +269,8 @@ try {
     denied(await get(a, `rooms/${room}/history`)));
   check("student can wipe own history node (session start)",
     (await db(a, "DELETE", `rooms/${room}/history/${a.uid}`)).ok);
+  const histAfterWipe = await get(teacher, `rooms/${room}/history/${a.uid}`);
+  check("history wipe verified by read-back", histAfterWipe.data === null);
   check("onDisconnect-shaped partial update (connected only) is allowed",
     (await db(a, "PATCH", `rooms/${room}/students/${a.uid}`,
       { connected: false })).ok);
@@ -276,6 +295,16 @@ try {
     colName.data === null && colRoster.data === null && colCode.data === a.uid);
   const claimB2 = await claim(b2, "Comet");
   check("same student succeeds with a fresh code", claimB2.ok);
+  for (const [who, student, claim, name] of [
+    ["multi-separator student", m, claimM, "Mary Ann Smith"],
+    ["fresh-code student", b2, claimB2, "Comet"],
+  ]) {
+    const entry = (await get(teacher, `rooms/${room}/roster/${student.uid}`)).data;
+    check(`${who}: roster read-back matches the claim`,
+      entry?.name === name && entry?.normalized === normalize(name) &&
+      entry?.code === claim.code && entry?.status === "active" &&
+      typeof entry?.joinedAt === "number");
+  }
 
   // Privilege negatives while joining is open.
   check("student cannot open joining themselves",
@@ -324,6 +353,10 @@ try {
 
   const claimC = await claim(c, "Latecomer");
   check("admit-one allows the latecomer", claimC.ok);
+  const cEntry = (await get(teacher, `rooms/${room}/roster/${c.uid}`)).data;
+  check("admitted student: roster read-back matches the claim",
+    cEntry?.name === "Latecomer" && cEntry?.code === claimC.code &&
+    cEntry?.status === "active" && typeof cEntry?.joinedAt === "number");
   const slotsUsed = (await get(teacher, `rooms/${room}/config`)).data?.admitSlots;
   check("admit slot read-back is 0 after the claim", slotsUsed === 0);
   const d = await studentSignIn();
@@ -341,6 +374,14 @@ try {
     `got ${race.filter((r) => r.ok).length}`);
   const raceSlots = (await get(teacher, `rooms/${room}/config`)).data?.admitSlots;
   check("race leaves admitSlots at 0", raceSlots === 0);
+  const raceLoser = race[0].ok ? { student: r2, claim: race[1], name: "Racer Two" }
+    : { student: r1, claim: race[0], name: "Racer One" };
+  await expectNoResidue(teacher, raceLoser.student, raceLoser.name,
+    raceLoser.claim.code, "race-loser rejection");
+  const winEntry = (await get(teacher,
+    `rooms/${room}/roster/${race[0].ok ? r1.uid : r2.uid}`)).data;
+  check("race winner: roster read-back matches the claim",
+    winEntry?.status === "active" && typeof winEntry?.joinedAt === "number");
 
   // Teacher reads the console depends on.
   check("teacher can read the whole room (Export JSON)",
@@ -397,25 +438,31 @@ try {
     `survivors: ${survivors.length}`);
 } catch (err) {
   if (err instanceof Fatal) {
+    aborted = true;
     console.log(`Aborted: ${err.message} (setup failure, not a product result)`);
   } else {
     failed++;
     console.log(`FAIL  run aborted by an exception — ${err.message}`);
   }
 } finally {
-  if (teacher) {
-    if (process.env.KEEP_ROOM === "1") {
-      console.log(`KEEP_ROOM=1 — test room left in place: ${room}`);
-    } else {
-      await wipeRoom(teacher);
-      const after = await get(teacher, `rooms/${room}`);
-      check("test room cleaned up",
-        after.ok && (after.data === null ||
-          Object.keys(after.data).length === 0),
-        after.ok ? "" : `verification GET failed with status ${after.status}`);
+  try {
+    if (teacher) {
+      if (process.env.KEEP_ROOM === "1") {
+        console.log(`KEEP_ROOM=1 — test room left in place: ${room}`);
+      } else {
+        await wipeRoom(teacher);
+        const after = await get(teacher, `rooms/${room}`);
+        check("test room cleaned up",
+          after.ok && (after.data === null ||
+            Object.keys(after.data).length === 0),
+          after.ok ? "" : `verification GET failed with status ${after.status}`);
+      }
     }
+  } catch (err) {
+    failed++;
+    console.log(`FAIL  cleanup itself failed — ${err.message}`);
   }
+  if (aborted) failed++;
+  console.log(`\n${passed} passed, ${failed} failed${aborted ? " (run aborted)" : ""}`);
+  process.exit(failed ? 1 : 0);
 }
-
-console.log(`\n${passed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);

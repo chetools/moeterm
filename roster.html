@@ -144,7 +144,9 @@ const students = new Map();  // uid -> latest report
 const roster = new Map();    // uid -> { name, normalized, code, joinedAt }
 let config = {};
 
-const HISTORY_SECONDS = +(params.get("history") || 30);
+const historyParam = parseFloat(params.get("history"));
+const HISTORY_SECONDS =
+  Number.isFinite(historyParam) && historyParam > 0 ? historyParam : 30;
 const HISTORY_KEY = `moeterm:history:${room}`;
 let history = {};
 try {
@@ -155,15 +157,24 @@ try {
     // ordinary keys, not prototype accessors.
     for (const [uid, series] of Object.entries(saved.students || {})) {
       history[uid] = Object.assign(Object.create(null), series);
+      let maxT = -Infinity;
+      for (const points of Object.values(series || {})) {
+        for (const [t] of points || []) if (t > maxT) maxT = t;
+      }
+      if (Number.isFinite(maxT)) {
+        restoredStart[uid] = saved.savedAt / 1000 - maxT;
+      }
     }
   }
 } catch {}
 let lastSave = 0;
+const restoredStart = {};   // uid -> session-start estimate at restore
 // Estimated session start per student (server-time seconds minus
 // activity time). Activity time restarts on every page load, so a
 // changed estimate means a new session: the old session's points are
 // dropped instead of blended into the new sparkline.
-const sessionStart = {};
+const sessionStart = { ...restoredStart };
+const sparkChoice = new Map();   // uid -> series the card is showing
 function mergePoints(uid, series, serverTs = null) {
   const stored = history[uid] ??= Object.create(null);
   const batches = [];
@@ -253,7 +264,10 @@ function renderJoinState() {
     : mode === "admit-one" ? `Admitting one (${config.admitSlots || 0} slot)`
     : "Roster locked";
   document.getElementById("openBtn").disabled = mode === "open";
-  document.getElementById("admitBtn").disabled = mode === "admit-one";
+  // Disabled only while a slot is actually available; once the slot
+  // is consumed the button re-arms a fresh admission.
+  document.getElementById("admitBtn").disabled =
+    mode === "admit-one" && (config.admitSlots || 0) > 0;
   document.getElementById("lockBtn").disabled = mode === "closed";
 }
 
@@ -297,8 +311,8 @@ function renderRoster() {
     row.querySelector(".meta").textContent =
       `${displayCode(r.code)} · ${live ? "reporting" : "not reporting"}` +
       (r.joinedAt ? ` · joined ${new Date(r.joinedAt).toLocaleTimeString()}` : "");
-    row.querySelector('[data-act="rename"]').onclick = () => renameStudent(r);
-    row.querySelector('[data-act="delete"]').onclick = () => deleteStudent(r);
+    row.querySelector('[data-act="rename"]').onclick = () => renameStudent(r.uid);
+    row.querySelector('[data-act="delete"]').onclick = () => deleteStudent(r.uid);
     ordered.push(row);
   }
   for (const row of existing.values()) row.remove();
@@ -321,8 +335,11 @@ function renderBoard() {
   grid.innerHTML = "";
   list.forEach((s, i) => {
     const data = s.data || {};
-    const sparkKey = config.sparkKey || Object.keys(s.series || {})[0] ||
-      Object.keys(history[s.uid] || {})[0];
+    const stored = history[s.uid] || {};
+    const candidates = [config.sparkKey, sparkChoice.get(s.uid),
+      ...Object.keys(s.series || {}), ...Object.keys(stored)];
+    const sparkKey = candidates.find((k) => k && stored[k]?.length);
+    if (sparkKey) sparkChoice.set(s.uid, sparkKey);
     const refValue = config.sparkRefKey ? +data[config.sparkRefKey] : null;
     // config.fields is hand-settable room state and Realtime Database
     // returns list-shaped data as a plain object when keys are not a
@@ -393,7 +410,16 @@ function refreshPresence() {
       (r.joinedAt ? ` · joined ${new Date(r.joinedAt).toLocaleTimeString()}` : "");
   }
 }
-const renderBoardOnly = () => { renderBoard(); refreshPresence(); };
+let boardDirty = false;
+const renderBoardOnly = () => {
+  if (boardDirty) return;
+  boardDirty = true;
+  requestAnimationFrame(() => {
+    boardDirty = false;
+    renderBoard();
+    refreshPresence();
+  });
+};
 
 function showListenerError(err) {
   document.getElementById("actionError").textContent =
@@ -417,7 +443,12 @@ document.getElementById("openBtn").onclick = () => setJoining("open");
 document.getElementById("admitBtn").onclick = () => setJoining("admit-one", 1);
 document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
 
-async function deleteStudent(r) {
+async function deleteStudent(uid) {
+  // Fresh entry, not the render-time snapshot: a rename that landed
+  // since the render must not leave the new binding orphaned.
+  const entry = roster.get(uid);
+  if (!entry) return;
+  const r = { uid, ...entry };
   if (!confirm(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
                `Their reporting stops immediately and they cannot rejoin unless you admit them.`)) return;
   clearActionError();
@@ -433,10 +464,13 @@ async function deleteStudent(r) {
   } catch (err) { showActionError(err); }
 }
 
-async function renameStudent(r) {
+async function renameStudent(uid) {
+  const entry = roster.get(uid);
+  if (!entry) return;
+  const r = { uid, ...entry };
   const next = cleanName(prompt(`Rename “${r.name}” to:`, r.name) || "");
   if (!next || next === r.name) return;
-  if (!validName(next)) { alert("Use 2–24 characters: letters, numbers, spaces, hyphens, or apostrophes."); return; }
+  if (!validName(next)) { alert("Use 2–24 characters: letters, numbers, spaces, periods, hyphens, or apostrophes."); return; }
   const normalized = normalizeName(next);
   clearActionError();
   try {
@@ -453,6 +487,9 @@ async function renameStudent(r) {
       [`rooms/${room}/roster/${r.uid}/name`]: next,
       [`rooms/${room}/roster/${r.uid}/normalized`]: normalized,
     });
+    // Reflect the rename locally at once; the roster event confirms it.
+    roster.set(r.uid, { ...entry, name: next, normalized });
+    render();
   } catch (err) { showActionError(err); }
 }
 
@@ -470,24 +507,26 @@ function listen() {
     renderBoardOnly();
   };
   get(ref(db, `rooms/${room}/history`)).then((snap) => {
-    const deletes = {};
     for (const [uid, series] of Object.entries(snap.val() || {})) {
       mergePoints(uid, series);
-      for (const [key, raw] of Object.entries(series || {})) {
-        const entries = Object.entries(raw || {});
-        const times = entries.map(([, pt]) => +(Array.isArray(pt) ? pt[0] : pt?.["0"]))
-          .filter(Number.isFinite);
-        if (!times.length) continue;
-        const cutoff = Math.max(...times) - HISTORY_SECONDS;
-        for (const [pointKey, pt] of entries) {
-          const ptT = +(Array.isArray(pt) ? pt[0] : pt?.["0"]);
-          if (Number.isFinite(ptT) && ptT < cutoff) {
-            deletes[`rooms/${room}/history/${uid}/${key}/${pointKey}`] = null;
+      // Seed the session baseline from the recovery instant: a later
+      // live batch whose estimate agrees belongs to the same session;
+      // one that disagrees is a restart and clears. Without a seed,
+      // the first live batch could never trigger the clear and the
+      // recovered points blended into the new session's line.
+      if (sessionStart[uid] == null) {
+        let maxT = -Infinity;
+        for (const raw of Object.values(series || {})) {
+          for (const pt of Object.values(raw || {})) {
+            const t = +(Array.isArray(pt) ? pt[0] : pt?.["0"]);
+            if (Number.isFinite(t) && t > maxT) maxT = t;
           }
+        }
+        if (Number.isFinite(maxT)) {
+          sessionStart[uid] = Date.now() / 1000 + serverOffset / 1000 - maxT;
         }
       }
     }
-    if (Object.keys(deletes).length) update(ref(db), deletes).catch(showListenerError);
     render();
   }).catch(showListenerError);
   onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
@@ -497,7 +536,7 @@ function listen() {
   onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent, showListenerError);
   onChildRemoved(ref(db, `rooms/${room}/students`), (snap) => {
     students.delete(snap.key); renderBoardOnly();
-  }, showActionError);
+  }, showListenerError);
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
@@ -508,7 +547,7 @@ function listen() {
     // Config changes do not touch roster rows; rebuilding them here
     // served nothing and could eat a Rename/Delete click.
     renderJoinState();
-    renderBoard();
+    renderBoardOnly();
   }, showListenerError);
 }
 
@@ -608,7 +647,7 @@ document.getElementById("resetBtn").onclick = async () => {
   note.textContent = `Room reset at ${new Date().toLocaleTimeString()} — roster empty, joining closed.`;
   } catch (err) { showActionError(err); }
 };
-setInterval(renderBoardOnly, 2000);
+setInterval(renderBoardOnly, 2000);   // presence ageing between events
 </script>
 </body>
 </html>
