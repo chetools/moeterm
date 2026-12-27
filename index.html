@@ -110,7 +110,7 @@ function renderJoinState() {
     : open ? "Admitting one student" : "Joining is closed";
   $("nameInput").disabled = !open;
   $("joinBtn").disabled = !open;
-  if (!open && !identity) {
+  if (!open && !identity && $("message").dataset.keep !== "1") {
     $("message").textContent =
       "Waiting for your instructor to open joining. This page will update automatically.";
     $("message").className = "muted";

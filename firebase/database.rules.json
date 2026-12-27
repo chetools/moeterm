@@ -11,10 +11,9 @@
           "$code": {
             ".read": "auth != null",
             ".validate": "newData.isString() && newData.val().length <= 128 && $code.length === 6",
-            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (data.exists() === false && newData.val() === auth.uid && newData.parent().parent().child('roster').child(auth.uid).child('code').val() === $code && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one')))"
+            ".write": "auth != null && ((root.child('teachers').child(auth.uid).val() === true && (newData.val() === null || data.exists() === false || data.val() === newData.val())) || (data.exists() === false && newData.val() === auth.uid && newData.parent().parent().child('roster').child(auth.uid).child('code').val() === $code && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))"
           },
-          ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
-          ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
+          ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true"
         },
         "config": {
           "$field": {
@@ -27,7 +26,7 @@
           ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true",
           "admitSlots": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100",
-            ".write": "auth != null && data.parent().child('joining').val() === 'admit-one' && newData.isNumber() && newData.val() === data.val() - 1 && newData.val() >= 0"
+            ".write": "auth != null && data.parent().child('joining').val() === 'admit-one' && newData.isNumber() && newData.val() === data.val() - 1 && newData.val() >= 0 && data.parent().parent().child('roster').child(auth.uid).exists() === false && newData.parent().parent().child('roster').child(auth.uid).exists() && newData.parent().parent().child('names').child(newData.parent().parent().child('roster').child(auth.uid).child('normalized').val()).val() === auth.uid && newData.parent().parent().child('codes').child(newData.parent().parent().child('roster').child(auth.uid).child('code').val()).val() === auth.uid"
           },
           "joining": {
             ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'closed' || newData.val() === 'admit-one')"
@@ -58,10 +57,9 @@
           "$normalized": {
             ".read": "auth != null",
             ".validate": "newData.isString() && newData.val().length <= 128 && $normalized.length >= 2 && $normalized.length <= 24",
-            ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (data.exists() === false && newData.val() === auth.uid && newData.parent().parent().child('roster').child(auth.uid).child('normalized').val() === $normalized && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))"
+            ".write": "auth != null && ((root.child('teachers').child(auth.uid).val() === true && (newData.val() === null || data.exists() === false || data.val() === newData.val())) || (data.exists() === false && newData.val() === auth.uid && newData.parent().parent().child('roster').child(auth.uid).child('normalized').val() === $normalized && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))"
           },
-          ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
-          ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
+          ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true"
         },
         "roster": {
           "$uid": {
@@ -69,7 +67,7 @@
               ".validate": false
             },
             ".read": "auth != null && (auth.uid === $uid || root.child('teachers').child(auth.uid).val() === true)",
-            ".validate": "newData.hasChildren(['name','normalized','code','status','joinedAt']) && newData.child('normalized').val() === newData.child('name').val().toLowerCase().replace(' ','').replace('.','').replace(\"'\",'').replace('-','')",
+            ".validate": "newData.hasChildren(['name','normalized','code','status','joinedAt'])",
             ".write": "auth != null && (root.child('teachers').child(auth.uid).val() === true || (auth.uid === $uid && data.exists() === false && newData.parent().parent().child('names').child(newData.child('normalized').val()).val() === auth.uid && (root.child('rooms').child($room).child('config').child('joining').val() === 'open' || (root.child('rooms').child($room).child('config').child('joining').val() === 'admit-one' && newData.parent().parent().child('config').child('admitSlots').val() === root.child('rooms').child($room).child('config').child('admitSlots').val() - 1))))",
             "code": {
               ".validate": "newData.isString() && newData.val().length === 6"
@@ -147,14 +145,13 @@
               ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 300000"
             },
             "t": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 604800"
             }
           },
           ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
           ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
         },
-        ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
-        ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
+        ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true"
       }
     },
     "teachers": {

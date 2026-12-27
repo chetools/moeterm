@@ -104,6 +104,7 @@
       <button id="lockBtn">Lock roster</button>
       <div class="spacer"></div>
       <button id="exportBtn">Export JSON</button>
+      <button id="signOutBtn">Sign out</button>
       <button class="danger" id="resetBtn">Reset room</button>
     </div>
     <div id="actionError" class="error" role="status" style="margin:.4rem 0"></div>
@@ -126,7 +127,7 @@
 <footer>MoeTerm Roster · Names are verified at roll call; only roster identities can report.</footer>
 
 <script type="module">
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged,
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
          setPersistence, browserLocalPersistence }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, onChildAdded, onChildChanged, onChildRemoved,
@@ -161,7 +162,8 @@ function mergePoints(uid, series) {
     if (!points.length) continue;
     const maxT = Math.max(...points.map((p) => p[0]));
     let prev = stored[key] || [];
-    if (prev.length && maxT < prev.at(-1)[0] - HISTORY_SECONDS) prev = [];
+    if (prev.length && (maxT < prev.at(-1)[0] ||
+                        maxT < prev.at(-1)[0] - HISTORY_SECONDS)) prev = [];
     const byT = new Map(prev);
     for (const [t, v] of points) byT.set(t, v);
     stored[key] = [...byT.entries()].sort((a, b) => a[0] - b[0])
@@ -181,7 +183,13 @@ const fmt = (v) => typeof v === "number"
   : String(v);
 const displayCode = (code) =>
   code?.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : (code || "—");
-const isLive = (s) => s && s.connected !== false && Date.now() - (s.serverTs || 0) <= 5000;
+// serverTs is stamped by Firebase's server; Date.now() is this laptop's
+// clock. The offset between them is published at .info/serverTimeOffset;
+// without it, a laptop clock a few seconds off makes every student read
+// as not reporting (or keeps dead students green).
+let serverOffset = 0;
+const isLive = (s) => s && s.connected !== false &&
+  Date.now() + serverOffset - (s.serverTs || 0) <= 5000;
 
 function sparkline(canvas, points, refValue) {
   const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
@@ -225,18 +233,35 @@ function renderRoster() {
     .sort((a, b) => a.name.localeCompare(b.name));
   document.getElementById("rosterCount").textContent = list.length;
   const el = document.getElementById("rosterList");
-  el.innerHTML = list.length ? "" :
-    `<div class="empty">No students registered yet. Open joining and have the class
-     choose their names at the MoeTerm start page.</div>`;
+  if (!list.length) {
+    el.innerHTML =
+      `<div class="empty">No students registered yet. Open joining and have the class
+       choose their names at the MoeTerm start page.</div>`;
+    return;
+  }
+  // Rows are reused by uid and only re-ordered (appendChild moves a row
+  // without recreating it). Rebuilding rows on data events destroyed
+  // Rename/Delete buttons between mousedown and mouseup and ate the
+  // click; with reuse, a row's buttons survive every event except the
+  // removal of that row's own student.
+  const existing = new Map(
+    [...el.querySelectorAll(".roster-row")].map((row) => [row.dataset.uid, row]));
+  el.querySelector(".empty")?.remove();
   for (const r of list) {
+    let row = existing.get(r.uid);
+    if (row) {
+      existing.delete(r.uid);
+    } else {
+      row = document.createElement("div");
+      row.className = "roster-row";
+      row.dataset.uid = r.uid;
+      row.innerHTML = `<span class="presence"></span>
+        <div class="who"><div class="name"></div><div class="meta"></div></div>
+        <button data-act="rename">Rename</button>
+        <button class="danger" data-act="delete">Delete</button>`;
+    }
     const live = isLive(students.get(r.uid));
-    const row = document.createElement("div");
-    row.className = "roster-row";
-    row.dataset.uid = r.uid;
-    row.innerHTML = `<span class="presence${live ? " live" : ""}"></span>
-      <div class="who"><div class="name"></div><div class="meta"></div></div>
-      <button data-act="rename">Rename</button>
-      <button class="danger" data-act="delete">Delete</button>`;
+    row.querySelector(".presence").classList.toggle("live", !!live);
     row.querySelector(".name").textContent = r.name;
     row.querySelector(".meta").textContent =
       `${displayCode(r.code)} · ${live ? "reporting" : "not reporting"}` +
@@ -245,6 +270,7 @@ function renderRoster() {
     row.querySelector('[data-act="delete"]').onclick = () => deleteStudent(r);
     el.appendChild(row);
   }
+  for (const row of existing.values()) row.remove();
 }
 
 function renderBoard() {
@@ -260,9 +286,13 @@ function renderBoard() {
     const data = s.data || {};
     const sparkKey = config.sparkKey || Object.keys(history[s.uid] || {})[0];
     const refValue = config.sparkRefKey ? +data[config.sparkRefKey] : null;
-    const fields = config.fields || Object.keys(data)
-      .filter((k) => k !== sortBy && ["number", "string", "boolean"].includes(typeof data[k]))
-      .slice(0, 6);
+    // config.fields is hand-settable room state and Realtime Database
+    // returns list-shaped data as a plain object when keys are not a
+    // dense array; a non-array here used to throw and freeze the board.
+    const fields = Array.isArray(config.fields) ? config.fields
+      : Object.keys(data)
+        .filter((k) => k !== sortBy && ["number", "string", "boolean"].includes(typeof data[k]))
+        .slice(0, 6);
     const stale = !isLive(s);
     const card = document.createElement("div");
     card.className = "card" + (stale ? " stale" : "");
@@ -278,9 +308,19 @@ function renderBoard() {
       sparkKey ? history[s.uid]?.[sparkKey] : null,
       Number.isFinite(refValue) ? refValue : null);
     const shown = fields.filter((f) => data[f] !== undefined);
-    card.querySelector(".meta").innerHTML =
-      shown.map((f) => `${f} <b></b>`).join(" · ") + (stale ? " · no signal" : "");
-    card.querySelectorAll(".meta b").forEach((b, j) => b.textContent = fmt(data[shown[j]]));
+    // Field names are student-controlled keys of the report's data
+    // object and may contain markup characters; build the line with
+    // text nodes only, never innerHTML.
+    const meta = card.querySelector(".meta");
+    meta.textContent = "";
+    shown.forEach((f, j) => {
+      if (j) meta.append(" · ");
+      meta.append(`${f} `);
+      const b = document.createElement("b");
+      b.textContent = fmt(data[f]);
+      meta.appendChild(b);
+    });
+    if (stale) meta.append(" · no signal");
     if (data[sortBy] !== undefined) {
       const scoreEl = card.querySelector(".score");
       scoreEl.textContent = fmt(data[sortBy]);
@@ -290,8 +330,9 @@ function renderBoard() {
     }
     grid.appendChild(card);
   });
+  const liveCount = list.filter((s) => isLive(s)).length;
   document.getElementById("status").textContent = list.length
-    ? `${list.length} reporting · updated ${new Date().toLocaleTimeString()}`
+    ? `${liveCount} reporting · updated ${new Date().toLocaleTimeString()}`
     : "Waiting for student reports…";
 }
 
@@ -355,15 +396,15 @@ async function renameStudent(r) {
   if (!next || next === r.name) return;
   if (!validName(next)) { alert("Use 2–24 characters: letters, numbers, spaces, hyphens, or apostrophes."); return; }
   const normalized = normalizeName(next);
-  if (normalized !== r.normalized) {
-    const taken = await get(ref(db, `rooms/${room}/names/${normalized}`));
-    if (taken.exists() && taken.val() !== r.uid) {
-      alert(`“${next}” has been taken. Choose another name.`);
-      return;
-    }
-  }
   clearActionError();
   try {
+    if (normalized !== r.normalized) {
+      const taken = await get(ref(db, `rooms/${room}/names/${normalized}`));
+      if (taken.exists() && taken.val() !== r.uid) {
+        alert(`“${next}” has been taken. Choose another name.`);
+        return;
+      }
+    }
     await update(ref(db), {
       [`rooms/${room}/names/${r.normalized}`]: null,
       [`rooms/${room}/names/${normalized}`]: r.uid,
@@ -407,26 +448,49 @@ function listen() {
     if (Object.keys(deletes).length) update(ref(db), deletes).catch(() => {});
     render();
   }).catch(() => {});
-  onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent);
-  onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent);
+  onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+    serverOffset = snap.val() || 0;
+  });
+  onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent, showActionError);
+  onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent, showActionError);
   onChildRemoved(ref(db, `rooms/${room}/students`), (snap) => {
     students.delete(snap.key); renderBoardOnly();
-  });
+  }, showActionError);
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
     render();
-  });
+  }, showActionError);
   onValue(ref(db, `rooms/${room}/config`), (snap) => {
     config = snap.val() || {};
-    render();
-  });
+    // Config changes do not touch roster rows; rebuilding them here
+    // served nothing and could eat a Rename/Delete click.
+    renderJoinState();
+    renderBoard();
+  }, showActionError);
 }
 
 const auth = getAuth(firebaseApp());
-onAuthStateChanged(auth, (user) => {
-  if (user && !user.isAnonymous) listen();
+onAuthStateChanged(auth, async (user) => {
+  if (!user || user.isAnonymous) return;
+  // Any Email/Password account satisfies Auth; only the granted teacher
+  // account may open the console. Without this check, signing in with a
+  // wrong account showed an empty room with every read silently denied.
+  try {
+    const grant = await get(ref(db, `teachers/${user.uid}`));
+    if (grant.val() === true) { listen(); return; }
+    document.getElementById("loginError").textContent =
+      "That account is not the instructor account for this room.";
+  } catch (err) {
+    document.getElementById("loginError").textContent =
+      `Could not verify the instructor account (${err.code || err.message}).`;
+  }
+  await signOut(auth).catch(() => {});
 });
+document.getElementById("signOutBtn").onclick = async () => {
+  await signOut(auth).catch(() => {});
+  location.reload();
+};
 document.getElementById("login").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
@@ -440,13 +504,19 @@ document.getElementById("login").addEventListener("submit", async (e) => {
   }
 });
 document.getElementById("exportBtn").addEventListener("click", async () => {
-  const snap = await get(ref(db, `rooms/${room}`));
-  const blob = new Blob([JSON.stringify(snap.val(), null, 2)], { type: "application/json" });
-  const a = Object.assign(document.createElement("a"), {
-    href: URL.createObjectURL(blob), download: `moeterm-${room}-export.json`,
-  });
-  a.click();
-  URL.revokeObjectURL(a.href);
+  clearActionError();
+  try {
+    const snap = await get(ref(db, `rooms/${room}`));
+    const blob = new Blob([JSON.stringify(snap.val(), null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), {
+      href: url, download: `moeterm-${room}-export.json`,
+    });
+    a.click();
+    // Revoking in the same tick as the click can abort the download in
+    // some browsers; give it time to start.
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (err) { showActionError(err); }
 });
 document.getElementById("resetBtn").onclick = async () => {
   const note = document.getElementById("actionError");
@@ -458,15 +528,26 @@ document.getElementById("resetBtn").onclick = async () => {
   }
   clearActionError();
   try {
-  await update(ref(db), {
+  // Names and codes are deleted per key, from the local roster: the
+  // rules deliberately grant no whole-node write there, so that the
+  // per-key guard (a teacher write may not overwrite a binding owned
+  // by another student) cannot be bypassed by an ancestor grant.
+  const paths = {
     [`rooms/${room}/students`]: null,
     [`rooms/${room}/history`]: null,
     [`rooms/${room}/roster`]: null,
-    [`rooms/${room}/names`]: null,
-    [`rooms/${room}/codes`]: null,
     [`rooms/${room}/config/joining`]: "closed",
     [`rooms/${room}/config/admitSlots`]: 0,
-  });
+  };
+  // Fresh read, not the local map: a registration that landed a
+  // moment ago might not have reached the listener yet, and a binding
+  // missed here would be orphaned with no roster row left to delete.
+  const fresh = (await get(ref(db, `rooms/${room}/roster`))).val() || {};
+  for (const r of Object.values(fresh)) {
+    paths[`rooms/${room}/names/${r.normalized}`] = null;
+    paths[`rooms/${room}/codes/${r.code}`] = null;
+  }
+  await update(ref(db), paths);
   students.clear(); roster.clear(); history = {};
   localStorage.removeItem(HISTORY_KEY);
   render();

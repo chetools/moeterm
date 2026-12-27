@@ -74,22 +74,38 @@ const reporter = new MoeFirebaseReporter({
   onCode: (code) => document.getElementById("code").textContent = code,
   onIdentity: (identity) => {
     if (!identity) {
+      removed = true;
+      stopSampling();
       document.getElementById("status").textContent =
         "Your registration was removed by the instructor.";
       document.getElementById("joinLink").hidden = false;
     } else {
       document.getElementById("name").textContent = identity.name;
+      if (removed) {
+        // Re-registered while this tab stayed open: the reporter has
+        // resumed; restore the live display to match.
+        removed = false;
+        document.getElementById("joinLink").hidden = true;
+        document.getElementById("status").textContent =
+          "Reporting to the class board (sample 10 Hz, report 2 Hz).";
+        startSampling();
+      }
     }
+  },
+  onStatus: (ok) => {
+    if (removed) return;
+    document.getElementById("status").textContent = ok
+      ? "Reporting to the class board (sample 10 Hz, report 2 Hz)."
+      : "Connection problem — retrying. Your teacher sees you as not reporting right now.";
   },
 });
 const started = performance.now();
 let pv = 50;
-try {
-  await reporter.init();
-  document.getElementById("name").textContent = reporter.name;
-  document.getElementById("status").textContent =
-    "Reporting to the class board (sample 10 Hz, report 2 Hz).";
-  setInterval(() => {
+let removed = false;
+let sampler = null;
+function startSampling() {
+  if (sampler) return;
+  sampler = setInterval(() => {
     const t = (performance.now() - started) / 1000;
     pv += (50 + Math.sin(t / 4) * 8 - pv) * 0.05 + (Math.random() - .5);
     reporter.sample({ pv }, t);
@@ -97,13 +113,25 @@ try {
     document.getElementById("score").textContent =
       Math.round(1000 - Math.abs(pv - 50) * 20);
   }, 100);
+}
+function stopSampling() {
+  clearInterval(sampler);
+  sampler = null;
+}
+try {
+  await reporter.init();
+  document.getElementById("name").textContent = reporter.name;
+  document.getElementById("status").textContent =
+    "Reporting to the class board (sample 10 Hz, report 2 Hz).";
+  startSampling();
   reporter.start(() => {
     const t = (performance.now() - started) / 1000;
     return { t, data: { score: Math.round(1000 - Math.abs(pv - 50) * 20),
                         pv: +pv.toFixed(1), sp: 50, status: "running" } };
   });
 } catch (err) {
-  document.getElementById("name").textContent = "Not registered";
+  document.getElementById("name").textContent =
+    err.code === "not-registered" ? "Not registered" : "Connection problem";
   document.getElementById("status").textContent = err.code === "not-registered"
     ? "Join the workshop first so your name appears on the board."
     : `Failed: ${err.code || err.message} — check the network and reload.`;
