@@ -399,6 +399,7 @@ export class MoeFirebaseReporter {
     if (this.timer) return;
     const gen = ++this._gen;
     const tick = async () => {
+      this.timer = null;   // the timer that fired is spent
       if (gen !== this._gen) return;   // stopped while a tick was pending
       let ok = false;
       try { ok = await this.reportOnce(); } catch { ok = false; }
@@ -412,6 +413,11 @@ export class MoeFirebaseReporter {
         this._down = true;
         this._notifyStatus(false);
       }
+      // A page callback above may itself call stop() (a legitimate
+      // reaction to a status change); without this re-check the tick
+      // would reschedule a stale-generation timer whose dead id then
+      // wedges every later start() at the this.timer guard.
+      if (gen !== this._gen) return;
       const delay = this.intervalMs * Math.min(2 ** this.failures, 8);
       this.timer = setTimeout(tick, delay);
     };
@@ -518,7 +524,14 @@ export class MoeFirebaseReporter {
         // Cap total ring size per series at 400, oldest first.
         const merged = [...keep].sort((a, b) => a.t - b.t);
         while (merged.length + (sentNow[key]?.length || 0) > 400 && merged.length) {
-          (prunes[key] ??= []).push(merged.shift().key);
+          // Cap eviction obeys the same rule as the expiry prune: a
+          // key this report just wrote is never pruned by it (the
+          // prune null would overwrite the append in paths). If only
+          // just-written entries remain, the series exceeds the cap
+          // for this cycle; the age prune resolves it next cycle.
+          const i = merged.findIndex((e) => !sentKeys[key]?.has(e.key));
+          if (i === -1) break;
+          (prunes[key] ??= []).push(merged.splice(i, 1)[0].key);
         }
         keeps.set(key, merged);
       }

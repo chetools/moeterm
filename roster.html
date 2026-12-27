@@ -176,8 +176,12 @@ function mergePoints(uid, series) {
   for (const [key, raw] of Object.entries(series || {})) {
     const points = (Array.isArray(raw) ? raw : Object.values(raw || {}))
       .map((p) => Array.isArray(p) ? p : [p?.[0] ?? p?.["0"], p?.[1] ?? p?.["1"]])
-      .filter(([t, v]) => Number.isFinite(+t) && Number.isFinite(+v))
-      .map(([t, v]) => [+t, +v]);
+      // Numbers only, no coercion: +null, +"" and +true are all
+      // finite, so a unary-plus test would fabricate points (a null
+      // time becoming t = 0) out of malformed saved data instead of
+      // dropping it as this ingress promises.
+      .filter(([t, v]) => typeof t === "number" && typeof v === "number" &&
+        Number.isFinite(t) && Number.isFinite(v));
     if (points.length) batches.push([key, points]);
   }
   if (!batches.length) return;
