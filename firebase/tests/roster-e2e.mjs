@@ -23,7 +23,14 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const configText = readFileSync(join(here, "..", "public", "firebase-config.js"), "utf8");
+import { existsSync } from "node:fs";
+// The config lives at firebase/public/ in the handoff zip layout and at
+// the repository root in the repo layout; accept either.
+const configPath = [
+  join(here, "..", "public", "firebase-config.js"),
+  join(here, "..", "..", "firebase-config.js"),
+].find((candidate) => existsSync(candidate));
+const configText = readFileSync(configPath, "utf8");
 const pick = (key) => configText.match(new RegExp(`${key}:\\s*"([^"]+)"`))?.[1];
 const apiKey = pick("apiKey");
 const databaseURL = pick("databaseURL")?.replace(/\/$/, "");
