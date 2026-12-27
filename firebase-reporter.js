@@ -284,6 +284,18 @@ export class MoeFirebaseReporter {
     });
     const identity = await loadIdentity(db, this.room, uid);
     if (!identity) {
+      // The listener may have delivered the entry and then its
+      // removal while this one-shot read was in flight (a delete
+      // landing between the two reads): the student WAS registered
+      // and was removed, which is a different fact from never having
+      // registered, and the page has already rendered the removal
+      // state. Report the removal so the caller leaves that state
+      // standing instead of overwriting it with "not registered".
+      if (this._removed || this._hasIdentity) {
+        throw Object.assign(
+          new Error("registration was removed while the page loaded"),
+          { code: "removed" });
+      }
       throw Object.assign(
         new Error("not registered — join from the MoeTerm start page first"),
         { code: "not-registered" });
@@ -432,6 +444,22 @@ export class MoeFirebaseReporter {
   }
 
   async reportOnce() {
+    // Serialise executions on a shared chain: a start() issued
+    // while a tick's report is still in flight (removal followed
+    // quickly by re-registration, or a page racing the reporter's
+    // own resume) must not let two executions interleave their
+    // compute/commit phases — both would partition the same
+    // pre-commit index, and the second commit would overwrite the
+    // first's entries, orphaning its ring points from every later
+    // prune. The chain never rejects, so one failure cannot wedge
+    // later reports.
+    const run = (this._reportChain || Promise.resolve())
+      .then(() => this._reportOnceInner());
+    this._reportChain = run.catch(() => {});
+    return run;
+  }
+
+  async _reportOnceInner() {
     if (!this.studentRef) { this.failures += 1; return false; }
     // If ring adoption is still in flight, wait for it before
     // computing anything: adoption merges into the live index, and a
