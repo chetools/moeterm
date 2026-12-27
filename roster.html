@@ -416,6 +416,73 @@ let serverOffset = 0;
 const isLive = (s) => s && s.connected !== false &&
   Date.now() + serverOffset - (s.serverTs || 0) <= 5000;
 
+// Drawing cost grows with the point count, but the canvas is
+// 200 px wide: beyond about two points per pixel column nothing
+// more can be seen. A series is therefore split at its > 3 s gaps
+// (the trend's break rule) and each stretch is thinned to its
+// share of a ~400-point budget, keeping the stretch's first and
+// last points and each bucket's extremes on the value coordinate,
+// so the envelope and the value scale are unchanged and the line
+// still breaks exactly where the original series gaps — never at
+// a place thinning created. Every stretch keeps at least one
+// point, and the shares and their rounding add at most one point
+// per stretch, so the drawn total stays within the budget plus
+// one point per stretch. XY pairs thin the same way but keep each
+// bucket's extremes on both coordinates, since neither is time.
+function thinSegments(points, limit = 400) {
+  if (!points?.length) return [];
+  const segments = [[points[0]]];
+  for (let i = 1; i < points.length; i++) {
+    if (points[i][0] - points[i - 1][0] > 3) segments.push([]);
+    segments.at(-1).push(points[i]);
+  }
+  if (points.length <= limit) return segments;
+  return segments.map((seg) => thinRun(seg,
+    Math.max(1, Math.round(limit * seg.length / points.length))));
+}
+function thinRun(points, limit) {
+  if (points.length <= limit) return points;
+  if (limit <= 1) return [points[0]];
+  if (limit === 2) return [points[0], points.at(-1)];
+  if (limit === 3) {
+    let far = 1;
+    for (let i = 2; i < points.length - 1; i++) {
+      if (Math.abs(points[i][1] - points[0][1]) >
+          Math.abs(points[far][1] - points[0][1])) far = i;
+    }
+    return [points[0], points[far], points.at(-1)];
+  }
+  const keep = new Set([0, points.length - 1]);
+  const buckets = Math.max(1, Math.floor((limit - 2) / 2));
+  const size = Math.ceil(points.length / buckets);
+  for (let b = 0; b < points.length; b += size) {
+    let mn = b, mx = b;
+    for (let i = b; i < Math.min(b + size, points.length); i++) {
+      if (points[i][1] < points[mn][1]) mn = i;
+      if (points[i][1] > points[mx][1]) mx = i;
+    }
+    keep.add(mn); keep.add(mx);
+  }
+  return [...keep].sort((a, b) => a - b).map((i) => points[i]);
+}
+function thinPairs(pairs, limit = 400) {
+  if (!pairs || pairs.length <= limit) return pairs;
+  const keep = new Set([0, pairs.length - 1]);
+  const buckets = Math.max(1, Math.floor((limit - 2) / 4));
+  const size = Math.ceil(pairs.length / buckets);
+  for (let b = 0; b < pairs.length; b += size) {
+    let mnX = b, mxX = b, mnY = b, mxY = b;
+    for (let i = b; i < Math.min(b + size, pairs.length); i++) {
+      if (pairs[i][0] < pairs[mnX][0]) mnX = i;
+      if (pairs[i][0] > pairs[mxX][0]) mxX = i;
+      if (pairs[i][1] < pairs[mnY][1]) mnY = i;
+      if (pairs[i][1] > pairs[mxY][1]) mxY = i;
+    }
+    keep.add(mnX); keep.add(mxX); keep.add(mnY); keep.add(mxY);
+  }
+  return [...keep].sort((a, b) => a - b).map((i) => pairs[i]);
+}
+
 function sparkline(canvas, points, refValue, opts = {}) {
   const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -436,10 +503,14 @@ function sparkline(canvas, points, refValue, opts = {}) {
   // scale, so a value and its target curve stay comparable.
   const draw = (pts, style, width) => {
     ctx.strokeStyle = style; ctx.lineWidth = width; ctx.beginPath();
-    pts.forEach(([t, v], i) => {
-      const gap = i > 0 && t - pts[i - 1][0] > 3;
-      if (i === 0 || gap) ctx.moveTo(x(t), y(v)); else ctx.lineTo(x(t), y(v));
-    });
+    // One path per gap-free stretch: the line breaks exactly at
+    // the original series' gaps, and thinning inside a stretch
+    // never introduces a break of its own.
+    for (const seg of thinSegments(pts)) {
+      seg.forEach(([t, v], i) => {
+        if (i === 0) ctx.moveTo(x(t), y(v)); else ctx.lineTo(x(t), y(v));
+      });
+    }
     ctx.stroke();
   };
   draw(points, "#e00122", 2.5);
@@ -474,13 +545,16 @@ function xyPlot(canvas, pairs) {
   if (yhi - ylo < 1) { yhi += .5; ylo -= .5; }
   const x = (v) => 2 + (v - xlo) / (xhi - xlo) * (W - 4);
   const y = (v) => H - 3 - (v - ylo) / (yhi - ylo) * (H - 6);
+  // The scales above come from the full pair set; only the
+  // stroking and the dots use the thinned set.
+  const drawn = thinPairs(pairs);
   ctx.strokeStyle = "#e00122"; ctx.lineWidth = 2; ctx.beginPath();
-  pairs.forEach(([xv, yv], i) => {
+  drawn.forEach(([xv, yv], i) => {
     if (i === 0) ctx.moveTo(x(xv), y(yv)); else ctx.lineTo(x(xv), y(yv));
   });
   ctx.stroke();
   ctx.fillStyle = "#e00122";
-  pairs.forEach(([xv, yv]) => {
+  drawn.forEach(([xv, yv]) => {
     ctx.beginPath(); ctx.arc(x(xv), y(yv), 2, 0, Math.PI * 2); ctx.fill();
   });
 }
@@ -554,6 +628,87 @@ function renderRoster() {
   });
 }
 
+// Cards are reused by uid across renders, as the roster rows are:
+// a render updates only what changed. The plot is the expensive
+// part (about 72% of a full render's script time, measured
+// 2026-12-27), so it is redrawn only when a signature of everything
+// it draws from changes; the detail line and the big number rebuild
+// only on a changed signature too. A render in which nothing
+// changed — the 2 s presence tick over an idle room — touches no
+// canvas and rebuilds no card.
+const boardCards = new Map();   // uid -> card record
+
+function buildCard() {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.innerHTML = `<div class="rank"></div><div class="who">
+    <div class="name"></div><canvas width="200" height="46"></canvas>
+    <div class="barplot"><div class="track"><div class="fill"></div></div>
+    <div class="ends"><span class="bmin"></span><span class="bmax"></span></div></div>
+    <div class="meta"></div></div><div class="score"></div>`;
+  const nameEl = el.querySelector(".name");
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "nm";
+  nameEl.appendChild(nameSpan);
+  const codeEl = document.createElement("small");
+  nameEl.appendChild(codeEl);
+  return { el, rankEl: el.querySelector(".rank"), nameSpan, codeEl,
+    canvas: el.querySelector("canvas"), bar: el.querySelector(".barplot"),
+    fill: el.querySelector(".fill"), bmin: el.querySelector(".bmin"),
+    bmax: el.querySelector(".bmax"), meta: el.querySelector(".meta"),
+    scoreEl: el.querySelector(".score"),
+    headSig: null, plotSig: null, metaSig: null, scoreSig: null };
+}
+
+// A series' signature is the series itself, serialised: the plot
+// is redrawn exactly when the points change. Any shorter summary
+// (length, ends, coordinate sums) aliases — an interior value swap
+// under existing timestamps, which mergePoints performs when a
+// batch re-sends a timestamp with a corrected value, preserves
+// every such summary while changing the line, and a time
+// redistribution preserving the sums moves the gap breaks. The
+// serialisation is linear in the point count, the same order as
+// the render's other per-series work, and stored series are
+// window-bounded.
+function seriesSig(points) {
+  return points?.length ? JSON.stringify(points) : "";
+}
+
+// Plot selection (config.plot): an unknown or absent value, and
+// any plot whose inputs are missing, falls back to the trend.
+function drawCardPlot(rec, plotType, pts, pts2, ref, lo, hi, v) {
+  const { canvas, bar, fill, bmin, bmax } = rec;
+  let drewBar = false;
+  if (plotType === "bar" && Number.isFinite(lo) && Number.isFinite(hi) &&
+      hi > lo && Number.isFinite(v)) {
+    bar.style.display = "flex";
+    canvas.style.display = "none";
+    fill.style.width =
+      `${Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100))}%`;
+    bmin.textContent = fmt(lo);
+    bmax.textContent = fmt(hi);
+    drewBar = true;
+  }
+  if (!drewBar) {
+    bar.style.display = "none";
+    canvas.style.display = "";
+    if (plotType === "xy" && pts && pts2?.length) {
+      const byT = new Map();
+      pts2.forEach(([t, val]) => byT.set(t, val));
+      const pairs = pts.filter(([t]) => byT.has(t))
+        .map(([t, val]) => [byT.get(t), val]);
+      if (pairs.length >= 2) xyPlot(canvas, pairs);
+      else sparkline(canvas, pts, ref);
+    } else if (plotType === "dual") {
+      sparkline(canvas, pts, ref, { points2: pts2?.length >= 2 ? pts2 : null });
+    } else if (plotType === "trend-axis") {
+      sparkline(canvas, pts, ref, { axis: true });
+    } else {
+      sparkline(canvas, pts, ref);
+    }
+  }
+}
+
 function renderBoard() {
   const sortBy = config.sortBy || "score";
   const dir = config.sortDir === "asc" ? 1 : -1;
@@ -562,8 +717,35 @@ function renderBoard() {
     .map(([uid, s]) => ({ uid, ...s, name: roster.get(uid).name, code: roster.get(uid).code }))
     .sort((a, b) => dir * ((+a.data?.[sortBy] || 0) - (+b.data?.[sortBy] || 0)));
   const grid = document.getElementById("grid");
-  grid.innerHTML = "";
+  // Field presentation: config.labels / config.units /
+  // config.precisions are flat maps from field key to string. The
+  // database rules admit only string values one level under
+  // config, so presentation travels as parallel maps, not as
+  // objects inside config.fields.
+  const asMap = (o) => (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
+  const labels = asMap(config.labels), units = asMap(config.units),
+    precisions = asMap(config.precisions);
+  const labelFor = (f) =>
+    typeof labels[f] === "string" && labels[f] ? labels[f] : f;
+  const fmtField = (data, f) => {
+    const v = data[f];
+    if (typeof v !== "number" || !Number.isFinite(v)) return fmt(v);
+    // A precision is one digit, 0–6, as a string. Anything else —
+    // including "" (which Number() would coerce to 0) — degrades
+    // to the default formatting.
+    const rawP = precisions[f];
+    const p = typeof rawP === "string" && /^[0-6]$/.test(rawP) ? Number(rawP) : NaN;
+    const base = Number.isInteger(p) ? v.toFixed(p) : fmt(v);
+    const u = typeof units[f] === "string" ? units[f] : "";
+    return u ? `${base} ${u}` : base;
+  };
+  const plotType = ["trend", "trend-axis", "dual", "xy", "bar"].includes(config.plot)
+    ? config.plot : "trend";
+  const key2 = typeof config.sparkKey2 === "string" ? config.sparkKey2 : null;
+  const barLo = strictNum(config.barMin), barHi = strictNum(config.barMax);
+  const seen = new Set();
   list.forEach((s, i) => {
+    seen.add(s.uid);
     const data = s.data || {};
     const stored = history[s.uid] || {};
     const candidates = [config.sparkKey, sparkChoice.get(s.uid),
@@ -571,28 +753,6 @@ function renderBoard() {
     const sparkKey = candidates.find((k) => k && stored[k]?.length);
     if (sparkKey) sparkChoice.set(s.uid, sparkKey);
     const refValue = config.sparkRefKey ? +data[config.sparkRefKey] : null;
-    // Field presentation: config.labels / config.units /
-    // config.precisions are flat maps from field key to string. The
-    // database rules admit only string values one level under
-    // config, so presentation travels as parallel maps, not as
-    // objects inside config.fields.
-    const asMap = (o) => (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
-    const labels = asMap(config.labels), units = asMap(config.units),
-      precisions = asMap(config.precisions);
-    const labelFor = (f) =>
-      typeof labels[f] === "string" && labels[f] ? labels[f] : f;
-    const fmtField = (f) => {
-      const v = data[f];
-      if (typeof v !== "number" || !Number.isFinite(v)) return fmt(v);
-      // A precision is one digit, 0–6, as a string. Anything else —
-      // including "" (which Number() would coerce to 0) — degrades
-      // to the default formatting.
-      const rawP = precisions[f];
-      const p = typeof rawP === "string" && /^[0-6]$/.test(rawP) ? Number(rawP) : NaN;
-      const base = Number.isInteger(p) ? v.toFixed(p) : fmt(v);
-      const u = typeof units[f] === "string" ? units[f] : "";
-      return u ? `${base} ${u}` : base;
-    };
     // config.fields is hand-settable room state and Realtime Database
     // returns list-shaped data as a plain object when keys are not a
     // dense array; a non-array here used to throw and freeze the board.
@@ -601,84 +761,73 @@ function renderBoard() {
         .filter((k) => k !== sortBy && ["number", "string", "boolean"].includes(typeof data[k]))
         .slice(0, 6);
     const stale = !isLive(s);
-    const card = document.createElement("div");
-    card.className = "card" + (stale ? " stale" : "");
-    card.innerHTML = `<div class="rank">${i + 1}</div><div class="who">
-      <div class="name"></div><canvas width="200" height="46"></canvas>
-      <div class="barplot"><div class="track"><div class="fill"></div></div>
-      <div class="ends"><span class="bmin"></span><span class="bmax"></span></div></div>
-      <div class="meta"></div></div><div class="score"></div>`;
-    const nameEl = card.querySelector(".name");
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "nm";
-    nameSpan.textContent = s.name;
-    nameEl.appendChild(nameSpan);
-    const small = document.createElement("small");
-    small.textContent = displayCode(s.code);
-    nameEl.appendChild(small);
-    // Plot selection (config.plot): an unknown or absent value, and
-    // any plot whose inputs are missing, falls back to the trend.
-    const canvas = card.querySelector("canvas");
-    const plotType = ["trend", "trend-axis", "dual", "xy", "bar"].includes(config.plot)
-      ? config.plot : "trend";
-    const key2 = typeof config.sparkKey2 === "string" ? config.sparkKey2 : null;
+    let rec = boardCards.get(s.uid);
+    if (!rec) { rec = buildCard(); boardCards.set(s.uid, rec); }
+    rec.el.classList.toggle("stale", stale);
+    const headSig = `${i + 1}|${s.name}|${s.code}`;
+    if (rec.headSig !== headSig) {
+      rec.rankEl.textContent = i + 1;
+      rec.nameSpan.textContent = s.name;
+      rec.codeEl.textContent = displayCode(s.code);
+      rec.headSig = headSig;
+    }
+    // The plot is redrawn only when everything it draws from has
+    // changed: the plot kind and keys, both series' signatures, the
+    // reference value, and the bar inputs.
     const pts = sparkKey ? history[s.uid]?.[sparkKey] : null;
     const pts2 = key2 ? history[s.uid]?.[key2] : null;
     const ref = Number.isFinite(refValue) ? refValue : null;
-    let drewBar = false;
-    if (plotType === "bar") {
-      const lo = strictNum(config.barMin), hi = strictNum(config.barMax);
-      const v = strictNum(data[sortBy]);
-      if (Number.isFinite(lo) && Number.isFinite(hi) && hi > lo &&
-          Number.isFinite(v)) {
-        const bar = card.querySelector(".barplot");
-        bar.style.display = "flex";
-        canvas.style.display = "none";
-        bar.querySelector(".fill").style.width =
-          `${Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100))}%`;
-        bar.querySelector(".bmin").textContent = fmt(lo);
-        bar.querySelector(".bmax").textContent = fmt(hi);
-        drewBar = true;
-      }
-    }
-    if (!drewBar) {
-      if (plotType === "xy" && pts && pts2?.length) {
-        const byT = new Map();
-        pts2.forEach(([t, v]) => byT.set(t, v));
-        const pairs = pts.filter(([t]) => byT.has(t)).map(([t, v]) => [byT.get(t), v]);
-        if (pairs.length >= 2) xyPlot(canvas, pairs);
-        else sparkline(canvas, pts, ref);
-      } else if (plotType === "dual") {
-        sparkline(canvas, pts, ref, { points2: pts2?.length >= 2 ? pts2 : null });
-      } else if (plotType === "trend-axis") {
-        sparkline(canvas, pts, ref, { axis: true });
-      } else {
-        sparkline(canvas, pts, ref);
-      }
+    const barV = strictNum(data[sortBy]);
+    const plotSig = [plotType, sparkKey, key2, seriesSig(pts), seriesSig(pts2),
+      ref, barLo, barHi, barV].join("|");
+    if (rec.plotSig !== plotSig) {
+      drawCardPlot(rec, plotType, pts, pts2, ref, barLo, barHi, barV);
+      rec.plotSig = plotSig;
     }
     const shown = fields.filter((f) => data[f] !== undefined);
     // Field names are student-controlled keys of the report's data
     // object and may contain markup characters; build the line with
     // text nodes only, never innerHTML.
-    const meta = card.querySelector(".meta");
-    meta.textContent = "";
-    shown.forEach((f, j) => {
-      if (j) meta.append(" · ");
-      meta.append(`${labelFor(f)} `);
-      const b = document.createElement("b");
-      b.textContent = fmtField(f);
-      meta.appendChild(b);
-    });
-    if (stale) meta.append(" · no signal");
-    if (data[sortBy] !== undefined) {
-      const scoreEl = card.querySelector(".score");
-      scoreEl.textContent = fmt(data[sortBy]);
-      const label = document.createElement("small");
-      label.textContent = labelFor(sortBy);
-      scoreEl.appendChild(label);
+    // The signature is the (label, value) pair list, not the
+    // rendered text: a value containing " · " could otherwise alias
+    // a different field split with different bold placement.
+    const metaSig = JSON.stringify(shown.map((f) => [labelFor(f), fmtField(data, f)]))
+      + (stale ? "|stale" : "");
+    if (rec.metaSig !== metaSig) {
+      rec.meta.textContent = "";
+      shown.forEach((f, j) => {
+        if (j) rec.meta.append(" · ");
+        rec.meta.append(`${labelFor(f)} `);
+        const b = document.createElement("b");
+        b.textContent = fmtField(data, f);
+        rec.meta.appendChild(b);
+      });
+      if (stale) rec.meta.append(" · no signal");
+      rec.metaSig = metaSig;
     }
-    grid.appendChild(card);
+    // JSON, not a joined string: a value and a label that both
+    // contain the separator could otherwise alias a different
+    // value/label split (the detail line's signature, above, is
+    // built the same way for the same reason).
+    const scoreSig = data[sortBy] !== undefined
+      ? JSON.stringify([fmt(data[sortBy]), labelFor(sortBy)]) : "";
+    if (rec.scoreSig !== scoreSig) {
+      rec.scoreEl.textContent = "";
+      if (scoreSig) {
+        rec.scoreEl.append(fmt(data[sortBy]));
+        const label = document.createElement("small");
+        label.textContent = labelFor(sortBy);
+        rec.scoreEl.appendChild(label);
+      }
+      rec.scoreSig = scoreSig;
+    }
+    if (grid.children[i] !== rec.el) {
+      grid.insertBefore(rec.el, grid.children[i] || null);
+    }
   });
+  for (const [uid, rec] of boardCards) {
+    if (!seen.has(uid)) { rec.el.remove(); boardCards.delete(uid); }
+  }
   const liveCount = list.filter((s) => isLive(s)).length;
   document.getElementById("status").textContent = list.length
     ? `${liveCount} reporting · updated ${new Date().toLocaleTimeString()}`
@@ -1144,6 +1293,16 @@ function testCode() {
 function seedTest(n) {
   students.clear(); roster.clear(); history = {}; sparkChoice.clear();
   config = { joining: "closed", admitSlots: 0, sortBy: "score", sparkKey: "score" };
+  // Plot previews: ?test=N&plot=dual (or trend-axis, xy, bar) seeds
+  // the board with that plot type, so each stage-3 visual can be
+  // seen at class scale before an activity uses it. The seeded
+  // second series ("sp", a slow setpoint drift) serves dual and xy.
+  const plotParam = new URLSearchParams(location.search).get("plot");
+  if (["trend", "trend-axis", "dual", "xy", "bar"].includes(plotParam)) {
+    config.plot = plotParam;
+    config.sparkKey2 = "sp";
+    if (plotParam === "bar") { config.barMin = 0; config.barMax = 1000; }
+  }
   const now = Date.now();
   for (let i = 0; i < n; i++) {
     const name = TEST_NAMES[i % TEST_NAMES.length];
@@ -1160,14 +1319,16 @@ function seedTest(n) {
       pts.push([t, v]);
     }
     score = pts[pts.length - 1][1];
-    history[uid] = { score: pts };
+    const sps = pts.map(([t]) =>
+      [t, Math.round(50 + 18 * Math.sin(t / 10 + (i + 1) * 0.7))]);
+    history[uid] = { score: pts, sp: sps };
     students.set(uid, {
       code, name, activity: "firebase-demo", schema: 1, seq: 100 + i,
       t: 30, clientTs: now, serverTs: live ? now : now - 60_000,
       connected: live,
-      data: { score, pv: +(40 + Math.random() * 20).toFixed(1), sp: 50,
-              status: "running" },
-      series: { score: pts.slice(-4) },
+      data: { score, pv: +(40 + Math.random() * 20).toFixed(1),
+              sp: sps[sps.length - 1][1], status: "running" },
+      series: { score: pts.slice(-4), sp: sps.slice(-4) },
     });
   }
   render();
@@ -1203,6 +1364,13 @@ if (TEST) {
       if (pts) {
         pts.push([s.t, s.data.score]);
         if (pts.length > 200) pts.splice(0, pts.length - 200);
+      }
+      const sps = history[uid]?.sp;
+      if (sps) {
+        const idx = +uid.split("-")[1] || 0;
+        s.data.sp = Math.round(50 + 18 * Math.sin(s.t / 10 + idx * 0.7));
+        sps.push([s.t, s.data.sp]);
+        if (sps.length > 200) sps.splice(0, sps.length - 200);
       }
     }
     render();

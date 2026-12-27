@@ -111,7 +111,9 @@ function startSampling() {
   sampler = setInterval(() => {
     const t = (performance.now() - started) / 1000;
     pv += (50 + Math.sin(t / 4) * 8 - pv) * 0.05 + (Math.random() - .5);
-    reporter.sample({ pv }, t);
+    // The setpoint is sampled as a series too, so the board's dual
+    // plot can draw the value against the target curve it chases.
+    reporter.sample({ pv, sp: 50 + Math.sin(t / 4) * 8 }, t);
     document.getElementById("pv").textContent = pv.toFixed(1);
     document.getElementById("score").textContent =
       Math.round(1000 - Math.abs(pv - 50) * 20);
