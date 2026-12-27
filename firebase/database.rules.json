@@ -153,7 +153,8 @@
           ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
           ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
         },
-        ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true"
+        ".read": "auth != null && root.child('teachers').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('teachers').child(auth.uid).val() === true"
       }
     },
     "teachers": {
