@@ -13,22 +13,30 @@
     margin-bottom: 1rem;
   }
   .toolbar .spacer { flex: 1; }
-  .layout {
-    display: grid; gap: 1rem; align-items: start;
-    grid-template-columns: minmax(320px, 460px) 1fr;
+  .viewbar {
+    display: flex; gap: .5rem; align-items: center; flex-wrap: wrap;
+    margin-bottom: 1rem;
   }
-  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .viewtab { font-weight: 700; }
+  .viewtab[aria-selected="true"],
+  .viewtab[aria-selected="true"]:hover:not(:disabled) {
+    background: var(--red); border-color: var(--red); color: var(--white);
+  }
+  .viewbar .board-tools { margin-left: auto; }
   @media (max-width: 560px) {
     main { padding: 1rem .75rem; }
     .panel { padding: 1rem; }
     .toolbar button { flex: 1 1 42%; }
   }
-  .roster-list { display: flex; flex-direction: column; }
+  /* The roll call is a masonry wall too: up to ~40 names must fit
+     the projector at the start of class. */
+  .roster-list { columns: 300px; column-gap: .8rem; }
   .roster-row {
     display: flex; align-items: center; gap: .7rem;
-    padding: .65rem .2rem; border-bottom: 1px solid var(--line);
+    padding: .65rem .8rem; margin-bottom: .8rem;
+    background: var(--white); border: 1px solid var(--line);
+    border-radius: 6px; break-inside: avoid;
   }
-  .roster-row:last-child { border-bottom: 0; }
   .roster-row .who { flex: 1; min-width: 0; }
   .roster-row .name {
     font-size: 1.25rem; font-weight: 900; color: var(--ink);
@@ -53,9 +61,9 @@
     break-inside: avoid; margin-bottom: .8rem;
   }
   .board-tools {
-    display: flex; gap: .5rem; align-items: center; margin-bottom: .8rem;
+    display: flex; gap: .5rem; align-items: center;
   }
-  .board-tools .lbl { color: var(--muted); font-weight: 700; margin-right: auto; }
+  .board-tools .lbl { color: var(--muted); font-weight: 700; }
   .board-tools button { padding: .35rem .7rem; font-size: .95rem; }
   .board-tools .zoom-level { font-weight: 700; min-width: 3.4rem; text-align: center; }
   .card.stale { opacity: .5; }
@@ -119,26 +127,29 @@
     </div>
     <div id="actionError" class="error" role="status" style="margin:.4rem 0"></div>
 
-    <div class="layout">
-      <section class="panel" aria-label="Class roster">
-        <h2>Roll call · <span id="rosterCount">0</span> registered</h2>
-        <p class="muted" style="margin-top:0">Read each name aloud. Delete any name
-          with no hand raised, then lock the roster.</p>
-        <div class="roster-list" id="rosterList"></div>
-      </section>
-
-      <section aria-label="Live board">
-        <div class="board-tools">
-          <span class="lbl">Board size</span>
-          <button id="zoomOut" aria-label="Make the student board smaller">−</button>
-          <span class="zoom-level" id="zoomLevel">100%</span>
-          <button id="zoomIn" aria-label="Make the student board larger">+</button>
-          <button id="zoomReset">Reset</button>
-        </div>
-        <div id="grid"></div>
-        <div id="status">Waiting for student reports…</div>
-      </section>
+    <div class="viewbar" role="tablist" aria-label="Console views">
+      <button class="viewtab" id="tabRollcall" role="tab" aria-selected="true">Roll Call</button>
+      <button class="viewtab" id="tabBoard" role="tab" aria-selected="false">Live Board</button>
+      <div class="board-tools">
+        <span class="lbl">Wall size</span>
+        <button id="zoomOut" aria-label="Make the wall smaller">−</button>
+        <span class="zoom-level" id="zoomLevel">100%</span>
+        <button id="zoomIn" aria-label="Make the wall larger">+</button>
+        <button id="zoomReset">Reset</button>
+      </div>
     </div>
+
+    <section class="panel" id="rollcallView" aria-label="Class roster">
+      <h2>Roll call · <span id="rosterCount">0</span> registered</h2>
+      <p class="muted" style="margin-top:0">Read each name aloud. Delete any name
+        with no hand raised, then lock the roster.</p>
+      <div class="roster-list" id="rosterList"></div>
+    </section>
+
+    <section id="boardView" aria-label="Live board" hidden>
+      <div id="grid"></div>
+      <div id="status">Waiting for student reports…</div>
+    </section>
   </div>
 </main>
 <footer>MoeTerm Roster · Names are verified at roll call; only roster identities can report.</footer>
@@ -766,11 +777,39 @@ document.getElementById("resetBtn").onclick = async () => {
   note.textContent = `Room reset at ${new Date().toLocaleTimeString()} — roster empty, joining closed.`;
   } catch (err) { showActionError(err); }
 };
-// Board zoom: scales ONLY the student wall (#grid) — never the
-// masthead, toolbar, roll call, or status line — so the teacher can
-// fit the class to an unknown projector's size and resolution.
-// The zoom is an inline style on #grid itself, so the board's
-// innerHTML rebuilds leave it untouched. Persisted per browser.
+// Console views: Roll Call for the start of class, Live Board once
+// the class is running. Only one shows at a time, so the visible
+// wall gets the full width. The choice is remembered per browser,
+// so a mid-class reload returns to the board.
+const VIEW_KEY = "moeterm-console-view";
+let consoleView = "rollcall";
+try {
+  if (localStorage.getItem(VIEW_KEY) === "board") consoleView = "board";
+} catch { /* storage unavailable: start on Roll Call */ }
+function applyView() {
+  const roll = consoleView === "rollcall";
+  document.getElementById("rollcallView").hidden = !roll;
+  document.getElementById("boardView").hidden = roll;
+  document.getElementById("tabRollcall")
+    .setAttribute("aria-selected", String(roll));
+  document.getElementById("tabBoard")
+    .setAttribute("aria-selected", String(!roll));
+  try { localStorage.setItem(VIEW_KEY, consoleView); } catch { /* ignore */ }
+}
+document.getElementById("tabRollcall").onclick = () => {
+  consoleView = "rollcall"; applyView();
+};
+document.getElementById("tabBoard").onclick = () => {
+  consoleView = "board"; applyView();
+};
+applyView();
+
+// Wall zoom: scales ONLY the two student walls (#grid and
+// #rosterList) — never the masthead, toolbar, tabs, or status line —
+// so the teacher can fit the class to an unknown projector's size
+// and resolution. The zoom is an inline style on the wall elements
+// themselves, so innerHTML rebuilds leave it untouched. One setting
+// serves both walls. Persisted per browser.
 const ZOOM_KEY = "moeterm-board-zoom";
 const ZOOM_MIN = 40, ZOOM_MAX = 150, ZOOM_STEP = 10;
 let boardZoom = 100;
@@ -781,8 +820,10 @@ try {
   }
 } catch { /* storage unavailable: stay at 100% */ }
 const gridEl = document.getElementById("grid");
+const rosterListEl = document.getElementById("rosterList");
 function applyBoardZoom() {
   gridEl.style.zoom = `${boardZoom}%`;
+  rosterListEl.style.zoom = `${boardZoom}%`;
   document.getElementById("zoomLevel").textContent = `${boardZoom}%`;
   document.getElementById("zoomOut").disabled = boardZoom <= ZOOM_MIN;
   document.getElementById("zoomIn").disabled = boardZoom >= ZOOM_MAX;
