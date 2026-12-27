@@ -154,6 +154,17 @@ let history = {};
 // FIRST restored student and overwrite the saved entry with a
 // first-student-only snapshot before the loop finishes.
 let lastSave = Date.now();
+const restoredUids = new Set();  // uids whose points came from the cache restore
+let rosterLoaded = false;        // the roster listener has delivered at least once
+let recoveryDone = false;        // the startup history recovery has resolved
+const recoveryUids = new Set();  // uids present in the recovery snapshot
+function saveHistoryCache() {
+  lastSave = Date.now();
+  try {
+    localStorage.setItem(HISTORY_KEY,
+      JSON.stringify({ savedAt: Date.now(), students: history }));
+  } catch {}
+}
 try {
   const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
   if (saved && Date.now() - saved.savedAt < 10 * 60_000) {
@@ -165,6 +176,7 @@ try {
     // assigned verbatim would throw inside the render path on every
     // render until the cache was cleared.
     for (const [uid, series] of Object.entries(saved.students || {})) {
+      restoredUids.add(uid);
       mergePoints(uid, series);
     }
   }
@@ -179,9 +191,31 @@ const sparkChoice = new Map();   // uid -> series the card is showing
 // the two race: whichever runs last must leave local history
 // consistent with the roster.
 function purgeDepartedHistory() {
+  let removed = false;
   for (const uid of Object.keys(history)) {
-    if (!roster.has(uid)) { delete history[uid]; sparkChoice.delete(uid); }
+    if (!roster.has(uid)) { delete history[uid]; sparkChoice.delete(uid); removed = true; }
   }
+  // The purge must be durable: the cache is the only other copy, and
+  // leaving it stale lets a reload resurrect the departed points.
+  if (removed) saveHistoryCache();
+}
+// Points imported by the cache restore trace to the registration
+// that was live when they were saved. If the startup recovery's
+// database snapshot has no ring for such a uid, that registration is
+// gone (deleted or reset while this console was closed) and the
+// restored points are a previous session's: drop them. Runs once
+// both the roster and the recovery have landed, from whichever of
+// the two arrives second.
+function reconcileRestored() {
+  if (!rosterLoaded || !recoveryDone || !restoredUids.size) return;
+  let removed = false;
+  for (const uid of restoredUids) {
+    if (!recoveryUids.has(uid) && history[uid]) {
+      delete history[uid]; sparkChoice.delete(uid); removed = true;
+    }
+  }
+  restoredUids.clear();
+  if (removed) saveHistoryCache();
 }
 function mergePoints(uid, series) {
   const stored = history[uid] ??= Object.create(null);
@@ -226,13 +260,7 @@ function mergePoints(uid, series) {
     stored[key] = stored[key].filter(([t]) => t >= maxT - HISTORY_SECONDS);
     if (!stored[key].length) delete stored[key];
   }
-  if (Date.now() - lastSave > 1000) {
-    lastSave = Date.now();
-    try {
-      localStorage.setItem(HISTORY_KEY,
-        JSON.stringify({ savedAt: Date.now(), students: history }));
-    } catch {}
-  }
+  if (Date.now() - lastSave > 1000) saveHistoryCache();
 }
 
 const fmt = (v) => typeof v === "number"
@@ -497,6 +525,7 @@ async function deleteStudent(uid) {
     });
     roster.delete(r.uid); students.delete(r.uid);
     delete history[r.uid]; sparkChoice.delete(r.uid);
+    saveHistoryCache();
     render();
   } catch (err) { showActionError(err); }
 }
@@ -561,6 +590,8 @@ function listen() {
     renderBoardOnly();
   };
   get(ref(db, `rooms/${room}/history`)).then((snap) => {
+    for (const uid of Object.keys(snap.val() || {})) recoveryUids.add(uid);
+    recoveryDone = true;
     for (const [uid, series] of Object.entries(snap.val() || {})) {
       // The database ring can hold a previous session's tail at large
       // activity times. When the student's current report is already
@@ -586,10 +617,15 @@ function listen() {
       }
     }
     // The snapshot may predate a delete the roster listener already
-    // processed (or the listener may not have delivered yet): purge
-    // after merging so this path cannot resurrect a departed
-    // student's points.
-    purgeDepartedHistory();
+    // processed: purge after merging so this path cannot resurrect
+    // a departed student's points. But the purge is only meaningful
+    // once the roster has delivered at least once — before that,
+    // "not in the roster" means "not loaded yet", and purging would
+    // wipe every recovered student. When the roster has not loaded,
+    // its own first delivery purges, and reconcileRestored runs from
+    // whichever of the two lands second.
+    if (rosterLoaded) purgeDepartedHistory();
+    reconcileRestored();
     render();
   }).catch(showListenerError);
   onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
@@ -603,7 +639,9 @@ function listen() {
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
+    rosterLoaded = true;
     purgeDepartedHistory();
+    reconcileRestored();
     render();
   }, showListenerError);
   onValue(ref(db, `rooms/${room}/config`), (snap) => {
@@ -705,7 +743,7 @@ document.getElementById("resetBtn").onclick = async () => {
     sweep[`rooms/${room}/codes/${k}`] = null;
   }
   if (Object.keys(sweep).length) await update(ref(db), sweep);
-  students.clear(); roster.clear(); history = {};
+  students.clear(); roster.clear(); history = {}; sparkChoice.clear();
   localStorage.removeItem(HISTORY_KEY);
   render();
   note.textContent = `Room reset at ${new Date().toLocaleTimeString()} — roster empty, joining closed.`;
