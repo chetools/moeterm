@@ -56,6 +56,11 @@ export const cleanName = (name) => String(name || "").trim().replace(/\s+/g, " "
 export async function signInStudent() {
   const auth = getAuth(firebaseApp());
   const db = getDatabase(firebaseApp());
+  // Wait until the persisted session has been restored before deciding
+  // there is no user. Reading currentUser immediately on page load races
+  // the restore and can mint a fresh anonymous uid, orphaning the roster
+  // identity bound to the previous uid ("not registered" after joining).
+  await auth.authStateReady();
   const user = auth.currentUser || (await signInAnonymously(auth)).user;
   return { auth, db, uid: user.uid };
 }

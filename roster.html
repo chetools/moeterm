@@ -98,7 +98,7 @@
 
   <div id="console" hidden>
     <div class="toolbar">
-      <span class="status-pill closed" id="joinStatus">Joining closed</span>
+      <span class="status-pill closed" id="joinStatus">Checking…</span>
       <button class="primary" id="openBtn">Open joining</button>
       <button id="admitBtn">Admit one</button>
       <button id="lockBtn">Lock roster</button>
@@ -106,6 +106,7 @@
       <button id="exportBtn">Export JSON</button>
       <button class="danger" id="resetBtn">Reset room</button>
     </div>
+    <div id="actionError" class="error" role="status" style="margin:.4rem 0"></div>
 
     <div class="layout">
       <section class="panel" aria-label="Class roster">
@@ -125,7 +126,8 @@
 <footer>MoeTerm Roster · Names are verified at roll call; only roster identities can report.</footer>
 
 <script type="module">
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged }
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged,
+         setPersistence, browserLocalPersistence }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, onChildAdded, onChildChanged, onChildRemoved,
          onValue, get, update }
@@ -230,6 +232,7 @@ function renderRoster() {
     const live = isLive(students.get(r.uid));
     const row = document.createElement("div");
     row.className = "roster-row";
+    row.dataset.uid = r.uid;
     row.innerHTML = `<span class="presence${live ? " live" : ""}"></span>
       <div class="who"><div class="name"></div><div class="meta"></div></div>
       <button data-act="rename">Rename</button>
@@ -294,8 +297,38 @@ function renderBoard() {
 
 const render = () => { renderJoinState(); renderRoster(); renderBoard(); };
 
+// Student reports arrive about twice a second. Rebuilding the roll-call
+// rows on every report (and on the old 2 s full render) replaced the
+// Delete/Rename buttons mid-click, so clicks were lost and deletes
+// appeared to do nothing. Board renders therefore never rebuild roster
+// rows; they only refresh each row's presence marker in place.
+function refreshPresence() {
+  for (const row of document.querySelectorAll(".roster-row")) {
+    const r = roster.get(row.dataset.uid);
+    if (!r) continue;
+    const live = isLive(students.get(r.uid));
+    row.querySelector(".presence")?.classList.toggle("live", live);
+    const meta = row.querySelector(".meta");
+    if (meta) meta.textContent =
+      `${displayCode(r.code)} · ${live ? "reporting" : "not reporting"}` +
+      (r.joinedAt ? ` · joined ${new Date(r.joinedAt).toLocaleTimeString()}` : "");
+  }
+}
+const renderBoardOnly = () => { renderBoard(); refreshPresence(); };
+
+function showActionError(err) {
+  document.getElementById("actionError").textContent =
+    `Action failed (${err?.code || err?.message || err}). Nothing was changed; try again.`;
+}
+function clearActionError() {
+  document.getElementById("actionError").textContent = "";
+}
+
 async function setJoining(mode, admitSlots = 0) {
-  await update(ref(db, `rooms/${room}/config`), { joining: mode, admitSlots });
+  clearActionError();
+  try {
+    await update(ref(db, `rooms/${room}/config`), { joining: mode, admitSlots });
+  } catch (err) { showActionError(err); }
 }
 document.getElementById("openBtn").onclick = () => setJoining("open");
 document.getElementById("admitBtn").onclick = () => setJoining("admit-one", 1);
@@ -304,13 +337,17 @@ document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
 async function deleteStudent(r) {
   if (!confirm(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
                `Their reporting stops immediately and they cannot rejoin unless you admit them.`)) return;
-  await update(ref(db), {
-    [`rooms/${room}/roster/${r.uid}`]: null,
-    [`rooms/${room}/names/${r.normalized}`]: null,
-    [`rooms/${room}/codes/${r.code}`]: null,
-    [`rooms/${room}/students/${r.uid}`]: null,
-    [`rooms/${room}/history/${r.uid}`]: null,
-  });
+  clearActionError();
+  try {
+    await update(ref(db), {
+      [`rooms/${room}/roster/${r.uid}`]: null,
+      [`rooms/${room}/names/${r.normalized}`]: null,
+      [`rooms/${room}/codes/${r.code}`]: null,
+      [`rooms/${room}/students/${r.uid}`]: null,
+      [`rooms/${room}/history/${r.uid}`]: null,
+    });
+    roster.delete(r.uid); students.delete(r.uid); render();
+  } catch (err) { showActionError(err); }
 }
 
 async function renameStudent(r) {
@@ -325,12 +362,15 @@ async function renameStudent(r) {
       return;
     }
   }
-  await update(ref(db), {
-    [`rooms/${room}/names/${r.normalized}`]: null,
-    [`rooms/${room}/names/${normalized}`]: r.uid,
-    [`rooms/${room}/roster/${r.uid}/name`]: next,
-    [`rooms/${room}/roster/${r.uid}/normalized`]: normalized,
-  });
+  clearActionError();
+  try {
+    await update(ref(db), {
+      [`rooms/${room}/names/${r.normalized}`]: null,
+      [`rooms/${room}/names/${normalized}`]: r.uid,
+      [`rooms/${room}/roster/${r.uid}/name`]: next,
+      [`rooms/${room}/roster/${r.uid}/normalized`]: normalized,
+    });
+  } catch (err) { showActionError(err); }
 }
 
 let listening = false;
@@ -344,7 +384,7 @@ function listen() {
     if (!s) return;
     students.set(snap.key, s);
     mergePoints(snap.key, s.series);
-    render();
+    renderBoardOnly();
   };
   get(ref(db, `rooms/${room}/history`)).then((snap) => {
     const deletes = {};
@@ -370,7 +410,7 @@ function listen() {
   onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent);
   onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent);
   onChildRemoved(ref(db, `rooms/${room}/students`), (snap) => {
-    students.delete(snap.key); render();
+    students.delete(snap.key); renderBoardOnly();
   });
   onValue(ref(db, `rooms/${room}/roster`), (snap) => {
     roster.clear();
@@ -390,6 +430,7 @@ onAuthStateChanged(auth, (user) => {
 document.getElementById("login").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
+    await setPersistence(auth, browserLocalPersistence);
     await signInWithEmailAndPassword(auth,
       document.getElementById("email").value,
       document.getElementById("password").value);
@@ -410,6 +451,8 @@ document.getElementById("exportBtn").addEventListener("click", async () => {
 document.getElementById("resetBtn").addEventListener("click", async () => {
   if (!confirm(`Clear the roster, names, codes, reports, and history in room “${room}”?\n` +
                `Joining will be closed. Students must register again.`)) return;
+  clearActionError();
+  try {
   await update(ref(db), {
     [`rooms/${room}/students`]: null,
     [`rooms/${room}/history`]: null,
@@ -422,8 +465,9 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
   students.clear(); roster.clear(); history = {};
   localStorage.removeItem(HISTORY_KEY);
   render();
+  } catch (err) { showActionError(err); }
 });
-setInterval(render, 2000);
+setInterval(renderBoardOnly, 2000);
 </script>
 </body>
 </html>
