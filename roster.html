@@ -306,7 +306,7 @@ function refreshPresence() {
   for (const row of document.querySelectorAll(".roster-row")) {
     const r = roster.get(row.dataset.uid);
     if (!r) continue;
-    const live = isLive(students.get(r.uid));
+    const live = isLive(students.get(row.dataset.uid));
     row.querySelector(".presence")?.classList.toggle("live", live);
     const meta = row.querySelector(".meta");
     if (meta) meta.textContent =
