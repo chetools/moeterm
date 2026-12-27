@@ -38,16 +38,26 @@
   .roster-row button { padding: .35rem .65rem; font-size: .88rem; }
   .presence { width: .8rem; height: .8rem; border-radius: 50%; background: #c9c9c9; flex: 0 0 auto; }
   .presence.live { background: var(--ok); }
+  /* Masonry wall: CSS columns pack the cards tightly (cards are
+     near-uniform but not equal height — names wrap, field counts
+     vary), and break-inside keeps a card whole. Column width is a
+     target, so the wall gains columns as space allows. */
   #grid {
-    display: grid; gap: .8rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    columns: 300px; column-gap: .8rem;
   }
   .card {
     background: var(--white); border: 1px solid var(--line);
     border-left: 6px solid var(--red); border-radius: 6px;
     padding: .8rem 1rem; display: flex; gap: .9rem; align-items: center;
     box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    break-inside: avoid; margin-bottom: .8rem;
   }
+  .board-tools {
+    display: flex; gap: .5rem; align-items: center; margin-bottom: .8rem;
+  }
+  .board-tools .lbl { color: var(--muted); font-weight: 700; margin-right: auto; }
+  .board-tools button { padding: .35rem .7rem; font-size: .95rem; }
+  .board-tools .zoom-level { font-weight: 700; min-width: 3.4rem; text-align: center; }
   .card.stale { opacity: .5; }
   .rank { font-size: 1.9rem; font-weight: 900; width: 2.4rem; text-align: center; color: var(--red); }
   .card .who { flex: 1; min-width: 0; }
@@ -118,6 +128,13 @@
       </section>
 
       <section aria-label="Live board">
+        <div class="board-tools">
+          <span class="lbl">Board size</span>
+          <button id="zoomOut" aria-label="Make the student board smaller">−</button>
+          <span class="zoom-level" id="zoomLevel">100%</span>
+          <button id="zoomIn" aria-label="Make the student board larger">+</button>
+          <button id="zoomReset">Reset</button>
+        </div>
         <div id="grid"></div>
         <div id="status">Waiting for student reports…</div>
       </section>
@@ -749,6 +766,39 @@ document.getElementById("resetBtn").onclick = async () => {
   note.textContent = `Room reset at ${new Date().toLocaleTimeString()} — roster empty, joining closed.`;
   } catch (err) { showActionError(err); }
 };
+// Board zoom: scales ONLY the student wall (#grid) — never the
+// masthead, toolbar, roll call, or status line — so the teacher can
+// fit the class to an unknown projector's size and resolution.
+// The zoom is an inline style on #grid itself, so the board's
+// innerHTML rebuilds leave it untouched. Persisted per browser.
+const ZOOM_KEY = "moeterm-board-zoom";
+const ZOOM_MIN = 40, ZOOM_MAX = 150, ZOOM_STEP = 10;
+let boardZoom = 100;
+try {
+  const saved = parseInt(localStorage.getItem(ZOOM_KEY), 10);
+  if (Number.isFinite(saved)) {
+    boardZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, saved));
+  }
+} catch { /* storage unavailable: stay at 100% */ }
+const gridEl = document.getElementById("grid");
+function applyBoardZoom() {
+  gridEl.style.zoom = `${boardZoom}%`;
+  document.getElementById("zoomLevel").textContent = `${boardZoom}%`;
+  document.getElementById("zoomOut").disabled = boardZoom <= ZOOM_MIN;
+  document.getElementById("zoomIn").disabled = boardZoom >= ZOOM_MAX;
+  try { localStorage.setItem(ZOOM_KEY, String(boardZoom)); } catch { /* ignore */ }
+}
+document.getElementById("zoomOut").onclick = () => {
+  boardZoom = Math.max(ZOOM_MIN, boardZoom - ZOOM_STEP); applyBoardZoom();
+};
+document.getElementById("zoomIn").onclick = () => {
+  boardZoom = Math.min(ZOOM_MAX, boardZoom + ZOOM_STEP); applyBoardZoom();
+};
+document.getElementById("zoomReset").onclick = () => {
+  boardZoom = 100; applyBoardZoom();
+};
+applyBoardZoom();
+
 setInterval(renderBoardOnly, 2000);   // presence ageing between events
 </script>
 </body>
