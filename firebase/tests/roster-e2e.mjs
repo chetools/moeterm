@@ -161,17 +161,31 @@ async function report(student, name, code, dataOverride = null) {
   });
 }
 
+// Wipes the room completely and verifies it by read-back. Bindings
+// are collected from the names/codes nodes themselves, not derived
+// from roster entries: an orphaned binding (its roster entry gone)
+// must not survive the wipe and contaminate the run. Returns whether
+// the room is verifiably empty afterwards.
 async function wipeRoom(teacher) {
   const whole = (await get(teacher, `rooms/${room}`)).data || {};
   const paths = {};
   for (const node of ["students", "history", "roster", "config"]) {
     paths[`rooms/${room}/${node}`] = null;
   }
-  for (const r of Object.values(whole.roster || {})) {
-    paths[`rooms/${room}/names/${r.normalized}`] = null;
-    paths[`rooms/${room}/codes/${r.code}`] = null;
+  for (const k of Object.keys(whole.names || {})) {
+    paths[`rooms/${room}/names/${k}`] = null;
   }
-  if (Object.keys(paths).length) await db(teacher, "PATCH", "", paths);
+  for (const k of Object.keys(whole.codes || {})) {
+    paths[`rooms/${room}/codes/${k}`] = null;
+  }
+  if (Object.keys(paths).length) {
+    const res = await db(teacher, "PATCH", "", paths);
+    if (!res.ok) return false;
+  }
+  const after = (await get(teacher, `rooms/${room}`)).data;
+  return after === null ||
+    ["students", "history", "roster", "names", "codes", "config"]
+      .every((n) => after[n] == null);
 }
 
 async function setConfig(teacher, patch, label) {
@@ -182,13 +196,22 @@ async function setConfig(teacher, patch, label) {
     Object.entries(patch).every(([k, v]) => back[k] === v));
 }
 
+// An absence assertion must rest on a SUCCESSFUL read: a failed read
+// (5xx, proxy error, unparsable body) also yields data === null in
+// db(), and treating it as "absent" would pass checks that establish
+// nothing.
+const absent = async (user, path) => {
+  const r = await get(user, path);
+  return r.ok && r.data === null;
+};
+
 async function expectNoResidue(teacher, student, name, code, label) {
   const [n, c, r] = await Promise.all([
-    get(teacher, `rooms/${room}/names/${normalize(name)}`),
-    get(teacher, `rooms/${room}/codes/${code}`),
-    get(teacher, `rooms/${room}/roster/${student.uid}`),
+    absent(teacher, `rooms/${room}/names/${normalize(name)}`),
+    absent(teacher, `rooms/${room}/codes/${code}`),
+    absent(teacher, `rooms/${room}/roster/${student.uid}`),
   ]);
-  check(`${label}: no residue`, n.data === null && c.data === null && r.data === null);
+  check(`${label}: no residue`, n && c && r);
 }
 
 let teacher = null;
@@ -200,7 +223,10 @@ try {
     "the supplied account is not the room's teacher — aborting");
 
   // Clean slate (also clears a previous KEEP_ROOM run), joining closed.
-  await wipeRoom(teacher);
+  // The wipe is itself a setup step: if it fails or leaves residue,
+  // every later result would be measuring leftover state, so abort.
+  requireSetup("setup: initial wipe leaves a verifiably empty room",
+    await wipeRoom(teacher));
   const seed = await db(teacher, "PUT", `rooms/${room}/config`,
     { joining: "closed", admitSlots: 0, title: "E2E test" });
   requireSetup("setup: seed config (joining closed)", seed.ok);
@@ -223,7 +249,9 @@ try {
   ]);
   check("claim read-back: bindings and roster entry match what was sent",
     aName.data === a.uid && aCode.data === a.uid &&
-    aEntry.data?.code === claimA.code && aEntry.data?.normalized === "nova");
+    aEntry.data?.name === "Nova" && aEntry.data?.code === claimA.code &&
+    aEntry.data?.normalized === "nova" && aEntry.data?.status === "active" &&
+    typeof aEntry.data?.joinedAt === "number");
   const again = await get(a, `rooms/${room}/roster/${a.uid}`);
   check("registered student reads back own identity (returning-student path)",
     again.ok && again.data?.name === "Nova");
@@ -231,12 +259,10 @@ try {
   const b = await studentSignIn();
   const dup = await claim(b, "n o v a");
   check("duplicate name (spacing variant) denied", denied(dup));
-  const [dupName, dupRoster] = await Promise.all([
-    get(teacher, `rooms/${room}/names/nova`),
-    get(teacher, `rooms/${room}/roster/${b.uid}`),
-  ]);
+  const dupName = await get(teacher, `rooms/${room}/names/nova`);
   check("duplicate rejection: victim's binding intact, claimant got nothing",
-    dupName.data === a.uid && dupRoster.data === null);
+    dupName.data === a.uid &&
+    await absent(teacher, `rooms/${room}/roster/${b.uid}`));
 
   check("registered student can report (with history append)",
     (await report(a, "Nova", claimA.code)).ok);
@@ -269,8 +295,8 @@ try {
     denied(await get(a, `rooms/${room}/history`)));
   check("student can wipe own history node (session start)",
     (await db(a, "DELETE", `rooms/${room}/history/${a.uid}`)).ok);
-  const histAfterWipe = await get(teacher, `rooms/${room}/history/${a.uid}`);
-  check("history wipe verified by read-back", histAfterWipe.data === null);
+  check("history wipe verified by read-back",
+    await absent(teacher, `rooms/${room}/history/${a.uid}`));
   check("onDisconnect-shaped partial update (connected only) is allowed",
     (await db(a, "PATCH", `rooms/${room}/students/${a.uid}`,
       { connected: false })).ok);
@@ -299,38 +325,60 @@ try {
     ["multi-separator student", m, claimM, "Mary Ann Smith"],
     ["fresh-code student", b2, claimB2, "Comet"],
   ]) {
-    const entry = (await get(teacher, `rooms/${room}/roster/${student.uid}`)).data;
-    check(`${who}: roster read-back matches the claim`,
-      entry?.name === name && entry?.normalized === normalize(name) &&
-      entry?.code === claim.code && entry?.status === "active" &&
-      typeof entry?.joinedAt === "number");
+    const [entry, nameB, codeB] = await Promise.all([
+      get(teacher, `rooms/${room}/roster/${student.uid}`),
+      get(teacher, `rooms/${room}/names/${normalize(name)}`),
+      get(teacher, `rooms/${room}/codes/${claim.code}`),
+    ]);
+    check(`${who}: bindings and roster read-back match the claim`,
+      nameB.data === student.uid && codeB.data === student.uid &&
+      entry.data?.name === name && entry.data?.normalized === normalize(name) &&
+      entry.data?.code === claim.code && entry.data?.status === "active" &&
+      typeof entry.data?.joinedAt === "number");
   }
 
-  // Privilege negatives while joining is open.
-  check("student cannot open joining themselves",
-    denied(await db(b, "PATCH", `rooms/${room}/config`, { joining: "open" })));
+  // Privilege negatives while joining is open. The attacker is m, a
+  // REGISTERED student: with an unregistered actor every denial is
+  // equally consistent with "not a student at all", and a rule path
+  // that keys on the attacker's own roster presence would pass these
+  // checks while wrongly allowing a real student.
+  check("registered student cannot open joining themselves",
+    denied(await db(m, "PATCH", `rooms/${room}/config`, { joining: "open" })));
   const validPayload = {
     code: claimA.code, name: "Nova", activity: "e2e", schema: 1, seq: 1, t: 1,
     clientTs: Date.now(), serverTs: { ".sv": "timestamp" }, connected: true,
     data: { score: 1 }, series: {},
   };
-  check("student cannot write another student's report node (full valid payload)",
-    denied(await db(b, "PUT", `rooms/${room}/students/${a.uid}`, validPayload)));
-  check("student cannot delete a name binding",
-    denied(await db(b, "DELETE", `rooms/${room}/names/nova`)));
-  check("student cannot read the whole roster",
-    denied(await get(b, `rooms/${room}/roster`)));
-  check("student cannot read another student's roster entry",
-    denied(await get(b, `rooms/${room}/roster/${a.uid}`)));
-  check("student cannot read another student's report node",
-    denied(await get(b, `rooms/${room}/students/${a.uid}`)));
+  check("registered student cannot write another student's report node (full valid payload)",
+    denied(await db(m, "PUT", `rooms/${room}/students/${a.uid}`, validPayload)));
+  const intactAfterCross = await get(teacher, `rooms/${room}/students/${a.uid}`);
+  check("denied cross-student write left the last good report intact",
+    intactAfterCross.data?.name === "Nova" &&
+    intactAfterCross.data?.data?.score === 900);
+  check("registered student cannot delete a name binding",
+    denied(await db(m, "DELETE", `rooms/${room}/names/nova`)));
+  check("registered student cannot read the whole roster",
+    denied(await get(m, `rooms/${room}/roster`)));
+  check("registered student cannot read another student's roster entry",
+    denied(await get(m, `rooms/${room}/roster/${a.uid}`)));
+  check("registered student cannot read another student's report node",
+    denied(await get(m, `rooms/${room}/students/${a.uid}`)));
+  // The rename payload is internally consistent (name and normalized
+  // agree), so only the create-only write grant can deny it: an
+  // inconsistent payload would be denied by the validate binding
+  // even with a broken grant, and the check would prove nothing.
   check("student cannot modify own roster entry after claiming",
-    denied(await db(a, "PATCH", `rooms/${room}/roster/${a.uid}`, { name: "Renamed Self" })));
+    denied(await db(a, "PATCH", `rooms/${room}/roster/${a.uid}`,
+      { name: "Renamed Self", normalized: "renamedself" })));
   check("student cannot delete own roster entry",
     denied(await db(a, "DELETE", `rooms/${room}/roster/${a.uid}`)));
   check("report with an over-length data string is denied",
     denied(await report(a, "Nova", claimA.code,
       { score: 1, note: "x".repeat(200) })));
+  const intactAfterMalformed = await get(teacher, `rooms/${room}/students/${a.uid}`);
+  check("denied malformed report left the last good report intact",
+    intactAfterMalformed.data?.name === "Nova" &&
+    intactAfterMalformed.data?.data?.score === 900);
   check("teacher cannot write an invalid joining value (enum validate)",
     denied(await db(teacher, "PATCH", `rooms/${room}/config`, { joining: "bogus" })));
   check("teacher cannot write an out-of-range admitSlots (range validate)",
@@ -353,10 +401,16 @@ try {
 
   const claimC = await claim(c, "Latecomer");
   check("admit-one allows the latecomer", claimC.ok);
-  const cEntry = (await get(teacher, `rooms/${room}/roster/${c.uid}`)).data;
-  check("admitted student: roster read-back matches the claim",
-    cEntry?.name === "Latecomer" && cEntry?.code === claimC.code &&
-    cEntry?.status === "active" && typeof cEntry?.joinedAt === "number");
+  const [cEntry, cNameB, cCodeB] = await Promise.all([
+    get(teacher, `rooms/${room}/roster/${c.uid}`),
+    get(teacher, `rooms/${room}/names/latecomer`),
+    get(teacher, `rooms/${room}/codes/${claimC.code}`),
+  ]);
+  check("admitted student: bindings and roster read-back match the claim",
+    cNameB.data === c.uid && cCodeB.data === c.uid &&
+    cEntry.data?.name === "Latecomer" && cEntry.data?.normalized === "latecomer" &&
+    cEntry.data?.code === claimC.code &&
+    cEntry.data?.status === "active" && typeof cEntry.data?.joinedAt === "number");
   const slotsUsed = (await get(teacher, `rooms/${room}/config`)).data?.admitSlots;
   check("admit slot read-back is 0 after the claim", slotsUsed === 0);
   const d = await studentSignIn();
@@ -378,10 +432,21 @@ try {
     : { student: r1, claim: race[0], name: "Racer One" };
   await expectNoResidue(teacher, raceLoser.student, raceLoser.name,
     raceLoser.claim.code, "race-loser rejection");
-  const winEntry = (await get(teacher,
-    `rooms/${room}/roster/${race[0].ok ? r1.uid : r2.uid}`)).data;
-  check("race winner: roster read-back matches the claim",
-    winEntry?.status === "active" && typeof winEntry?.joinedAt === "number");
+  const winner = race[0].ok
+    ? { student: r1, claim: race[0], name: "Racer One" }
+    : { student: r2, claim: race[1], name: "Racer Two" };
+  const [winEntry, winNameB, winCodeB] = await Promise.all([
+    get(teacher, `rooms/${room}/roster/${winner.student.uid}`),
+    get(teacher, `rooms/${room}/names/${normalize(winner.name)}`),
+    get(teacher, `rooms/${room}/codes/${winner.claim.code}`),
+  ]);
+  check("race winner: bindings and roster read-back match the claim",
+    winNameB.data === winner.student.uid && winCodeB.data === winner.student.uid &&
+    winEntry.data?.name === winner.name &&
+    winEntry.data?.normalized === normalize(winner.name) &&
+    winEntry.data?.code === winner.claim.code &&
+    winEntry.data?.status === "active" &&
+    typeof winEntry.data?.joinedAt === "number");
 
   // Teacher reads the console depends on.
   check("teacher can read the whole room (Export JSON)",
@@ -405,7 +470,7 @@ try {
     get(teacher, `rooms/${room}/students/${c.uid}`),
   ]);
   check("delete removed roster, name, code and report entries",
-    gone.every((g) => g.data === null));
+    gone.every((g) => g.ok && g.data === null));
   check("deleted student can no longer report",
     denied(await report(c, "Latecomer", claimC.code)));
 
@@ -462,7 +527,6 @@ try {
     failed++;
     console.log(`FAIL  cleanup itself failed — ${err.message}`);
   }
-  if (aborted) failed++;
   console.log(`\n${passed} passed, ${failed} failed${aborted ? " (run aborted)" : ""}`);
   process.exit(failed ? 1 : 0);
 }

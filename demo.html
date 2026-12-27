@@ -135,13 +135,36 @@ try {
   startSampling();
   reporter.start(reportState);
 } catch (err) {
-  document.getElementById("name").textContent =
-    err.code === "not-registered" ? "Not registered" : "Connection problem";
-  if (err.code === "not-registered") waiting = true;
-  document.getElementById("status").textContent = err.code === "not-registered"
-    ? "Join the workshop first so your name appears on the board."
-    : `Failed: ${err.code || err.message} — check the network and reload.`;
-  document.getElementById("joinLink").hidden = false;
+  if (err.code === "removed") {
+    // The roster listener already rendered the removal state while
+    // init() was in flight; nothing here may override it or start
+    // the reporter.
+  } else {
+    document.getElementById("name").textContent =
+      err.code === "not-registered" ? "Not registered" : "Connection problem";
+    // Any init failure leaves the reporter's roster listener alive,
+    // and it owns identity for the page's lifetime: when the entry
+    // (re)appears — registration completed in another tab, or the
+    // network recovering after a transient read failure — the
+    // onIdentity recovery branch starts reporting with no reload.
+    waiting = true;
+    document.getElementById("status").textContent = err.code === "not-registered"
+      ? "Join the workshop first so your name appears on the board."
+      : `Failed: ${err.code || err.message} — waiting for the connection to recover.`;
+    document.getElementById("joinLink").hidden = false;
+    if (reporter.registered) {
+      // The listener delivered the identity before the failed read
+      // settled; no new roster event will arrive for an unchanged
+      // entry, so recover now instead of waiting for one.
+      waiting = false;
+      document.getElementById("name").textContent = reporter.name;
+      document.getElementById("joinLink").hidden = true;
+      document.getElementById("status").textContent =
+        "Connecting to the class board…";
+      startSampling();
+      reporter.start(reportState);
+    }
+  }
 }
 </script>
 </body>

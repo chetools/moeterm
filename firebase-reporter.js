@@ -204,6 +204,8 @@ export class MoeFirebaseReporter {
     this.seq = 0;
     this.pending = {};       // series points sampled since last report
     this.historyKeys = {};   // series -> [{key, t}] present in the ring
+    this._adopted = new Map();   // series -> Set(pointKey) adopted at init
+    this._adoptedAt = 0;         // wall time of the adoption
     this.timer = null;
     this.startedAt = null;
     this.failures = 0;
@@ -274,17 +276,26 @@ export class MoeFirebaseReporter {
     this.applyIdentity(identity);
     this._hasIdentity = true;
     await this._adoptRing();
+    // The roster listener may have processed a removal while the
+    // adoption reads were in flight. Returning success here would
+    // let the page start sampling and reporting into a deleted
+    // registration, looping on rules-denied writes forever.
+    if (this._removed) {
+      throw Object.assign(
+        new Error("registration was removed while the page loaded"),
+        { code: "removed" });
+    }
     return this;
   }
 
   // Adopt the existing history ring instead of wiping it: a second
   // tab of the same student may be actively maintaining it, and a
-  // wipe destroyed its last 30 s. Points adopted here are pruned by
-  // the normal age rule as this session's reports advance; the
-  // teacher console separately detects session restarts when drawing
-  // sparklines. The same read seeds the sequence floor, so a fresh
-  // tab never writes a lower seq than the node already has. Runs at
-  // most once per page.
+  // wipe destroyed its last 30 s. Adopted points merge into the prune
+  // index (never skipped) and are pruned by wall age, since they
+  // carry a previous session's activity clock; the teacher console
+  // separately detects session restarts when drawing sparklines. The
+  // same read seeds the sequence floor, so a fresh tab never writes
+  // a lower seq than the node already has. Runs at most once per page.
   async _adoptRing() {
     if (this._ringAdopted) return;
     this._ringAdopted = true;
@@ -293,15 +304,32 @@ export class MoeFirebaseReporter {
         get(ref(this.db, `rooms/${this.room}/history/${this.uid}`)),
         get(this.studentRef),
       ]);
+      this._adoptedAt = Date.now();
       for (const [key, points] of Object.entries(histSnap.val() || {})) {
-        if (!validKey(key) || this.historyKeys[key]) continue;
-        this.historyKeys[key] = Object.entries(points || {})
+        if (!validKey(key)) continue;
+        const entries = Object.entries(points || {})
           .map(([pointKey, pt]) => ({
             key: pointKey,
             t: +(Array.isArray(pt) ? pt[0] : pt?.["0"]),
           }))
-          .filter((e) => Number.isFinite(e.t))
-          .sort((a, b) => a.t - b.t);
+          .filter((e) => Number.isFinite(e.t));
+        if (!entries.length) continue;
+        // Merge into the index, never skip a series the live loop
+        // already touched: a skipped series' points would sit in the
+        // ring unindexed and unprunable by this instance forever.
+        const existing = this.historyKeys[key] ??= [];
+        const have = new Set(existing.map((e) => e.key));
+        const fresh = entries.filter((e) => !have.has(e.key));
+        if (!fresh.length) continue;
+        existing.push(...fresh);
+        existing.sort((a, b) => a.t - b.t);
+        // Adopted points carry a previous session's activity clock,
+        // which this session's age prune (t - 30) cannot judge. They
+        // are tracked separately and pruned by wall age instead: 30 s
+        // after adoption they are at least 30 s old by any clock.
+        let adopted = this._adopted.get(key);
+        if (!adopted) { adopted = new Set(); this._adopted.set(key, adopted); }
+        for (const e of fresh) adopted.add(e.key);
       }
       const prevSeq = nodeSnap.val()?.seq;
       if (Number.isFinite(prevSeq)) this.seq = Math.max(this.seq, prevSeq);
@@ -313,6 +341,13 @@ export class MoeFirebaseReporter {
   _safe(fn) { try { fn?.(); } catch { /* page callback error */ } }
   _notifyIdentity(identity) { this._safe(() => this.onIdentity?.(identity)); }
   _notifyStatus(ok) { this._safe(() => this.onStatus?.(ok)); }
+
+  // True when the roster listener has delivered this student's entry
+  // and no removal followed. Pages use it to recover when init()'s
+  // one-shot read failed transiently but the listener had already
+  // delivered the identity: no further roster event will fire for an
+  // unchanged entry, so waiting for one would wait forever.
+  get registered() { return this._hasIdentity && !this._removed; }
 
   applyIdentity(identity) {
     this.name = identity.name;
@@ -432,11 +467,15 @@ export class MoeFirebaseReporter {
       // Prune every tracked series, including quiet ones, and remove
       // ALL expired entries rather than stopping at the first fresh
       // head: point order inside a series is not guaranteed.
+      const adoptedExpired = this._adoptedAt > 0 &&
+        Date.now() - this._adoptedAt > 30000;
       for (const [key, sent] of Object.entries(this.historyKeys)) {
+        const adopted = this._adopted.get(key);
         const keep = [];
         for (const e of sent) {
-          if (e.t < t - 30) (prunes[key] ??= []).push(e.key);
-          else keep.push(e);
+          if (e.t < t - 30 || (adoptedExpired && adopted?.has(e.key))) {
+            (prunes[key] ??= []).push(e.key);
+          } else keep.push(e);
         }
         // Cap total ring size per series at 400, oldest first.
         const merged = [...keep].sort((a, b) => a.t - b.t);
@@ -456,6 +495,10 @@ export class MoeFirebaseReporter {
       for (const [key, sent] of Object.entries(sentNow)) {
         (this.historyKeys[key] ??= []).push(...sent);
         this.historyKeys[key].sort((a, b) => a.t - b.t);
+      }
+      for (const [key, keys] of Object.entries(prunes)) {
+        const adopted = this._adopted.get(key);
+        if (adopted) for (const k of keys) adopted.delete(k);
       }
       this.failures = 0;
       if (!this._disconnectArmed) {

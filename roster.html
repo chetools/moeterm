@@ -157,25 +157,12 @@ try {
     // ordinary keys, not prototype accessors.
     for (const [uid, series] of Object.entries(saved.students || {})) {
       history[uid] = Object.assign(Object.create(null), series);
-      let maxT = -Infinity;
-      for (const points of Object.values(series || {})) {
-        for (const [t] of points || []) if (t > maxT) maxT = t;
-      }
-      if (Number.isFinite(maxT)) {
-        restoredStart[uid] = saved.savedAt / 1000 - maxT;
-      }
     }
   }
 } catch {}
 let lastSave = 0;
-const restoredStart = {};   // uid -> session-start estimate at restore
-// Estimated session start per student (server-time seconds minus
-// activity time). Activity time restarts on every page load, so a
-// changed estimate means a new session: the old session's points are
-// dropped instead of blended into the new sparkline.
-const sessionStart = { ...restoredStart };
 const sparkChoice = new Map();   // uid -> series the card is showing
-function mergePoints(uid, series, serverTs = null) {
+function mergePoints(uid, series) {
   const stored = history[uid] ??= Object.create(null);
   const batches = [];
   for (const [key, raw] of Object.entries(series || {})) {
@@ -187,16 +174,20 @@ function mergePoints(uid, series, serverTs = null) {
   }
   if (!batches.length) return;
   const maxT = Math.max(...batches.flatMap(([, pts]) => pts.map((p) => p[0])));
-  if (serverTs) {
-    const estStart = serverTs / 1000 - maxT;
-    if (sessionStart[uid] != null &&
-        Math.abs(estStart - sessionStart[uid]) > 2) {
-      for (const key of Object.keys(stored)) delete stored[key];
-    }
-    if (sessionStart[uid] == null ||
-        Math.abs(estStart - sessionStart[uid]) > 2) {
-      sessionStart[uid] = estStart;
-    }
+  // Restart detection from the data itself, no clocks involved:
+  // activity time restarts at 0 on every page load and only grows
+  // within a session, so a batch whose newest point is well behind
+  // the newest stored point belongs to a new session. The old
+  // session's points are dropped instead of blended into the new
+  // sparkline. This holds for live batches, the startup history
+  // recovery, and the localStorage restore alike, in any arrival
+  // order: whichever batch carries the smaller clock loses.
+  let storedMax = -Infinity;
+  for (const points of Object.values(stored)) {
+    for (const [t] of points || []) if (t > storedMax) storedMax = t;
+  }
+  if (Number.isFinite(storedMax) && maxT < storedMax - 2) {
+    for (const key of Object.keys(stored)) delete stored[key];
   }
   for (const [key, points] of batches) {
     const byT = new Map(stored[key] || []);
@@ -444,13 +435,28 @@ document.getElementById("admitBtn").onclick = () => setJoining("admit-one", 1);
 document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
 
 async function deleteStudent(uid) {
-  // Fresh entry, not the render-time snapshot: a rename that landed
-  // since the render must not leave the new binding orphaned.
-  const entry = roster.get(uid);
-  if (!entry) return;
+  // Fresh server read, not the local map: the map is only as fresh
+  // as the last roster event in THIS window, and a rename committed
+  // from another window (or still in flight to this one) changes the
+  // binding paths. Deleting by a stale normalized name would orphan
+  // the live binding permanently.
+  let entry = null;
+  try {
+    const snap = await get(ref(db, `rooms/${room}/roster/${uid}`));
+    entry = snap.val();
+  } catch (err) { showActionError(err); return; }
+  if (!entry) { roster.delete(uid); render(); return; }
   const r = { uid, ...entry };
   if (!confirm(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
                `Their reporting stops immediately and they cannot rejoin unless you admit them.`)) return;
+  // The confirm dialog is the longest staleness window of all: read
+  // once more so the delete targets the bindings as they are now.
+  try {
+    const snap = await get(ref(db, `rooms/${room}/roster/${uid}`));
+    const fresh = snap.val();
+    if (!fresh) { roster.delete(uid); render(); return; }
+    r.name = fresh.name; r.normalized = fresh.normalized; r.code = fresh.code;
+  } catch (err) { showActionError(err); return; }
   clearActionError();
   try {
     await update(ref(db), {
@@ -465,8 +471,15 @@ async function deleteStudent(uid) {
 }
 
 async function renameStudent(uid) {
-  const entry = roster.get(uid);
-  if (!entry) return;
+  // Fresh server read, for the same reason as deleteStudent: the
+  // update below is built from the entry's CURRENT normalized name,
+  // and a stale one orphans the live binding.
+  let entry = null;
+  try {
+    const snap = await get(ref(db, `rooms/${room}/roster/${uid}`));
+    entry = snap.val();
+  } catch (err) { showActionError(err); return; }
+  if (!entry) { roster.delete(uid); render(); return; }
   const r = { uid, ...entry };
   const next = cleanName(prompt(`Rename “${r.name}” to:`, r.name) || "");
   if (!next || next === r.name) return;
@@ -480,6 +493,16 @@ async function renameStudent(uid) {
         alert(`“${next}” has been taken. Choose another name.`);
         return;
       }
+    }
+    // Re-read once more immediately before the update: the awaits
+    // above reopen the staleness window this function exists to
+    // close. If the entry moved meanwhile, rebuild from the fresh
+    // values (or stop if the name was changed to the same target).
+    const again = (await get(ref(db, `rooms/${room}/roster/${r.uid}`))).val();
+    if (!again) { roster.delete(r.uid); render(); return; }
+    if (again.normalized !== r.normalized) {
+      if (again.normalized === normalized) return;   // already renamed there
+      r.name = again.name; r.normalized = again.normalized; r.code = again.code;
     }
     await update(ref(db), {
       [`rooms/${room}/names/${r.normalized}`]: null,
@@ -503,28 +526,32 @@ function listen() {
     const s = snap.val();
     if (!s) return;
     students.set(snap.key, s);
-    mergePoints(snap.key, s.series, s.serverTs);
+    mergePoints(snap.key, s.series);
     renderBoardOnly();
   };
   get(ref(db, `rooms/${room}/history`)).then((snap) => {
     for (const [uid, series] of Object.entries(snap.val() || {})) {
-      mergePoints(uid, series);
-      // Seed the session baseline from the recovery instant: a later
-      // live batch whose estimate agrees belongs to the same session;
-      // one that disagrees is a restart and clears. Without a seed,
-      // the first live batch could never trigger the clear and the
-      // recovered points blended into the new session's line.
-      if (sessionStart[uid] == null) {
-        let maxT = -Infinity;
-        for (const raw of Object.values(series || {})) {
-          for (const pt of Object.values(raw || {})) {
-            const t = +(Array.isArray(pt) ? pt[0] : pt?.["0"]);
-            if (Number.isFinite(t) && t > maxT) maxT = t;
-          }
+      // The database ring can hold a previous session's tail at large
+      // activity times. When the student's current report is already
+      // known, admit only recovered points at or behind its activity
+      // clock: points ahead of it belong to the older session. When
+      // no report is known yet, admit all; the first live batch's
+      // backwards-jump check in mergePoints clears them if they turn
+      // out to be a dead session's.
+      const cur = students.get(uid);
+      if (cur && Number.isFinite(+cur.t)) {
+        const filtered = Object.create(null);
+        for (const [key, raw] of Object.entries(series || {})) {
+          const pts = (Array.isArray(raw) ? raw : Object.values(raw || {}))
+            .filter((pt) => {
+              const t = +(Array.isArray(pt) ? pt[0] : pt?.["0"]);
+              return Number.isFinite(t) && t <= +cur.t + 1;
+            });
+          if (pts.length) filtered[key] = pts;
         }
-        if (Number.isFinite(maxT)) {
-          sessionStart[uid] = Date.now() / 1000 + serverOffset / 1000 - maxT;
-        }
+        mergePoints(uid, filtered);
+      } else {
+        mergePoints(uid, series);
       }
     }
     render();
