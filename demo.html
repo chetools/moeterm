@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm — Practice Activity</title>
+<link rel="stylesheet" href="moeterm.css">
+<style>
+  .demo-wrap { max-width: 640px; margin: 2rem auto; text-align: center; }
+  .identity .name {
+    font-size: clamp(2.2rem, 8vw, 3.6rem); font-weight: 900; color: var(--ink);
+    text-transform: uppercase; line-height: 1.05; overflow-wrap: anywhere;
+  }
+  .identity .code {
+    display: inline-block; margin-top: .7rem; font-size: 1.2rem; font-weight: 900;
+    letter-spacing: .12em; color: var(--white); background: var(--red);
+    padding: .3rem .9rem; border-radius: 4px;
+  }
+  .readout {
+    display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;
+    margin-top: 1.4rem; font-size: 1.1rem;
+  }
+  .readout b { display: block; font-size: 1.9rem; color: var(--ink); }
+  .readout span { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; font-weight: 800; }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <svg class="motif" width="92" height="54" viewBox="0 0 92 54" role="img" aria-label="Process flow motif">
+      <rect x="4" y="10" width="26" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M4 30 Q11 24 17 30 T30 30" fill="none" stroke="#e00122" stroke-width="3"/>
+      <path d="M30 27 H48" stroke="#fff" stroke-width="3"/>
+      <circle cx="58" cy="27" r="10" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M52 27 L64 20 L64 34 Z" fill="#e00122"/>
+      <path d="M68 27 H88" stroke="#fff" stroke-width="3"/>
+      <path d="M6 50 L26 42 L44 47 L64 38 L88 43" fill="none" stroke="#e00122" stroke-width="2.5"/>
+    </svg>
+    <div>
+      <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span></div>
+      <div class="tagline">Practice Activity</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="room-chip" id="roomChip"></div>
+  </div>
+</header>
+<main>
+  <div class="demo-wrap">
+    <section class="panel">
+      <div class="identity">
+        <div class="name" id="name">Connecting…</div>
+        <div class="code" id="code">—</div>
+      </div>
+      <div class="readout">
+        <div><b id="pv">—</b><span>Process value</span></div>
+        <div><b>50</b><span>Setpoint</span></div>
+        <div><b id="score">—</b><span>Score</span></div>
+      </div>
+      <p id="status" class="muted" role="status" style="margin-top:1.2rem"></p>
+      <p id="joinLink" hidden><a href="index.html">Register your name first →</a></p>
+    </section>
+  </div>
+</main>
+<footer>MoeTerm · Practice activity — your name and code report to the class board.</footer>
+<script type="module">
+import { MoeFirebaseReporter } from "./firebase-reporter.js";
+import { DEFAULT_ROOM } from "./firebase-config.js";
+
+const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
+document.getElementById("roomChip").textContent = `Room · ${room}`;
+document.querySelector("#joinLink a").href = `index.html?room=${encodeURIComponent(room)}`;
+const reporter = new MoeFirebaseReporter({
+  room, activity: "firebase-demo",
+  onCode: (code) => document.getElementById("code").textContent = code,
+  onIdentity: (identity) => {
+    if (!identity) {
+      document.getElementById("status").textContent =
+        "Your registration was removed by the instructor.";
+      document.getElementById("joinLink").hidden = false;
+    } else {
+      document.getElementById("name").textContent = identity.name;
+    }
+  },
+});
+const started = performance.now();
+let pv = 50;
+try {
+  await reporter.init();
+  document.getElementById("name").textContent = reporter.name;
+  document.getElementById("status").textContent =
+    "Reporting to the class board (sample 10 Hz, report 2 Hz).";
+  setInterval(() => {
+    const t = (performance.now() - started) / 1000;
+    pv += (50 + Math.sin(t / 4) * 8 - pv) * 0.05 + (Math.random() - .5);
+    reporter.sample({ pv }, t);
+    document.getElementById("pv").textContent = pv.toFixed(1);
+    document.getElementById("score").textContent =
+      Math.round(1000 - Math.abs(pv - 50) * 20);
+  }, 100);
+  reporter.start(() => {
+    const t = (performance.now() - started) / 1000;
+    return { t, data: { score: Math.round(1000 - Math.abs(pv - 50) * 20),
+                        pv: +pv.toFixed(1), sp: 50, status: "running" } };
+  });
+} catch (err) {
+  document.getElementById("name").textContent = "Not registered";
+  document.getElementById("status").textContent = err.code === "not-registered"
+    ? "Join the workshop first so your name appears on the board."
+    : `Failed: ${err.code || err.message} — check the network and reload.`;
+  document.getElementById("joinLink").hidden = false;
+}
+</script>
+</body>
+</html>

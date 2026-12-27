@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm — Manual vs PID (pipeline demo)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b1220; color: #e8eef7; padding: 1.5rem; max-width: 860px; margin-inline: auto; }
+  h1 { margin-bottom: .2rem; } .sub { color: #9db2cc; margin-top: 0; }
+  label { display: block; margin: .8rem 0 .3rem; color: #9db2cc; }
+  input[type=text] { font-size: 1.1rem; padding: .5rem; border-radius: 8px; border: 1px solid #22365a; background: #131e33; color: inherit; }
+  input[type=range] { width: 100%; height: 2.2rem; }
+  button { font-size: 1.1rem; padding: .6rem 1.4rem; border-radius: 10px; border: 0; background: #1f6feb; color: white; cursor: pointer; }
+  .readout { display: flex; gap: 2rem; flex-wrap: wrap; font-size: 1.15rem; margin: 1rem 0; }
+  .readout b { font-size: 1.7rem; display: block; }
+  canvas { width: 100%; background: #131e33; border-radius: 12px; }
+</style>
+</head>
+<body>
+<h1>Manual vs. PID</h1>
+<p class="sub">Pipeline demo for the MoeTerm leaderboard: hold reactor temperature at setpoint
+with the heater valve while disturbances hit. A tuned PID runs the same plant in parallel —
+beat its score. Your trend reports to the projector every 5 seconds.</p>
+
+<label>Team name (nickname, no real names needed)</label>
+<input type="text" id="name" maxlength="24" placeholder="e.g. Runaway Rebels">
+<label>Room code</label>
+<input type="text" id="room" value="moeterm" maxlength="24">
+<p>Your operator code: <b id="code" style="font-size:1.6rem;letter-spacing:.08em">···-···</b></p>
+<p><button id="toggle">Start round (2 min)</button></p>
+
+<div class="readout">
+  <div>Temperature<b id="pv">50.0 °C</b></div>
+  <div>Setpoint<b>50.0 °C</b></div>
+  <div>Your score<b id="score">1000</b></div>
+  <div>PID score<b id="pidScore">1000</b></div>
+  <div>Time left<b id="clock">2:00</b></div>
+</div>
+<canvas id="trend" width="820" height="240"></canvas>
+<label>Heater valve — <span id="valveLabel">50</span>%</label>
+<input type="range" id="valve" min="0" max="100" value="50">
+
+<script type="module">
+import { MoeReporter } from "./reporter.js";
+import { API_BASE } from "./config.js";
+
+const SP = 50, ROUND_S = 120, DT = 0.2;
+// First-order plant: dPV/dt = (valveGain*u + disturbance - PV)/tau
+const plant = () => ({ pv: SP, iae: 0 });
+let manual = plant(), pid = plant(), pidIntegral = 0, pidPrevErr = 0;
+let running = false, elapsed = 0, reporter = null;
+const history = [], pidHistory = [];
+const $ = id => document.getElementById(id);
+const disturbance = t => 9 * Math.sin(t / 17) + (t > 45 && t < 80 ? -11 : 0) + (t > 90 ? 8 : 0);
+const scoreOf = p => Math.max(0, Math.round(1000 - p.iae * 2.2));
+
+function step(p, u, t) {
+  const target = 20 + 0.6 * u + disturbance(t); // u=50 -> 50 °C at rest
+  p.pv += (target - p.pv) * DT / 6;
+  p.iae += Math.abs(p.pv - SP) * DT;
+}
+
+function draw() {
+  const ctx = $("trend").getContext("2d"), W = 820, H = 240;
+  ctx.clearRect(0, 0, W, H);
+  const y = v => H - (v - 25) / 50 * H;
+  ctx.strokeStyle = "#ffb454"; ctx.setLineDash([5, 4]); ctx.beginPath();
+  ctx.moveTo(0, y(SP)); ctx.lineTo(W, y(SP)); ctx.stroke(); ctx.setLineDash([]);
+  for (const [hist, color] of [[pidHistory, "#5b7ba6"], [history, "#7fd4ff"]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+    hist.forEach((v, i) => { const x = i / (ROUND_S / DT) * W; i ? ctx.lineTo(x, y(v)) : ctx.moveTo(x, y(v)); });
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#7fd4ff"; ctx.fillText("you", 12, 20);
+  ctx.fillStyle = "#5b7ba6"; ctx.fillText("PID ghost", 52, 20);
+}
+
+let sampleAcc = 0;
+setInterval(() => {
+  if (!running) return;
+  elapsed += DT;
+  const u = +$("valve").value;
+  step(manual, u, elapsed);
+  // Tuned PI(D): Kc=6, Ti=25 s, Td=2 s on error, output clamped 0-100.
+  const err = SP - pid.pv;
+  pidIntegral += err * DT;
+  const uPid = Math.min(100, Math.max(0, 50 + 6 * err + (6 / 25) * pidIntegral + 6 * 2 * (err - pidPrevErr) / DT * 0.05));
+  pidPrevErr = err;
+  step(pid, uPid, elapsed);
+  history.push(manual.pv); pidHistory.push(pid.pv);
+  sampleAcc += DT;
+  sampleAcc = 0; // reporter sends series.pv itself, once per second
+  $("pv").textContent = manual.pv.toFixed(1) + " °C";
+  $("score").textContent = scoreOf(manual);
+  $("pidScore").textContent = scoreOf(pid);
+  const left = Math.max(0, ROUND_S - elapsed);
+  $("clock").textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
+  draw();
+  if (left <= 0) stopRound("finished");
+}, DT * 1000);
+
+function stopRound(status = "finished") {
+  running = false;
+  reporter?.postOnce().finally(() => reporter?.stop());
+  $("toggle").textContent = "Start round (2 min)";
+}
+
+$("valve").addEventListener("input", e => $("valveLabel").textContent = e.target.value);
+$("toggle").addEventListener("click", () => {
+  if (running) return stopRound();
+  manual = plant(); pid = plant(); pidIntegral = 0; pidPrevErr = 0;
+  elapsed = 0; history.length = 0; pidHistory.length = 0;
+  const params = new URLSearchParams(location.search);
+  reporter = new MoeReporter({
+    room: $("room").value.trim().toLowerCase() || "moeterm",
+    activity: "pid-duel",
+    name: $("name").value.trim(),
+    apiBase: params.get("api") || API_BASE,
+    intervalMs: 250, // 4 Hz reporting; points are timestamped, cadence is free to vary
+    onCode: (code) => $("code").textContent = code,
+  });
+  $("code").textContent = reporter.displayCode;
+  reporter.start(() => ({
+    data: {
+      score: scoreOf(manual), pidScore: scoreOf(pid),
+      pv: +manual.pv.toFixed(2), sp: SP, valve: +$("valve").value,
+      status: running ? "running" : "finished",
+    },
+    t: +elapsed.toFixed(2),
+    series: { pv: +manual.pv.toFixed(2) },
+  }));
+  running = true;
+  $("toggle").textContent = "Stop round";
+});
+draw();
+</script>
+</body>
+</html>

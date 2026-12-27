@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm — Live Board</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0b1220; color: #e8eef7; }
+  header { display: flex; align-items: baseline; gap: 2rem; padding: 1rem 1.5rem 0.5rem; flex-wrap: wrap; }
+  h1 { font-size: 2.2rem; margin: 0; }
+  .sub { color: #9db2cc; font-size: 1.05rem; }
+  .pid { margin-left: auto; text-align: right; }
+  .pid b { font-size: 1.9rem; color: #ffb454; }
+  .pid span { display: block; color: #9db2cc; font-size: .9rem; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: .7rem; padding: 1rem 1.5rem; }
+  .card { background: #131e33; border: 1px solid #22365a; border-radius: 12px; padding: .65rem .9rem; display: flex; gap: .9rem; align-items: center; }
+  .card.stale { opacity: .45; }
+  .card.beats-pid { border-color: #ffb454; }
+  .rank { font-size: 1.7rem; font-weight: 700; width: 2.2rem; text-align: center; color: #7fd4ff; }
+  .who { flex: 1; min-width: 0; }
+  .code { font-size: 1.35rem; font-weight: 700; letter-spacing: .06em; }
+  .code small { color: #9db2cc; font-weight: 400; font-size: .95rem; margin-left: .5rem; }
+  .meta { color: #9db2cc; font-size: .92rem; }
+  .score { font-size: 1.6rem; font-weight: 700; text-align: right; }
+  .score small { display: block; font-size: .8rem; color: #9db2cc; font-weight: 400; }
+  #status { padding: 0 1.5rem 1rem; color: #9db2cc; }
+  .bad { color: #ff7a7a; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">MoeTerm</h1>
+  <div class="sub" id="roomLabel"></div>
+  <div class="pid" id="pidBox" hidden><span>PID benchmark (median ghost)</span><b id="pidBenchmark">—</b></div>
+</header>
+<div id="grid"></div>
+<div id="status">Connecting…</div>
+
+<script type="module">
+import { API_BASE, DEFAULT_ROOM } from "./config.js";
+const params = new URLSearchParams(location.search);
+const room = params.get("room") || DEFAULT_ROOM;
+const demo = params.has("demo");
+const apiBase = (params.get("api") || API_BASE).replace(/\/$/, "");
+let failures = 0;
+document.getElementById("roomLabel").textContent = `room “${room}”${demo ? " · DEMO DATA" : ""}`;
+
+const fmt = (v) => typeof v === "number"
+  ? (Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : (+v.toFixed(1)).toString())
+  : String(v);
+
+// Points are [t, v]: x is scaled by activity time, not point index, so
+// irregular sampling and network gaps show honestly (line breaks on gaps).
+function sparkline(canvas, points, ref) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!points || points.length < 2) return;
+  const values = points.map(p => p[1]);
+  const all = ref == null ? values : [...values, ref];
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 1) { hi += .5; lo -= .5; }
+  const t0 = points[0][0], t1 = points.at(-1)[0] || t0 + 1;
+  const x = t => 1 + (t - t0) / Math.max(t1 - t0, 0.001) * (W - 2);
+  const y = v => H - 3 - (v - lo) / (hi - lo) * (H - 6);
+  if (ref != null) {
+    ctx.strokeStyle = "#ffb454"; ctx.setLineDash([4, 3]); ctx.beginPath();
+    ctx.moveTo(0, y(ref)); ctx.lineTo(W, y(ref)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = "#7fd4ff"; ctx.lineWidth = 2; ctx.beginPath();
+  points.forEach(([pt, v], i) => {
+    const gap = i > 0 && pt - points[i - 1][0] > 3; // >3 s silence: break
+    if (i === 0 || gap) ctx.moveTo(x(pt), y(v)); else ctx.lineTo(x(pt), y(v));
+  });
+  ctx.stroke();
+}
+
+// Rolling plot history lives on the teacher laptop, not the server: the
+// server/Firebase only needs the latest state plus a few seconds of buffer,
+// while the projector keeps the last HISTORY_SECONDS for sparklines and
+// persists it to localStorage so a tab refresh recovers the full window by
+// merging stored points with the server's recent buffer (dedupe by t).
+const HISTORY_SECONDS = +(params.get("history") || 30);
+const HISTORY_KEY = `moeterm:history:${room}`;
+let localHistory = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
+  if (saved && Date.now() - saved.savedAt < 10 * 60_000) localHistory = saved.students || {};
+} catch {}
+let lastHistorySave = 0;
+function mergeHistory(board) {
+  if (!HISTORY_SECONDS || !board.students) return board;
+  for (const s of board.students) {
+    const id = s.id || s.code;
+    if (!id || !s.series) continue;
+    const stored = localHistory[id] || (localHistory[id] = {});
+    for (const [key, points] of Object.entries(s.series)) {
+      if (!Array.isArray(points) || !points.length) continue;
+      const incomingMaxT = points.at(-1)[0];
+      let prev = stored[key] || [];
+      // Activity restarted (t went backwards): stored history is stale.
+      if (prev.length && incomingMaxT < prev.at(-1)[0] - HISTORY_SECONDS) prev = [];
+      const byT = new Map(prev.map(([pt, v]) => [pt, v]));
+      for (const [pt, v] of points) byT.set(pt, v);
+      const merged = [...byT.entries()].sort((a, b) => a[0] - b[0])
+        .filter(([pt]) => pt >= incomingMaxT - HISTORY_SECONDS);
+      stored[key] = merged;
+      s.series[key] = merged;
+    }
+  }
+  if (Date.now() - lastHistorySave > 1000) {
+    lastHistorySave = Date.now();
+    try {
+      localStorage.setItem(HISTORY_KEY,
+        JSON.stringify({ savedAt: Date.now(), students: localHistory }));
+    } catch {} // quota/private mode: history stays in memory only
+  }
+  return board;
+}
+
+function render(board) {
+  board = mergeHistory(board);
+  const cfg = board.config || {};
+  if (cfg.title) document.getElementById("title").textContent = cfg.title;
+  const pidBox = document.getElementById("pidBox");
+  pidBox.hidden = board.pidBenchmark == null;
+  if (board.pidBenchmark != null) {
+    document.getElementById("pidBenchmark").textContent = fmt(board.pidBenchmark);
+  }
+  const sortBy = cfg.sortBy || "score";
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  for (const s of board.students) {
+    const data = s.data || {};
+    const sparkKey = cfg.sparkKey || Object.keys(s.series || {})[0];
+    const ref = cfg.sparkRefKey ? data[cfg.sparkRefKey] : (sparkKey === "pv" ? data.sp : null);
+    const fields = cfg.fields ||
+      Object.keys(data).filter(k => k !== sortBy && k !== "pidScore" &&
+        ["number", "string", "boolean"].includes(typeof data[k])).slice(0, 6);
+    const card = document.createElement("div");
+    card.className = "card" + (s.stale ? " stale" : "") +
+      (board.pidBenchmark != null && +data[sortBy] > board.pidBenchmark ? " beats-pid" : "");
+    card.innerHTML = `
+      <div class="rank">${s.rank}</div>
+      <div class="who">
+        <div class="code"></div>
+        <canvas width="180" height="44"></canvas>
+        <div class="meta"></div>
+      </div>
+      <div class="score"></div>`;
+    const codeEl = card.querySelector(".code");
+    codeEl.textContent = s.code?.length === 6 ? `${s.code.slice(0, 3)}-${s.code.slice(3)}` : (s.code || "—");
+    if (s.name) {
+      const small = document.createElement("small");
+      small.textContent = s.name;
+      codeEl.appendChild(small);
+    }
+    sparkline(card.querySelector("canvas"), sparkKey ? s.series?.[sparkKey] : null,
+      Number.isFinite(+ref) ? +ref : null);
+    card.querySelector(".meta").innerHTML =
+      fields.filter(f => data[f] !== undefined)
+        .map(f => `${f} <b class="${data[f] === "tripped" ? "bad" : ""}"></b>`).join(" · ") +
+      (s.stale ? " · no signal" : "");
+    card.querySelectorAll(".meta b").forEach((b, i) => {
+      const f = fields.filter(f => data[f] !== undefined)[i];
+      b.textContent = fmt(data[f]);
+    });
+    const scoreEl = card.querySelector(".score");
+    if (data[sortBy] !== undefined) {
+      scoreEl.textContent = fmt(data[sortBy]);
+      const small = document.createElement("small");
+      small.textContent = sortBy;
+      scoreEl.appendChild(small);
+    }
+    grid.appendChild(card);
+  }
+  document.getElementById("status").textContent =
+    `${board.count} connected · updated ${new Date().toLocaleTimeString()}`;
+}
+
+// Demo mode (?demo=1): preview with no server.
+const demoStudents = Array.from({ length: 12 }, (_, i) => ({
+  id: `demo-${i}`, code: `DEM${String(i).padStart(3, "0")}`, name: `Team ${i + 1}`,
+  data: { score: 0, pv: 50, sp: 50, valve: 50, status: "running", pidScore: 800 },
+  series: { pv: Array.from({ length: 60 }, (_, k) => [k, 50]) }, stale: false, skill: 0.4 + Math.random() * 1.4,
+}));
+function demoTick() {
+  for (const s of demoStudents) {
+    const d = s.data;
+    d.pv += (d.sp + Math.sin(Date.now() / 9000 + s.skill * 7) * 6 - d.pv) * 0.08 * s.skill
+      + (Math.random() - .5) * 2.2 / s.skill;
+    d.valve = Math.round(50 + (d.sp - d.pv) * 4);
+    const lastT = s.series.pv.at(-1)[0];
+    s.series.pv = [...s.series.pv.slice(-59), [lastT + 1, d.pv]];
+    d.score = Math.max(0, Math.round(1000 - Math.abs(d.pv - d.sp) * 14 * s.skill));
+  }
+  const students = [...demoStudents].sort((a, b) => b.data.score - a.data.score)
+    .map((s, i) => ({ ...s, rank: i + 1 }));
+  render({ count: students.length, pidBenchmark: 800, config: { title: "MoeTerm — demo" }, students });
+}
+
+let wsLive = false;
+function connectWs() {
+  if (demo || params.get("transport") === "poll") return;
+  try {
+    const base = apiBase || location.origin;
+    const ws = new WebSocket(base.replace(/^http/, "ws") + `/api/rooms/${room}/ws?role=projector`);
+    ws.onopen = () => { wsLive = true; };
+    ws.onmessage = (event) => {
+      try {
+        const board = JSON.parse(event.data);
+        if (board.type === "leaderboard") { render(board); failures = 0; }
+      } catch {}
+    };
+    ws.onclose = ws.onerror = () => { wsLive = false; setTimeout(connectWs, 10_000); };
+  } catch { setTimeout(connectWs, 10_000); }
+}
+connectWs();
+
+async function poll() {
+  if (demo) { demoTick(); return setTimeout(poll, 1000); }
+  if (wsLive) return setTimeout(poll, 1000); // pushes are arriving; polling is the fallback
+  try {
+    const res = await fetch(`${apiBase}/api/rooms/${room}/leaderboard`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    render(await res.json());
+    failures = 0;
+  } catch {
+    failures += 1;
+    document.getElementById("status").textContent =
+      `Home server unreachable (attempt ${failures}) — activities continue on student laptops.`;
+  }
+  setTimeout(poll, +(params.get("poll") || 1000));
+}
+poll();
+</script>
+</body>
+</html>

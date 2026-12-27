@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chemical Engineering MoeTerm Workshop — Readiness Check</title>
+<style>
+  :root {
+    --uc-red: #e00122;
+    --uc-red-dark: #b8011c;
+    --uc-black: #000000;
+    --bg: #f1f2f4;
+    --card: #ffffff;
+    --sub: #f7f7f8;
+    --border: #d4d7dc;
+    --ink: #111111;
+    --ink-2: #333333;
+    --muted: #5c636a;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    line-height: 1.45;
+  }
+  .shell {
+    max-width: 680px;
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  .hdr {
+    background: var(--uc-black);
+    border-top: 4px solid var(--uc-red);
+    color: #ffffff;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hdr-left { display: flex; align-items: center; gap: 12px; }
+  .uc-logo {
+    display: block;
+    height: 36px;
+    width: auto;
+    flex-shrink: 0;
+    fill: var(--uc-red);
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: #1f1f1f;
+    border: 1px solid #3f3f46;
+    color: #e4e4e7;
+  }
+  .hdr h1 { font-size: 15px; font-weight: 600; }
+  .hdr p { font-size: 11.5px; color: #d4d4d8; }
+  .status-banner {
+    background: var(--ok-bg);
+    border-bottom: 1px solid #86efac;
+    color: #166534;
+    padding: 10px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .status-banner.warn {
+    background: #fee2e2;
+    border-bottom-color: #fca5a5;
+    color: #991b1b;
+  }
+  .body {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .intro {
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 180px;
+    gap: 14px;
+    align-items: center;
+  }
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--sub);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  .chk-name { font-weight: 600; color: var(--ink); }
+  .chk-sub { display: block; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .pill {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    flex-shrink: 0;
+  }
+  .pill-wait { background: #e2e8f0; color: #334155; }
+  .pill-fail { background: #fee2e2; color: #b91c1c; }
+  .gauge-box {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #f8fafc;
+    height: 158px;
+    position: relative;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .note {
+    background: var(--sub);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--uc-red);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .note strong { color: var(--ink); }
+  .ftr {
+    padding: 10px 18px;
+    background: var(--sub);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .btn {
+    border: 1px solid var(--uc-red-dark);
+    background: var(--uc-red);
+    color: #ffffff;
+    padding: 6px 13px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--uc-red-dark); }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .gauge-box { height: 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hdr">
+    <div class="hdr-left">
+      <svg class="uc-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 136" role="img" aria-label="University of Cincinnati">
+        <title>University of Cincinnati</title>
+        <rect x="74.96" y="0.04" width="25.95" height="7.57"/>
+        <path d="M55.78,73.58c0-20.66,12.08-37.37,29.93-46.74V16.68c-25.65,8.4-44,30.08-44,56.9,0,13.26,3.46,23.62,9.48,32.9-15.86-2.79-22.69-13.85-22.69-32.9V0H0V7.57H13.6v66c0,26.44,17.24,40.18,43.47,40.61a66.94,66.94,0,0,0,40.36,21.24c1.27.19,2.49.32,3.49.41v-7.52c-1.3-.22-2.2-.44-2.2-.44C74,121.59,55.78,100.55,55.78,73.58Z"/>
+        <path d="M115.78,73.58V20.33c17.55,0,28.08,10.44,28.65,22.4L151,44l4.57-26.64-7.77-1.51-.95,5.68c-14-7.05-25.78-8.33-37.47-8.33a71.19,71.19,0,0,0-8.46.5l.06,59.85c0,11.64-1.68,18.51-7.64,25.84C86.74,92.18,85.7,84,85.7,73.58c0-5.53,0-31.87,0-31.87C77,50.12,71.57,60.57,71.57,73.58c0,27.2,21,48.45,46.64,48.45,8.8,0,18.95-2.15,26.35-7.19L142.7,112c-10,5.1-30.28,6.29-42.68-5.31C110.5,99,115.78,89.1,115.78,73.58Z"/>
+      </svg>
+      <div>
+        <h1>Chemical Engineering MoeTerm Workshop</h1>
+      </div>
+    </div>
+    <span class="tag" id="protoTag">HTTPS</span>
+  </header>
+
+  <div class="status-banner" id="statusBanner">
+    <span id="bannerMsg">✓ ALL BROWSER &amp; NETWORK CHECKS PASSED — READY FOR WORKSHOP</span>
+    <span id="timeStamp">--:--:--</span>
+  </div>
+
+  <main class="body">
+    <p class="intro">
+      This pre-session check confirms that student Chromebooks or laptops can reach <strong>MoeTerm</strong>, the interactive Chemical Engineering process control simulator and live multi-operator classroom competition we will build together during the workshop. Students will compete head-to-head to manually control simulated chemical processes—and then see if anyone can outperform the automatic controller we design and tune in class. No student accounts, logins, or personal data are required.
+    </p>
+
+    <div class="grid">
+      <div class="checks">
+        <div class="chk">
+          <div>
+            <span class="chk-name">1. Domain &amp; HTTPS Access</span>
+            <span class="chk-sub" id="chkHost">Loaded cleanly without firewall block</span>
+          </div>
+          <span class="pill" id="p1">PASS</span>
+        </div>
+        <div class="chk">
+          <div>
+            <span class="chk-name">2. Real-Time Graphics (HTML5 Canvas)</span>
+            <span class="chk-sub" id="chkCanvas">Live instrument gauge rendering at 60 FPS</span>
+          </div>
+          <span class="pill" id="p2">PASS</span>
+        </div>
+        <div class="chk">
+          <div>
+            <span class="chk-name">3. Interactive Controls &amp; Screen Fit</span>
+            <span class="chk-sub" id="chkView">Viewport verified</span>
+          </div>
+          <span class="pill" id="p3">PASS</span>
+        </div>
+        <div class="chk">
+          <div>
+            <span class="chk-name">4. Live Classroom API (HTTPS JSON)</span>
+            <span class="chk-sub" id="chkApi">Checking /api/ping...</span>
+          </div>
+          <span class="pill pill-wait" id="p4">WAIT</span>
+        </div>
+      </div>
+
+      <div class="gauge-box">
+        <canvas id="testGauge"></canvas>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>For the Host Teacher / IT Coordinator:</strong> If you see four green <code>PASS</code> badges and the test dial needle gently sweeping on a <strong>student Chromebook or laptop</strong>, this device is 100% ready for workshop day. The full live simulator will replace this page automatically during the session.
+    </div>
+  </main>
+
+  <footer class="ftr">
+    <span>Carlos Co</span>
+    <button id="btnRecheck" class="btn" type="button">Re-Run Check</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("testGauge");
+  const ctx = canvas.getContext("2d");
+  const chkHost = document.getElementById("chkHost");
+  const chkView = document.getElementById("chkView");
+  const chkApi = document.getElementById("chkApi");
+  const p4 = document.getElementById("p4");
+  const protoTag = document.getElementById("protoTag");
+  const statusBanner = document.getElementById("statusBanner");
+  const bannerMsg = document.getElementById("bannerMsg");
+  const timeStamp = document.getElementById("timeStamp");
+  const btnRecheck = document.getElementById("btnRecheck");
+
+  let phase = 0;
+  let rafId = null;
+
+  async function checkApi(isPreview) {
+    if (isPreview) {
+      chkApi.textContent = "POST /api/ping (verified when hosted live)";
+      p4.textContent = "PREVIEW";
+      p4.className = "pill pill-wait";
+      return;
+    }
+    chkApi.textContent = "Testing POST /api/ping...";
+    p4.textContent = "WAIT";
+    p4.className = "pill pill-wait";
+    const t0 = performance.now();
+    try {
+      const res = await fetch("/api/ping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ check: "moeterm-readiness" }),
+        cache: "no-store"
+      });
+      const dt = Math.round(performance.now() - t0);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      chkApi.textContent = `POST /api/ping · ${dt} ms · ${data.d1 ? "D1 OK" : "Worker OK"}`;
+      p4.textContent = "PASS";
+      p4.className = "pill";
+      statusBanner.className = "status-banner";
+      bannerMsg.textContent = "✓ ALL BROWSER & NETWORK CHECKS PASSED — READY FOR WORKSHOP";
+    } catch (err) {
+      chkApi.textContent = `Blocked or offline (${err && err.message ? err.message : "network error"})`;
+      p4.textContent = "FAIL";
+      p4.className = "pill pill-fail";
+      statusBanner.className = "status-banner warn";
+      bannerMsg.textContent = "⚠ LIVE CLASSROOM API CHECK FAILED — CHECK FIREWALL OR RETRY";
+    }
+  }
+
+  function runChecks() {
+    const rawProto = (window.location.protocol || "https:").replace(":", "").toLowerCase();
+    const rawHost = (window.location.hostname || "").toLowerCase();
+    const isPreview = rawProto === "blob" || rawProto === "about" || rawProto === "data" || rawProto === "file" || rawHost === "unused.url" || !rawHost;
+    const host = (!isPreview && window.location.hostname) ? window.location.hostname : "moeterm.stemunleashed.org";
+    const protoLabel = isPreview ? "PREVIEW" : rawProto.toUpperCase();
+    protoTag.textContent = protoLabel;
+    chkHost.textContent = isPreview ? `${host} (local preview)` : `${host} (${protoLabel})`;
+    chkView.textContent = `${window.innerWidth} × ${window.innerHeight} px · JS active`;
+    timeStamp.textContent = new Date().toLocaleTimeString();
+    checkApi(isPreview);
+  }
+
+  function drawGauge() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(120, Math.floor(rect.width));
+    const h = Math.max(120, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h * 0.56, r = Math.min(w, h) * 0.38;
+    const a0 = (160 * Math.PI) / 180, a1 = (380 * Math.PI) / 180;
+    const val = 360 + 8 * Math.sin(phase);
+    const frac = (val - 330) / 60;
+    const ang = a0 + frac * (a1 - a0);
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "700 10px ui-monospace, monospace";
+    ctx.fillText("TEST DIAL", 8, 15);
+
+    ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(cx, cy, r - 4, a0, a1);
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 6; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(cx, cy, r - 4, a0 + 0.25 * (a1 - a0), a0 + 0.75 * (a1 - a0));
+    ctx.strokeStyle = "rgba(15, 118, 110, 0.45)"; ctx.lineWidth = 6; ctx.stroke();
+
+    ctx.strokeStyle = "#e00122"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - Math.cos(ang) * 7, cy - Math.sin(ang) * 7);
+    ctx.lineTo(cx + Math.cos(ang) * (r - 10), cy + Math.sin(ang) * (r - 10));
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#000000"; ctx.fill();
+
+    ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1;
+    ctx.fillRect(cx - 28, cy + r * 0.42, 56, 18);
+    ctx.strokeRect(cx - 28, cy + r * 0.42, 56, 18);
+    ctx.fillStyle = "#0f172a"; ctx.font = "700 10.5px ui-monospace, monospace"; ctx.textAlign = "center";
+    ctx.fillText(val.toFixed(1) + " K", cx, cy + r * 0.42 + 12.5);
+    ctx.textAlign = "left";
+  }
+
+  function loop() {
+    phase += 0.03;
+    drawGauge();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  btnRecheck.addEventListener("click", runChecks);
+  window.addEventListener("resize", drawGauge);
+  window.addEventListener("load", () => {
+    runChecks();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>

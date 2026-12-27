@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm Roster — Instructor Console</title>
+<link rel="stylesheet" href="moeterm.css">
+<style>
+  main { max-width: 1600px; }
+  .masthead-inner, footer { max-width: 1600px; }
+  .toolbar {
+    display: flex; gap: .6rem; flex-wrap: wrap; align-items: center;
+    margin-bottom: 1rem;
+  }
+  .toolbar .spacer { flex: 1; }
+  .layout {
+    display: grid; gap: 1rem; align-items: start;
+    grid-template-columns: minmax(320px, 460px) 1fr;
+  }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    main { padding: 1rem .75rem; }
+    .panel { padding: 1rem; }
+    .toolbar button { flex: 1 1 42%; }
+  }
+  .roster-list { display: flex; flex-direction: column; }
+  .roster-row {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .65rem .2rem; border-bottom: 1px solid var(--line);
+  }
+  .roster-row:last-child { border-bottom: 0; }
+  .roster-row .who { flex: 1; min-width: 0; }
+  .roster-row .name {
+    font-size: 1.25rem; font-weight: 900; color: var(--ink);
+    overflow-wrap: anywhere; line-height: 1.15;
+  }
+  .roster-row .meta { color: var(--muted); font-size: .88rem; }
+  .roster-row button { padding: .35rem .65rem; font-size: .88rem; }
+  .presence { width: .8rem; height: .8rem; border-radius: 50%; background: #c9c9c9; flex: 0 0 auto; }
+  .presence.live { background: var(--ok); }
+  #grid {
+    display: grid; gap: .8rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  }
+  .card {
+    background: var(--white); border: 1px solid var(--line);
+    border-left: 6px solid var(--red); border-radius: 6px;
+    padding: .8rem 1rem; display: flex; gap: .9rem; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  }
+  .card.stale { opacity: .5; }
+  .rank { font-size: 1.9rem; font-weight: 900; width: 2.4rem; text-align: center; color: var(--red); }
+  .card .who { flex: 1; min-width: 0; }
+  .card .name { font-size: 1.4rem; font-weight: 900; color: var(--ink); overflow-wrap: anywhere; line-height: 1.15; }
+  .card .name small { color: var(--muted); font-weight: 700; font-size: .9rem; margin-left: .5rem; letter-spacing: .08em; }
+  .card .meta { color: var(--muted); font-size: .95rem; }
+  .card canvas { max-width: 100%; height: auto; }
+  .score { font-size: 1.7rem; font-weight: 900; color: var(--ink); text-align: right; }
+  .score small { display: block; font-size: .8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  #login { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  #login input { flex: 1 1 220px; }
+  #status { color: var(--muted); margin-top: .8rem; font-weight: 700; }
+  .empty { color: var(--muted); padding: .8rem 0; }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <svg class="motif" width="92" height="54" viewBox="0 0 92 54" role="img" aria-label="Process flow motif">
+      <rect x="4" y="10" width="26" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M4 30 Q11 24 17 30 T30 30" fill="none" stroke="#e00122" stroke-width="3"/>
+      <path d="M30 27 H48" stroke="#fff" stroke-width="3"/>
+      <circle cx="58" cy="27" r="10" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M52 27 L64 20 L64 34 Z" fill="#e00122"/>
+      <path d="M68 27 H88" stroke="#fff" stroke-width="3"/>
+      <path d="M6 50 L26 42 L44 47 L64 38 L88 43" fill="none" stroke="#e00122" stroke-width="2.5"/>
+    </svg>
+    <div>
+      <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span> Roster</div>
+      <div class="tagline">Instructor Console · Chemical Engineering Workshop</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="room-chip" id="roomChip"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="loginPanel">
+    <h1>Instructor sign-in</h1>
+    <p class="lede">Sign in with the teacher account to manage the roster and view the live board.</p>
+    <form id="login">
+      <input id="email" type="email" placeholder="Teacher email" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="primary">Sign in</button>
+    </form>
+    <div id="loginError" class="error" role="status" style="margin-top:.8rem"></div>
+  </section>
+
+  <div id="console" hidden>
+    <div class="toolbar">
+      <span class="status-pill closed" id="joinStatus">Joining closed</span>
+      <button class="primary" id="openBtn">Open joining</button>
+      <button id="admitBtn">Admit one</button>
+      <button id="lockBtn">Lock roster</button>
+      <div class="spacer"></div>
+      <button id="exportBtn">Export JSON</button>
+      <button class="danger" id="resetBtn">Reset room</button>
+    </div>
+
+    <div class="layout">
+      <section class="panel" aria-label="Class roster">
+        <h2>Roll call · <span id="rosterCount">0</span> registered</h2>
+        <p class="muted" style="margin-top:0">Read each name aloud. Delete any name
+          with no hand raised, then lock the roster.</p>
+        <div class="roster-list" id="rosterList"></div>
+      </section>
+
+      <section aria-label="Live board">
+        <div id="grid"></div>
+        <div id="status">Waiting for student reports…</div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>MoeTerm Roster · Names are verified at roll call; only roster identities can report.</footer>
+
+<script type="module">
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, onChildAdded, onChildChanged, onChildRemoved,
+         onValue, get, update }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { firebaseApp, normalizeName, validName, cleanName } from "./firebase-reporter.js";
+import { DEFAULT_ROOM } from "./firebase-config.js";
+
+const params = new URLSearchParams(location.search);
+const room = params.get("room") || DEFAULT_ROOM;
+document.getElementById("roomChip").textContent = `Room · ${room}`;
+const db = getDatabase(firebaseApp());
+const students = new Map();  // uid -> latest report
+const roster = new Map();    // uid -> { name, normalized, code, joinedAt }
+let config = {};
+
+const HISTORY_SECONDS = +(params.get("history") || 30);
+const HISTORY_KEY = `moeterm:history:${room}`;
+let history = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
+  if (saved && Date.now() - saved.savedAt < 10 * 60_000) history = saved.students || {};
+} catch {}
+let lastSave = 0;
+function mergePoints(uid, series) {
+  const stored = history[uid] ??= {};
+  for (const [key, raw] of Object.entries(series || {})) {
+    const points = (Array.isArray(raw) ? raw : Object.values(raw || {}))
+      .map((p) => Array.isArray(p) ? p : [p?.[0] ?? p?.["0"], p?.[1] ?? p?.["1"]])
+      .filter(([t, v]) => Number.isFinite(+t) && Number.isFinite(+v))
+      .map(([t, v]) => [+t, +v]);
+    if (!points.length) continue;
+    const maxT = Math.max(...points.map((p) => p[0]));
+    let prev = stored[key] || [];
+    if (prev.length && maxT < prev.at(-1)[0] - HISTORY_SECONDS) prev = [];
+    const byT = new Map(prev);
+    for (const [t, v] of points) byT.set(t, v);
+    stored[key] = [...byT.entries()].sort((a, b) => a[0] - b[0])
+      .filter(([t]) => t >= maxT - HISTORY_SECONDS);
+  }
+  if (Date.now() - lastSave > 1000) {
+    lastSave = Date.now();
+    try {
+      localStorage.setItem(HISTORY_KEY,
+        JSON.stringify({ savedAt: Date.now(), students: history }));
+    } catch {}
+  }
+}
+
+const fmt = (v) => typeof v === "number"
+  ? (Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : (+v.toFixed(1)).toString())
+  : String(v);
+const displayCode = (code) =>
+  code?.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : (code || "—");
+const isLive = (s) => s && s.connected !== false && Date.now() - (s.serverTs || 0) <= 5000;
+
+function sparkline(canvas, points, refValue) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (!points || points.length < 2) return;
+  const values = points.map((p) => p[1]);
+  const all = refValue == null ? values : [...values, refValue];
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (hi - lo < 1) { hi += .5; lo -= .5; }
+  const t0 = points[0][0], t1 = points.at(-1)[0] || t0 + 1;
+  const x = (t) => 1 + (t - t0) / Math.max(t1 - t0, .001) * (W - 2);
+  const y = (v) => H - 3 - (v - lo) / (hi - lo) * (H - 6);
+  if (refValue != null) {
+    ctx.strokeStyle = "#333"; ctx.setLineDash([4, 3]); ctx.beginPath();
+    ctx.moveTo(0, y(refValue)); ctx.lineTo(W, y(refValue)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = "#e00122"; ctx.lineWidth = 2.5; ctx.beginPath();
+  points.forEach(([t, v], i) => {
+    const gap = i > 0 && t - points[i - 1][0] > 3;
+    if (i === 0 || gap) ctx.moveTo(x(t), y(v)); else ctx.lineTo(x(t), y(v));
+  });
+  ctx.stroke();
+}
+
+function renderJoinState() {
+  const mode = config.joining || "closed";
+  const pill = document.getElementById("joinStatus");
+  pill.className = "status-pill " +
+    (mode === "open" ? "open" : mode === "admit-one" ? "admit" : "closed");
+  pill.textContent = mode === "open" ? "Joining open"
+    : mode === "admit-one" ? `Admitting one (${config.admitSlots || 0} slot)`
+    : "Roster locked";
+  document.getElementById("openBtn").disabled = mode === "open";
+  document.getElementById("admitBtn").disabled = mode === "admit-one";
+  document.getElementById("lockBtn").disabled = mode === "closed";
+}
+
+function renderRoster() {
+  const list = [...roster.entries()]
+    .map(([uid, r]) => ({ uid, ...r }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  document.getElementById("rosterCount").textContent = list.length;
+  const el = document.getElementById("rosterList");
+  el.innerHTML = list.length ? "" :
+    `<div class="empty">No students registered yet. Open joining and have the class
+     choose their names at the MoeTerm start page.</div>`;
+  for (const r of list) {
+    const live = isLive(students.get(r.uid));
+    const row = document.createElement("div");
+    row.className = "roster-row";
+    row.innerHTML = `<span class="presence${live ? " live" : ""}"></span>
+      <div class="who"><div class="name"></div><div class="meta"></div></div>
+      <button data-act="rename">Rename</button>
+      <button class="danger" data-act="delete">Delete</button>`;
+    row.querySelector(".name").textContent = r.name;
+    row.querySelector(".meta").textContent =
+      `${displayCode(r.code)} · ${live ? "reporting" : "not reporting"}` +
+      (r.joinedAt ? ` · joined ${new Date(r.joinedAt).toLocaleTimeString()}` : "");
+    row.querySelector('[data-act="rename"]').onclick = () => renameStudent(r);
+    row.querySelector('[data-act="delete"]').onclick = () => deleteStudent(r);
+    el.appendChild(row);
+  }
+}
+
+function renderBoard() {
+  const sortBy = config.sortBy || "score";
+  const dir = config.sortDir === "asc" ? 1 : -1;
+  const list = [...students.entries()]
+    .filter(([uid]) => roster.has(uid))
+    .map(([uid, s]) => ({ uid, ...s, name: roster.get(uid).name, code: roster.get(uid).code }))
+    .sort((a, b) => dir * ((+a.data?.[sortBy] || 0) - (+b.data?.[sortBy] || 0)));
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  list.forEach((s, i) => {
+    const data = s.data || {};
+    const sparkKey = config.sparkKey || Object.keys(history[s.uid] || {})[0];
+    const refValue = config.sparkRefKey ? +data[config.sparkRefKey] : null;
+    const fields = config.fields || Object.keys(data)
+      .filter((k) => k !== sortBy && ["number", "string", "boolean"].includes(typeof data[k]))
+      .slice(0, 6);
+    const stale = !isLive(s);
+    const card = document.createElement("div");
+    card.className = "card" + (stale ? " stale" : "");
+    card.innerHTML = `<div class="rank">${i + 1}</div><div class="who">
+      <div class="name"></div><canvas width="200" height="46"></canvas>
+      <div class="meta"></div></div><div class="score"></div>`;
+    const nameEl = card.querySelector(".name");
+    nameEl.textContent = s.name;
+    const small = document.createElement("small");
+    small.textContent = displayCode(s.code);
+    nameEl.appendChild(small);
+    sparkline(card.querySelector("canvas"),
+      sparkKey ? history[s.uid]?.[sparkKey] : null,
+      Number.isFinite(refValue) ? refValue : null);
+    const shown = fields.filter((f) => data[f] !== undefined);
+    card.querySelector(".meta").innerHTML =
+      shown.map((f) => `${f} <b></b>`).join(" · ") + (stale ? " · no signal" : "");
+    card.querySelectorAll(".meta b").forEach((b, j) => b.textContent = fmt(data[shown[j]]));
+    if (data[sortBy] !== undefined) {
+      const scoreEl = card.querySelector(".score");
+      scoreEl.textContent = fmt(data[sortBy]);
+      const label = document.createElement("small");
+      label.textContent = sortBy;
+      scoreEl.appendChild(label);
+    }
+    grid.appendChild(card);
+  });
+  document.getElementById("status").textContent = list.length
+    ? `${list.length} reporting · updated ${new Date().toLocaleTimeString()}`
+    : "Waiting for student reports…";
+}
+
+const render = () => { renderJoinState(); renderRoster(); renderBoard(); };
+
+async function setJoining(mode, admitSlots = 0) {
+  await update(ref(db, `rooms/${room}/config`), { joining: mode, admitSlots });
+}
+document.getElementById("openBtn").onclick = () => setJoining("open");
+document.getElementById("admitBtn").onclick = () => setJoining("admit-one", 1);
+document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
+
+async function deleteStudent(r) {
+  if (!confirm(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
+               `Their reporting stops immediately and they cannot rejoin unless you admit them.`)) return;
+  await update(ref(db), {
+    [`rooms/${room}/roster/${r.uid}`]: null,
+    [`rooms/${room}/names/${r.normalized}`]: null,
+    [`rooms/${room}/codes/${r.code}`]: null,
+    [`rooms/${room}/students/${r.uid}`]: null,
+    [`rooms/${room}/history/${r.uid}`]: null,
+  });
+}
+
+async function renameStudent(r) {
+  const next = cleanName(prompt(`Rename “${r.name}” to:`, r.name) || "");
+  if (!next || next === r.name) return;
+  if (!validName(next)) { alert("Use 2–24 characters: letters, numbers, spaces, hyphens, or apostrophes."); return; }
+  const normalized = normalizeName(next);
+  if (normalized !== r.normalized) {
+    const taken = await get(ref(db, `rooms/${room}/names/${normalized}`));
+    if (taken.exists() && taken.val() !== r.uid) {
+      alert(`“${next}” has been taken. Choose another name.`);
+      return;
+    }
+  }
+  await update(ref(db), {
+    [`rooms/${room}/names/${r.normalized}`]: null,
+    [`rooms/${room}/names/${normalized}`]: r.uid,
+    [`rooms/${room}/roster/${r.uid}/name`]: next,
+    [`rooms/${room}/roster/${r.uid}/normalized`]: normalized,
+  });
+}
+
+let listening = false;
+function listen() {
+  if (listening) return;
+  listening = true;
+  document.getElementById("loginPanel").hidden = true;
+  document.getElementById("console").hidden = false;
+  const upsertStudent = (snap) => {
+    const s = snap.val();
+    if (!s) return;
+    students.set(snap.key, s);
+    mergePoints(snap.key, s.series);
+    render();
+  };
+  get(ref(db, `rooms/${room}/history`)).then((snap) => {
+    const deletes = {};
+    for (const [uid, series] of Object.entries(snap.val() || {})) {
+      mergePoints(uid, series);
+      for (const [key, raw] of Object.entries(series || {})) {
+        const entries = Object.entries(raw || {});
+        const times = entries.map(([, pt]) => +(Array.isArray(pt) ? pt[0] : pt?.["0"]))
+          .filter(Number.isFinite);
+        if (!times.length) continue;
+        const cutoff = Math.max(...times) - HISTORY_SECONDS;
+        for (const [pointKey, pt] of entries) {
+          const ptT = +(Array.isArray(pt) ? pt[0] : pt?.["0"]);
+          if (Number.isFinite(ptT) && ptT < cutoff) {
+            deletes[`rooms/${room}/history/${uid}/${key}/${pointKey}`] = null;
+          }
+        }
+      }
+    }
+    if (Object.keys(deletes).length) update(ref(db), deletes).catch(() => {});
+    render();
+  }).catch(() => {});
+  onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent);
+  onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent);
+  onChildRemoved(ref(db, `rooms/${room}/students`), (snap) => {
+    students.delete(snap.key); render();
+  });
+  onValue(ref(db, `rooms/${room}/roster`), (snap) => {
+    roster.clear();
+    for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
+    render();
+  });
+  onValue(ref(db, `rooms/${room}/config`), (snap) => {
+    config = snap.val() || {};
+    render();
+  });
+}
+
+const auth = getAuth(firebaseApp());
+onAuthStateChanged(auth, (user) => {
+  if (user && !user.isAnonymous) listen();
+});
+document.getElementById("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await signInWithEmailAndPassword(auth,
+      document.getElementById("email").value,
+      document.getElementById("password").value);
+  } catch (err) {
+    document.getElementById("loginError").textContent =
+      `Sign-in failed (${err.code || err.message}).`;
+  }
+});
+document.getElementById("exportBtn").addEventListener("click", async () => {
+  const snap = await get(ref(db, `rooms/${room}`));
+  const blob = new Blob([JSON.stringify(snap.val(), null, 2)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(blob), download: `moeterm-${room}-export.json`,
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  if (!confirm(`Clear the roster, names, codes, reports, and history in room “${room}”?\n` +
+               `Joining will be closed. Students must register again.`)) return;
+  await update(ref(db), {
+    [`rooms/${room}/students`]: null,
+    [`rooms/${room}/history`]: null,
+    [`rooms/${room}/roster`]: null,
+    [`rooms/${room}/names`]: null,
+    [`rooms/${room}/codes`]: null,
+    [`rooms/${room}/config/joining`]: "closed",
+    [`rooms/${room}/config/admitSlots`]: 0,
+  });
+  students.clear(); roster.clear(); history = {};
+  localStorage.removeItem(HISTORY_KEY);
+  render();
+});
+setInterval(render, 2000);
+</script>
+</body>
+</html>
