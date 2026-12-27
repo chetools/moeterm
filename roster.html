@@ -13,6 +13,20 @@
     margin-bottom: 1rem;
   }
   .toolbar .spacer { flex: 1; }
+  #testBar {
+    display: flex; gap: .8rem; align-items: center; flex-wrap: wrap;
+    border: 2px dashed var(--red); border-radius: 6px;
+    padding: .6rem .9rem; margin-bottom: 1rem; background: #fff5f6;
+  }
+  #testBar[hidden] { display: none; }
+  #testBar .test-tag {
+    background: var(--red); color: var(--white); font-weight: 900;
+    padding: .15rem .55rem; border-radius: 4px; letter-spacing: .06em;
+  }
+  #testBar button { padding: .3rem .7rem; }
+  #testBar button[aria-pressed="true"] {
+    background: var(--ink); border-color: var(--ink); color: var(--white);
+  }
   .viewbar {
     display: flex; gap: .5rem; align-items: center; flex-wrap: wrap;
     margin-bottom: 1rem;
@@ -115,6 +129,15 @@
   </section>
 
   <div id="console" hidden>
+    <div id="testBar" hidden>
+      <span class="test-tag">TEST</span>
+      <span>Fake students — nothing here touches the real room.</span>
+      <span>Students:
+        <button data-n="10" aria-pressed="false">10</button>
+        <button data-n="25" aria-pressed="false">25</button>
+        <button data-n="50" aria-pressed="false">50</button>
+      </span>
+    </div>
     <div class="toolbar">
       <span class="status-pill closed" id="joinStatus">Checking…</span>
       <button class="primary" id="openBtn">Open joining</button>
@@ -166,6 +189,17 @@ import { DEFAULT_ROOM } from "./firebase-config.js";
 
 const params = new URLSearchParams(location.search);
 const room = params.get("room") || DEFAULT_ROOM;
+// Test mode (?test=10|25|50, any count 1-60): the same page, same
+// rendering code, seeded with fake students and NO database access,
+// so the teacher can preview the walls at class size before the
+// workshop. Inert unless the parameter is present and valid.
+const testCount = (() => {
+  const raw = (params.get("test") || "").trim();
+  if (!/^\d+$/.test(raw)) return 0;   // whole-string: "10abc" is not 10
+  const n = parseInt(raw, 10);
+  return n >= 1 && n <= 60 ? n : 0;
+})();
+const TEST = testCount > 0;
 document.getElementById("roomChip").textContent = `Room · ${room}`;
 const db = getDatabase(firebaseApp());
 const students = new Map();  // uid -> latest report
@@ -510,6 +544,11 @@ function clearActionError() {
 }
 
 async function setJoining(mode, admitSlots = 0) {
+  if (TEST) {   // local only: move the pill, touch nothing else
+    config.joining = mode; config.admitSlots = admitSlots;
+    renderJoinState();
+    return;
+  }
   clearActionError();
   try {
     await update(ref(db, `rooms/${room}/config`), { joining: mode, admitSlots });
@@ -520,6 +559,16 @@ document.getElementById("admitBtn").onclick = () => setJoining("admit-one", 1);
 document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
 
 async function deleteStudent(uid) {
+  if (TEST) {   // local only: remove the fake student and re-render
+    const r = roster.get(uid);
+    if (!r) return;
+    if (!confirm(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
+                 `Their reporting stops immediately and they cannot rejoin unless you admit them.`)) return;
+    roster.delete(uid); students.delete(uid);
+    delete history[uid]; sparkChoice.delete(uid);
+    render();
+    return;
+  }
   // Fresh server read, not the local map: the map is only as fresh
   // as the last roster event in THIS window, and a rename committed
   // from another window (or still in flight to this one) changes the
@@ -559,6 +608,23 @@ async function deleteStudent(uid) {
 }
 
 async function renameStudent(uid) {
+  if (TEST) {   // local only: rename the fake student in place
+    const r = roster.get(uid);
+    if (!r) return;
+    const next = cleanName(prompt(`Rename “${r.name}” to:`, r.name) || "");
+    if (!next || next === r.name) return;
+    if (!validName(next)) { alert("Use 2–24 characters: letters, numbers, spaces, periods, hyphens, or apostrophes."); return; }
+    const normalized = normalizeName(next);
+    if ([...roster.values()].some((x) => x.normalized === normalized && x !== r)) {
+      alert(`“${next}” has been taken. Choose another name.`);
+      return;
+    }
+    roster.set(uid, { ...r, name: next, normalized });
+    const s = students.get(uid);
+    if (s) s.name = next;
+    render();
+    return;
+  }
   // Fresh server read, for the same reason as deleteStudent: the
   // update below is built from the entry's CURRENT normalized name,
   // and a stale one orphans the live binding.
@@ -683,6 +749,7 @@ function listen() {
 
 const auth = getAuth(firebaseApp());
 onAuthStateChanged(auth, async (user) => {
+  if (TEST) return;   // test mode never opens the real room
   if (!user || user.isAnonymous) return;
   // Any Email/Password account satisfies Auth; only the granted teacher
   // account may open the console. Without this check, signing in with a
@@ -699,6 +766,7 @@ onAuthStateChanged(auth, async (user) => {
   await signOut(auth).catch(() => {});
 });
 document.getElementById("signOutBtn").onclick = async () => {
+  if (TEST) { location.search = ""; return; }   // leave test mode
   await signOut(auth).catch(() => {});
   location.reload();
 };
@@ -715,6 +783,18 @@ document.getElementById("login").addEventListener("submit", async (e) => {
   }
 });
 document.getElementById("exportBtn").addEventListener("click", async () => {
+  if (TEST) {   // local only: download the fake room as JSON
+    const blob = new Blob([JSON.stringify(
+      { test: true, students: [...roster.values()] }, null, 2)],
+      { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement("a"), {
+      href: url, download: "moeterm-test-export.json",
+    });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return;
+  }
   clearActionError();
   try {
     const snap = await get(ref(db, `rooms/${room}`));
@@ -735,6 +815,13 @@ document.getElementById("resetBtn").onclick = async () => {
   if (!confirm(`Clear the roster, names, codes, reports, and history in room “${room}”?\n` +
                `Joining will be closed. Students must register again.`)) {
     note.textContent = "Reset cancelled — nothing was changed.";
+    return;
+  }
+  if (TEST) {   // local only: empty the fake room
+    students.clear(); roster.clear(); history = {}; sparkChoice.clear();
+    config.joining = "closed"; config.admitSlots = 0;
+    render();
+    note.textContent = "Test room cleared — pick a student count in the TEST bar to refill it.";
     return;
   }
   clearActionError();
@@ -839,6 +926,100 @@ document.getElementById("zoomReset").onclick = () => {
   boardZoom = 100; applyBoardZoom();
 };
 applyBoardZoom();
+
+// ------------------------------------------------------------------
+// Test mode (?test=N): seed fake students through the same Maps and
+// render functions the live listeners feed, with no database access
+// (the auth listener returns immediately when TEST, and every
+// teacher action has a local branch above). A slow ticker jitters
+// scores and refreshes presence so the walls behave as they will in
+// class. Nothing is written to the database or to localStorage.
+const TEST_NAMES = [
+  "Ava", "Liam", "Maya Chen", "Noah", "Zoe", "Eli", "Ivy", "Owen",
+  "Ruby", "Leo", "Nora", "Amos", "June", "Silas", "Cleo", "Hugo",
+  "Ada", "Felix", "Rosa", "Dante", "Priya", "Kenji", "Lena Park",
+  "Marco", "Tara", "Yusuf", "Ingrid", "Omar", "Sana", "Victor",
+  "Wren", "Ximena", "Yara", "Zane", "Bianca", "Tomas", "Anya",
+  "Ravi", "Elif", "Noor", "Mateo", "Freya", "Idris", "Oscar",
+  "Mina", "Hassan", "Greta", "Paul", "Ruth", "Sam",
+  "Hana", "Diego", "Aisha", "Boris", "Camille", "Devon", "Esme",
+  "Farid", "Gwen", "Hiro",
+];
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function testCode() {
+  let c = "";
+  for (let i = 0; i < 6; i++) {
+    c += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return c;
+}
+function seedTest(n) {
+  students.clear(); roster.clear(); history = {}; sparkChoice.clear();
+  config = { joining: "closed", admitSlots: 0, sortBy: "score", sparkKey: "score" };
+  const now = Date.now();
+  for (let i = 0; i < n; i++) {
+    const name = TEST_NAMES[i % TEST_NAMES.length];
+    const uid = `test-${i + 1}`;
+    const code = testCode();
+    roster.set(uid, { name, normalized: normalizeName(name), code,
+      status: "active", joinedAt: now - (n - i) * 45_000 });
+    const live = i % 9 !== 4;   // a few not reporting, like a real class
+    let score = 100 + Math.floor(Math.random() * 880);
+    const pts = [];
+    let v = Math.max(0, score - 60);
+    for (let t = 0; t <= 30; t += 2) {
+      v = Math.max(0, v + Math.round((Math.random() - 0.42) * 18));
+      pts.push([t, v]);
+    }
+    score = pts[pts.length - 1][1];
+    history[uid] = { score: pts };
+    students.set(uid, {
+      code, name, activity: "firebase-demo", schema: 1, seq: 100 + i,
+      t: 30, clientTs: now, serverTs: live ? now : now - 60_000,
+      connected: live,
+      data: { score, pv: +(40 + Math.random() * 20).toFixed(1), sp: 50,
+              status: "running" },
+      series: { score: pts.slice(-4) },
+    });
+  }
+  render();
+}
+if (TEST) {
+  document.getElementById("roomChip").textContent = "TEST · fake students";
+  document.getElementById("loginPanel").hidden = true;
+  document.getElementById("console").hidden = false;
+  const bar = document.getElementById("testBar");
+  bar.hidden = false;
+  let currentTestCount = testCount;
+  const markTestCount = () => bar.querySelectorAll("button[data-n]")
+    .forEach((b) => b.setAttribute("aria-pressed",
+      String(+b.dataset.n === currentTestCount)));
+  bar.querySelectorAll("button[data-n]").forEach((b) => {
+    b.onclick = () => {
+      currentTestCount = +b.dataset.n;
+      seedTest(currentTestCount);
+      markTestCount();
+    };
+  });
+  seedTest(currentTestCount);
+  markTestCount();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [uid, s] of students) {
+      if (!s.connected) continue;
+      s.data.score = Math.max(0,
+        s.data.score + Math.round((Math.random() - 0.45) * 24));
+      s.serverTs = now;
+      s.t += 2;
+      const pts = history[uid]?.score;
+      if (pts) {
+        pts.push([s.t, s.data.score]);
+        if (pts.length > 200) pts.splice(0, pts.length - 200);
+      }
+    }
+    render();
+  }, 2000);
+}
 
 setInterval(renderBoardOnly, 2000);   // presence ageing between events
 </script>
