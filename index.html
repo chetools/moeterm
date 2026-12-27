@@ -136,7 +136,12 @@ try {
   showIdentity(await loadIdentity(db, room, uid));
   onValue(ref(db, `rooms/${room}/config`), (snap) => {
     const config = snap.val() || {};
-    joining = { mode: config.joining || "closed", admitSlots: config.admitSlots || 0 };
+    const next = { mode: config.joining || "closed", admitSlots: config.admitSlots || 0 };
+    // A mode change retires any pinned message: it described the old
+    // state ("joining just closed", a removal under a locked roster),
+    // and keeping it pinned would contradict the new state forever.
+    if (next.mode !== joining.mode) delete $("message").dataset.keep;
+    joining = next;
     renderJoinState();
   });
   onValue(ref(db, `rooms/${room}/roster/${uid}`), (snap) => {

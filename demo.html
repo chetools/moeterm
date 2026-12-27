@@ -56,7 +56,7 @@
         <div><b>50</b><span>Setpoint</span></div>
         <div><b id="score">—</b><span>Score</span></div>
       </div>
-      <p id="status" class="muted" role="status" style="margin-top:1.2rem"></p>
+      <p id="status" class="muted" role="status" style="margin-top:1.2rem">Connecting to the class board…</p>
       <p id="joinLink" hidden><a href="index.html">Register your name first →</a></p>
     </section>
   </div>
@@ -87,7 +87,7 @@ const reporter = new MoeFirebaseReporter({
         removed = false;
         document.getElementById("joinLink").hidden = true;
         document.getElementById("status").textContent =
-          "Reporting to the class board (sample 10 Hz, report 2 Hz).";
+          "Connecting to the class board…";
         startSampling();
       }
     }
@@ -121,8 +121,9 @@ function stopSampling() {
 try {
   await reporter.init();
   document.getElementById("name").textContent = reporter.name;
-  document.getElementById("status").textContent =
-    "Reporting to the class board (sample 10 Hz, report 2 Hz).";
+  // The status stays "Connecting…" until the reporter announces the
+  // first successful report through onStatus; claiming to report
+  // before any report has landed would be an unearned assertion.
   startSampling();
   reporter.start(() => {
     const t = (performance.now() - started) / 1000;

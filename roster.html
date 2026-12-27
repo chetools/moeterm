@@ -149,25 +149,55 @@ const HISTORY_KEY = `moeterm:history:${room}`;
 let history = {};
 try {
   const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "null");
-  if (saved && Date.now() - saved.savedAt < 10 * 60_000) history = saved.students || {};
+  if (saved && Date.now() - saved.savedAt < 10 * 60_000) {
+    // Series names are student-controlled keys; store them on
+    // null-prototype objects so "__proto__" or "constructor" are
+    // ordinary keys, not prototype accessors.
+    for (const [uid, series] of Object.entries(saved.students || {})) {
+      history[uid] = Object.assign(Object.create(null), series);
+    }
+  }
 } catch {}
 let lastSave = 0;
-function mergePoints(uid, series) {
-  const stored = history[uid] ??= {};
+// Estimated session start per student (server-time seconds minus
+// activity time). Activity time restarts on every page load, so a
+// changed estimate means a new session: the old session's points are
+// dropped instead of blended into the new sparkline.
+const sessionStart = {};
+function mergePoints(uid, series, serverTs = null) {
+  const stored = history[uid] ??= Object.create(null);
+  const batches = [];
   for (const [key, raw] of Object.entries(series || {})) {
     const points = (Array.isArray(raw) ? raw : Object.values(raw || {}))
       .map((p) => Array.isArray(p) ? p : [p?.[0] ?? p?.["0"], p?.[1] ?? p?.["1"]])
       .filter(([t, v]) => Number.isFinite(+t) && Number.isFinite(+v))
       .map(([t, v]) => [+t, +v]);
-    if (!points.length) continue;
-    const maxT = Math.max(...points.map((p) => p[0]));
-    let prev = stored[key] || [];
-    if (prev.length && (maxT < prev.at(-1)[0] ||
-                        maxT < prev.at(-1)[0] - HISTORY_SECONDS)) prev = [];
-    const byT = new Map(prev);
+    if (points.length) batches.push([key, points]);
+  }
+  if (!batches.length) return;
+  const maxT = Math.max(...batches.flatMap(([, pts]) => pts.map((p) => p[0])));
+  if (serverTs) {
+    const estStart = serverTs / 1000 - maxT;
+    if (sessionStart[uid] != null &&
+        Math.abs(estStart - sessionStart[uid]) > 2) {
+      for (const key of Object.keys(stored)) delete stored[key];
+    }
+    if (sessionStart[uid] == null ||
+        Math.abs(estStart - sessionStart[uid]) > 2) {
+      sessionStart[uid] = estStart;
+    }
+  }
+  for (const [key, points] of batches) {
+    const byT = new Map(stored[key] || []);
     for (const [t, v] of points) byT.set(t, v);
-    stored[key] = [...byT.entries()].sort((a, b) => a[0] - b[0])
-      .filter(([t]) => t >= maxT - HISTORY_SECONDS);
+    stored[key] = [...byT.entries()].sort((a, b) => a[0] - b[0]);
+  }
+  // Evict by the batch's clock, across every stored series: a series
+  // the student stopped sending must age out too, not linger as a
+  // selectable stale sparkline.
+  for (const key of Object.keys(stored)) {
+    stored[key] = stored[key].filter(([t]) => t >= maxT - HISTORY_SECONDS);
+    if (!stored[key].length) delete stored[key];
   }
   if (Date.now() - lastSave > 1000) {
     lastSave = Date.now();
@@ -246,6 +276,7 @@ function renderRoster() {
   // removal of that row's own student.
   const existing = new Map(
     [...el.querySelectorAll(".roster-row")].map((row) => [row.dataset.uid, row]));
+  const ordered = [];
   el.querySelector(".empty")?.remove();
   for (const r of list) {
     let row = existing.get(r.uid);
@@ -268,9 +299,15 @@ function renderRoster() {
       (r.joinedAt ? ` · joined ${new Date(r.joinedAt).toLocaleTimeString()}` : "");
     row.querySelector('[data-act="rename"]').onclick = () => renameStudent(r);
     row.querySelector('[data-act="delete"]').onclick = () => deleteStudent(r);
-    el.appendChild(row);
+    ordered.push(row);
   }
   for (const row of existing.values()) row.remove();
+  // Move only rows whose position actually changed: re-appending every
+  // row on every event could still shift a row between the teacher's
+  // mousedown and mouseup when the sort order changed.
+  ordered.forEach((row, i) => {
+    if (el.children[i] !== row) el.insertBefore(row, el.children[i] || null);
+  });
 }
 
 function renderBoard() {
@@ -284,7 +321,8 @@ function renderBoard() {
   grid.innerHTML = "";
   list.forEach((s, i) => {
     const data = s.data || {};
-    const sparkKey = config.sparkKey || Object.keys(history[s.uid] || {})[0];
+    const sparkKey = config.sparkKey || Object.keys(s.series || {})[0] ||
+      Object.keys(history[s.uid] || {})[0];
     const refValue = config.sparkRefKey ? +data[config.sparkRefKey] : null;
     // config.fields is hand-settable room state and Realtime Database
     // returns list-shaped data as a plain object when keys are not a
@@ -357,6 +395,10 @@ function refreshPresence() {
 }
 const renderBoardOnly = () => { renderBoard(); refreshPresence(); };
 
+function showListenerError(err) {
+  document.getElementById("actionError").textContent =
+    `Live updates interrupted (${err?.code || err?.message || err}). Reload this page to reconnect.`;
+}
 function showActionError(err) {
   document.getElementById("actionError").textContent =
     `Action failed (${err?.code || err?.message || err}). Nothing was changed; try again.`;
@@ -424,7 +466,7 @@ function listen() {
     const s = snap.val();
     if (!s) return;
     students.set(snap.key, s);
-    mergePoints(snap.key, s.series);
+    mergePoints(snap.key, s.series, s.serverTs);
     renderBoardOnly();
   };
   get(ref(db, `rooms/${room}/history`)).then((snap) => {
@@ -445,14 +487,14 @@ function listen() {
         }
       }
     }
-    if (Object.keys(deletes).length) update(ref(db), deletes).catch(() => {});
+    if (Object.keys(deletes).length) update(ref(db), deletes).catch(showListenerError);
     render();
-  }).catch(() => {});
+  }).catch(showListenerError);
   onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
     serverOffset = snap.val() || 0;
   });
-  onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent, showActionError);
-  onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent, showActionError);
+  onChildAdded(ref(db, `rooms/${room}/students`), upsertStudent, showListenerError);
+  onChildChanged(ref(db, `rooms/${room}/students`), upsertStudent, showListenerError);
   onChildRemoved(ref(db, `rooms/${room}/students`), (snap) => {
     students.delete(snap.key); renderBoardOnly();
   }, showActionError);
@@ -460,14 +502,14 @@ function listen() {
     roster.clear();
     for (const [uid, r] of Object.entries(snap.val() || {})) roster.set(uid, r);
     render();
-  }, showActionError);
+  }, showListenerError);
   onValue(ref(db, `rooms/${room}/config`), (snap) => {
     config = snap.val() || {};
     // Config changes do not touch roster rows; rebuilding them here
     // served nothing and could eat a Rename/Delete click.
     renderJoinState();
     renderBoard();
-  }, showActionError);
+  }, showListenerError);
 }
 
 const auth = getAuth(firebaseApp());
@@ -548,6 +590,18 @@ document.getElementById("resetBtn").onclick = async () => {
     paths[`rooms/${room}/codes/${r.code}`] = null;
   }
   await update(ref(db), paths);
+  const [namesSnap, codesSnap] = await Promise.all([
+    get(ref(db, `rooms/${room}/names`)),
+    get(ref(db, `rooms/${room}/codes`)),
+  ]);
+  const sweep = {};
+  for (const k of Object.keys(namesSnap.val() || {})) {
+    sweep[`rooms/${room}/names/${k}`] = null;
+  }
+  for (const k of Object.keys(codesSnap.val() || {})) {
+    sweep[`rooms/${room}/codes/${k}`] = null;
+  }
+  if (Object.keys(sweep).length) await update(ref(db), sweep);
   students.clear(); roster.clear(); history = {};
   localStorage.removeItem(HISTORY_KEY);
   render();

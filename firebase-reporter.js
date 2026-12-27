@@ -18,7 +18,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  getDatabase, ref, get, update, onValue, onDisconnect, serverTimestamp,
+  getDatabase, ref, get, set, update, onValue, onDisconnect, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -34,6 +34,15 @@ let app = null;
 export function firebaseApp() {
   app ??= initializeApp(firebaseConfig);
   return app;
+}
+// Student pages run under a named app instance: Firebase Auth sessions
+// are stored per app, so a student page's anonymous sign-in can never
+// adopt, replace, or sign out the teacher console's Email/Password
+// session when both are used in the same browser.
+let studentAppInstance = null;
+export function studentApp() {
+  studentAppInstance ??= initializeApp(firebaseConfig, "moeterm-student");
+  return studentAppInstance;
 }
 
 // --- Student identity: chosen name, claimed once, teacher-verified -----
@@ -53,8 +62,8 @@ export const validName = (name) => {
 export const cleanName = (name) => String(name || "").trim().replace(/\s+/g, " ");
 
 export async function signInStudent() {
-  const auth = getAuth(firebaseApp());
-  const db = getDatabase(firebaseApp());
+  const auth = getAuth(studentApp());
+  const db = getDatabase(studentApp());
   // Wait until the persisted session has been restored before deciding
   // there is no user. Reading currentUser immediately on page load races
   // the restore and can mint a fresh anonymous uid, orphaning the roster
@@ -84,7 +93,8 @@ export async function loadJoining(db, room) {
 }
 
 // Claim a unique name. Throws Error with .code one of:
-// "name-taken" | "joining-closed" | "invalid-name" | "already-registered".
+// "name-taken" | "joining-closed" | "invalid-name". A uid that is
+// already registered gets its existing identity returned instead.
 export async function claimName(db, room, uid, rawName) {
   const name = cleanName(rawName);
   if (!validName(name)) throw Object.assign(new Error("invalid name"), { code: "invalid-name" });
@@ -146,6 +156,9 @@ export async function claimName(db, room, uid, rawName) {
 // reporter advertises a schema-agnostic contract, so it enforces those
 // bounds itself instead of letting one bad value silently kill every
 // report from the page.
+const ILLEGAL_KEY = /[.$#[\]/]/;
+export const validKey = (k) =>
+  typeof k === "string" && k.length > 0 && !ILLEGAL_KEY.test(k) && !k.includes("/");
 const cleanScalar = (v) =>
   typeof v === "number" ? (Number.isFinite(v) ? v : undefined)
   : typeof v === "boolean" ? v
@@ -154,11 +167,13 @@ const cleanScalar = (v) =>
 function cleanData(data) {
   const out = {};
   for (const [k, v] of Object.entries(data || {})) {
+    if (!validKey(k)) continue;
     const scalar = cleanScalar(v);
     if (scalar !== undefined) { out[k] = scalar; continue; }
     if (v && typeof v === "object" && !Array.isArray(v)) {
       const sub = {};
       for (const [k2, v2] of Object.entries(v)) {
+        if (!validKey(k2)) continue;
         const s2 = cleanScalar(v2);
         if (s2 !== undefined) sub[k2] = s2;
       }
@@ -191,6 +206,7 @@ export class MoeFirebaseReporter {
     this._wantRun = false;   // start() was called at least once
     this._removed = false;   // roster entry deleted while page open
     this._down = false;      // onStatus(false) already delivered
+    this._announced = false; // onStatus(true) delivered for first success
     this._disconnectArmed = false;
   }
 
@@ -210,17 +226,37 @@ export class MoeFirebaseReporter {
     }
     this.applyIdentity(identity);
     this.studentRef = ref(this.db, `rooms/${this.room}/students/${this.uid}`);
-    // The history ring is keyed by activity time, which restarts on
-    // every page load; points from a previous session of this page
-    // would interleave with the new session's at identical keys. Start
-    // each session with an empty ring (the teacher console separately
-    // prunes by age on load).
-    await update(ref(this.db),
-      { [`rooms/${this.room}/history/${this.uid}`]: null }).catch(() => {});
-    this.historyKeys = {};
-    // If the session is ever replaced under this page (another tab
-    // completing a first sign-in), the captured uid goes stale and
-    // every write is denied forever. Reload into the fresh session.
+    // Adopt the existing history ring instead of wiping it: a second
+    // tab of the same student may be actively maintaining it, and a
+    // wipe destroyed its last 30 s. Points adopted here are pruned by
+    // the normal age rule as this session's reports advance; the
+    // teacher console separately detects session restarts when
+    // drawing sparklines. The same read seeds the sequence floor, so
+    // a fresh tab never writes a lower seq than the node already has.
+    try {
+      const [histSnap, nodeSnap] = await Promise.all([
+        get(ref(this.db, `rooms/${this.room}/history/${this.uid}`)),
+        get(this.studentRef),
+      ]);
+      this.historyKeys = {};
+      for (const [key, points] of Object.entries(histSnap.val() || {})) {
+        if (!validKey(key)) continue;
+        this.historyKeys[key] = Object.entries(points || {})
+          .map(([pointKey, pt]) => ({
+            key: pointKey,
+            t: +(Array.isArray(pt) ? pt[0] : pt?.["0"]),
+          }))
+          .filter((e) => Number.isFinite(e.t))
+          .sort((a, b) => a.t - b.t);
+      }
+      const prevSeq = nodeSnap.val()?.seq;
+      if (Number.isFinite(prevSeq)) this.seq = Math.max(this.seq, prevSeq);
+    } catch { /* ring starts empty; reporting is unaffected */ }
+    // If the student-app session is ever replaced under this page
+    // (another tab completing a first sign-in), the captured uid goes
+    // stale and every write is denied forever. Reload into the fresh
+    // session. The teacher console uses a different app instance and
+    // is never affected by this.
     onAuthStateChanged(auth, (user) => {
       if (user && user.uid !== this.uid) location.reload();
     });
@@ -230,26 +266,32 @@ export class MoeFirebaseReporter {
       if (!next) {
         this._removed = true;
         this.stop();
-        this.onIdentity?.(null);
+        this._notifyIdentity(null);
         return;
       }
       this.applyIdentity(next);
-      this.onIdentity?.(next);
+      this._notifyIdentity(next);
       if (this._removed) {
         // Re-registered while this page stayed open: resume reporting.
         this._removed = false;
-        if (this._wantRun && this._getState) this.start();
+        if (this._wantRun) this.start();
       }
     });
     return this;
   }
+
+  // Page callbacks are the page's code, not the engine's: a throwing
+  // callback must never kill the reporting loop or block a resume.
+  _safe(fn) { try { fn?.(); } catch { /* page callback error */ } }
+  _notifyIdentity(identity) { this._safe(() => this.onIdentity?.(identity)); }
+  _notifyStatus(ok) { this._safe(() => this.onStatus?.(ok)); }
 
   applyIdentity(identity) {
     this.name = identity.name;
     this.code = identity.code;
     localStorage.setItem(NAME_KEY, identity.name);
     localStorage.setItem(CODE_KEY, identity.code);
-    this.onCode?.(this.displayCode);
+    this._safe(() => this.onCode?.(this.displayCode));
   }
 
   // Call at sample rate (e.g. 10 Hz). Points are [t, value] with activity
@@ -257,7 +299,7 @@ export class MoeFirebaseReporter {
   sample(series, t) {
     if (!Number.isFinite(+t)) return;
     for (const [key, value] of Object.entries(series || {})) {
-      if (!Number.isFinite(+value)) continue;
+      if (!validKey(key) || !Number.isFinite(+value)) continue;
       (this.pending[key] ??= []).push([+t, +value]);
       if (this.pending[key].length > 600) this.pending[key].splice(0, 300);
     }
@@ -274,10 +316,16 @@ export class MoeFirebaseReporter {
       let ok = false;
       try { ok = await this.reportOnce(); } catch { ok = false; }
       if (gen !== this._gen) return;   // stopped while a report was in flight
-      if (ok && this._down) { this._down = false; this.onStatus?.(true); }
-      if (!ok && !this._down && this.failures >= 2) {
+      if (ok && !this._announced) {
+        this._announced = true;
+        this._notifyStatus(true);
+      } else if (ok && this._down) {
+        this._down = false;
+        this._notifyStatus(true);
+      }
+      if (!ok && !this._down) {
         this._down = true;
-        this.onStatus?.(false);
+        this._notifyStatus(false);
       }
       const delay = this.intervalMs * Math.min(2 ** this.failures, 8);
       this.timer = setTimeout(tick, delay);
@@ -293,11 +341,13 @@ export class MoeFirebaseReporter {
   }
 
   async reportOnce() {
-    if (!this.studentRef) throw new Error("call init() first");
-    // Points taken in this report, recorded in historyKeys only if the
-    // update lands; recording them before the write corrupted the ring
-    // index with duplicates on every retried report.
+    if (!this.studentRef) { this.failures += 1; return false; }
+    // Index changes (new points, prunes) are computed against copies
+    // and committed to this.historyKeys only after the writes land;
+    // mutating the live index first orphaned server points whenever
+    // the update failed.
     const sentNow = {};
+    const prunes = {};   // key -> [pointKeys to delete]
     let series = {};
     try {
       const state = this._getState?.() || {};
@@ -310,6 +360,7 @@ export class MoeFirebaseReporter {
       t = Math.min(t, 604800);   // rules cap; a tab older than 7 days clamps
       // Activities may also hand points directly in the report.
       for (const [key, value] of Object.entries(state.series || {})) {
+        if (!validKey(key)) continue;
         const raw = Array.isArray(value) ? value : [[t, value]];
         for (const p of raw) {
           const point = cleanPoint(p);
@@ -318,14 +369,25 @@ export class MoeFirebaseReporter {
       }
       series = this.pending;
       this.pending = {};
+      // Points already older than the ring window (e.g. re-queued after
+      // a long outage) are dropped, never written: the ring's contract
+      // is the last 30 s only.
+      for (const [key, points] of Object.entries(series)) {
+        series[key] = points.filter(([pt]) => pt >= t - 30);
+        if (!series[key].length) delete series[key];
+      }
       this.seq = Math.max(this.seq + 1, Date.now());
-      const paths = {
-        [`rooms/${this.room}/students/${this.uid}`]: {
-          code: this.code, name: this.name, activity: this.activity,
-          schema: this.schema, seq: this.seq, t, clientTs: Date.now(),
-          serverTs: serverTimestamp(), connected: true, data, series,
-        },
-      };
+      // The report node is written with set(), not update(): update()
+      // merges, so a data field or series key the activity stopped
+      // sending would linger in the stored node forever, presented as
+      // current. set() makes each report the full snapshot the header
+      // promises.
+      await set(this.studentRef, {
+        code: this.code, name: this.name, activity: this.activity,
+        schema: this.schema, seq: this.seq, t, clientTs: Date.now(),
+        serverTs: serverTimestamp(), connected: true, data, series,
+      });
+      const paths = {};
       for (const [key, points] of Object.entries(series)) {
         const sent = (sentNow[key] ??= []);
         for (const [pt, v] of points) {
@@ -334,21 +396,37 @@ export class MoeFirebaseReporter {
           sent.push({ key: pointKey, t: pt });
         }
       }
-      // Prune every tracked series, including ones that went quiet: the
-      // old loop only pruned series present in the current report.
+      // Prune every tracked series, including quiet ones, and remove
+      // ALL expired entries rather than stopping at the first fresh
+      // head: point order inside a series is not guaranteed.
       for (const [key, sent] of Object.entries(this.historyKeys)) {
-        while (sent.length && sent[0].t < t - 30) {
-          const old = sent.shift();
-          paths[`rooms/${this.room}/history/${this.uid}/${key}/${old.key}`] = null;
+        const keep = [];
+        for (const e of sent) {
+          if (e.t < t - 30) (prunes[key] ??= []).push(e.key);
+          else keep.push(e);
         }
-        while (sent.length > 400) {
-          const old = sent.shift();
-          paths[`rooms/${this.room}/history/${this.uid}/${key}/${old.key}`] = null;
+        // Cap total ring size per series at 400, oldest first.
+        const merged = [...keep].sort((a, b) => a.t - b.t);
+        while (merged.length + (sentNow[key]?.length || 0) > 400 && merged.length) {
+          (prunes[key] ??= []).push(merged.shift().key);
+        }
+        prunes[`__keep_${key}`] = merged;
+      }
+      for (const [key, keys] of Object.entries(prunes)) {
+        if (key.startsWith("__keep_")) continue;
+        for (const pointKey of keys) {
+          paths[`rooms/${this.room}/history/${this.uid}/${key}/${pointKey}`] = null;
         }
       }
-      await update(ref(this.db), paths);
+      if (Object.keys(paths).length) await update(ref(this.db), paths);
+      // Writes landed: commit the index.
+      for (const key of Object.keys(this.historyKeys)) {
+        const keep = prunes[`__keep_${key}`];
+        if (keep) this.historyKeys[key] = keep;
+      }
       for (const [key, sent] of Object.entries(sentNow)) {
         (this.historyKeys[key] ??= []).push(...sent);
+        this.historyKeys[key].sort((a, b) => a.t - b.t);
       }
       this.failures = 0;
       if (!this._disconnectArmed) {
@@ -368,4 +446,5 @@ export class MoeFirebaseReporter {
       return false;
     }
   }
+
 }
