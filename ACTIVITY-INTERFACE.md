@@ -7,9 +7,9 @@ board with no board-side code changes: the board renders whatever the
 contract delivers, driven by the room configuration in §7.
 
 This document describes the system **as it behaves today**, verified
-against the code at the commit that introduced it. §11 lists planned
-extensions that are **not yet implemented**; nothing in §11 is current
-behaviour. The implementing files are:
+against the code at the commit that introduced it. §11 is reserved
+for planned extensions that are **not yet implemented**; nothing in
+§11 is current behaviour. The implementing files are:
 
 | Piece | File |
 |---|---|
@@ -394,28 +394,59 @@ clock). Otherwise the card dims, and the detail line gains
 `· no signal`. The board re-evaluates liveness every 2 s.
 
 **Cost note.** The board re-renders on every report batch
-(coalesced to animation frames). A full 50-student board with
-200-point trends costs roughly 9 ms of script per render, of which
-the trend drawing is about 72% (measured 2026-12-27; see §11 — a
-hardening pass is planned). Activities at the default 2 Hz with a
-handful of fields are comfortably inside budget; an activity that
-reports much faster, or from all 50 students at once, spends the
-teacher laptop's frame budget on replotting.
+(coalesced to animation frames), but a render is cheap unless data
+actually changed: each card is built once and reused, and its
+head, plot, detail line, and big number are each updated only
+when a signature of everything they display changes (the plot's
+signature covers the plot kind, the series keys, both series
+serialised in full, the reference value, and the bar inputs; the
+not-reporting dimming is reapplied on every render) — a render
+over an idle room redraws no plots at all, and one student's new
+report redraws only that student's plot (both measured
+2026-12-27 on a 50-student board). Long series are thinned before
+drawing: a series is split at its > 3 s gaps and each stretch is
+reduced to its share of a ~400-point budget. The scales and the
+time window are computed from the full data, so they never
+shrink, and the line still breaks exactly at the original gaps. A
+stretch reduced to a share of four or more keeps its ends and
+each bucket's extremes, so its drawn envelope is unchanged; a
+share of three keeps the ends and the interior point farthest in
+value from the stretch's start, and a share of one or two keeps
+only the ends or a single point, so a very short stretch can lose
+an extreme point from the drawn line, though never from the
+scale. XY pairs thin in a single pass over the whole list — no
+gap splitting, since neither coordinate is time — keeping the
+ends and each bucket's extremes on both coordinates, with the
+scales again computed from the full pairs. Before this hardening,
+a full 50-student render with 200-point trends cost roughly 9 ms
+of script, about 72% of it trend drawing. Activities at the
+default 2 Hz with a handful of fields are comfortably inside
+budget.
+
+**Previews.** Every plot type can be previewed before an activity
+uses it: the console's test mode takes a plot parameter —
+`?test=25&plot=dual` (also `trend`, `trend-axis`, `xy`, `bar`) —
+which seeds the fake room with that plot type and a second series
+on every card.
 
 ## 9. Worked example: the practice activity
 
 `demo.html` (activity id `"firebase-demo"`) is the smallest complete
 producer:
 
-- It samples a process value at 10 Hz:
-  `reporter.sample({ pv }, t)`.
+- It samples a process value at 10 Hz, together with the setpoint
+  curve the value chases:
+  `reporter.sample({ pv, sp: 50 + Math.sin(t / 4) * 8 }, t)`. The
+  second series is what a dual plot (`plot: "dual"` with
+  `sparkKey2: "sp"` in the room config) draws the value against.
 - It reports at 2 Hz:
   `data: { score, pv, sp: 50, status: "running" }`, where `score`
   falls off with the distance of `pv` from the setpoint.
 - It sets **no** room config. The board's defaults do the rest:
   `sortBy` defaults to `"score"` (the big number and ranking), the
-  trend auto-selects the only series (`pv`), and the detail line
-  auto-shows `pv · sp · status` (the remaining scalar fields).
+  trend auto-selects `pv` (the first series with stored points),
+  and the detail line auto-shows `pv · sp · status` (the remaining
+  scalar fields).
 
 To run your own activity the same way: pick field names, report a
 numeric field you are willing to be ranked by (or set `sortBy` to
@@ -429,9 +460,13 @@ you are on the board.
   branch on it. Bump it when an activity changes the meaning of its
   fields or series, so a future board (or an export) can tell old
   data from new.
-- This contract is version **1**. A change that alters existing
-  behaviour (rather than adding an optional key) increments it and
-  must be recorded here with the commit that made it.
+- This contract is version **1**. A change that alters the
+  behaviour an activity relies on — the reporter API, the report
+  shape, the config keys and their meanings, or the database
+  rules — increments it and must be recorded here with the commit
+  that made it. Board-internal changes and changes to the example
+  activity (§9) do not increment it; they are recorded here all
+  the same.
 - Change record: 2026-12-27, commit `d93cc8c` — optional keys
   added, no existing behaviour changed (version stays 1): field
   presentation (`labels`, `units`, `precisions`, §7) and plot
@@ -439,16 +474,18 @@ you are on the board.
   sketched form for presentation — objects inside `fields` — was
   not buildable under the database rules and was implemented as
   parallel maps instead; §7 records the substitution.
+- Change record: 2026-12-27, commit `955f46a` — board-internal
+  hardening; nothing an activity relies on changed (version
+  stays 1): per-card change detection and series thinning (§8's
+  cost note), test-mode plot previews (§8), and the demo sampling
+  its setpoint as a series (§9).
 
 ## 11. Planned extensions — not yet implemented
 
 Recorded so a future change builds on a stated design instead of
-improvising one. **None of the following exists in the code today.**
+improvising one. Nothing in this section is current behaviour.
 
-1. **Board hardening.** Per-card change detection so a render
-   redraws only the plots whose data changed, and downsampling of
-   long series to the canvas width before drawing — the measured
-   bottleneck (§8) is replotting, not DOM work.
+None are currently recorded.
 
 ## 12. Conformance checklist for a new activity
 
