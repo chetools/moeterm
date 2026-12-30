@@ -27,6 +27,101 @@ export const PI_TRANSITIONS = Object.freeze({
 export const piTransitionLegal = (from, to) =>
   Array.isArray(PI_TRANSITIONS[from]) && PI_TRANSITIONS[from].includes(to);
 
+// ---- Instructor-armable stages (7-step interactive, Track C) ----
+// Room contract (Wave 0, frozen): rooms/<room>/config flat scalars
+// activeActivity="pi-tuning", heat = stage 1-4, roundState =
+// experiment/submit/reveal/rematch, competitorKc/competitorTauI =
+// room #1 student's submitted tuning, competitorName = that
+// student's display name, finalBoss = boolean instructor trigger
+// for Act 2. No D1/rules change. A config without a valid heat is
+// NOT an armed room stage: the page falls back to solo practice
+// (local stage selection + local Final Boss button), so the
+// console must always write heat 1-4 when arming a room.
+export const U200_STAGES = Object.freeze([
+  Object.freeze({ stage: 1, id: "p-only", mode: "p",
+    label: "Stage 1 · Lagged P-Only (find Ku)",
+    knobs: Object.freeze(["kc"]), simHorizonS: 45, softWindowS: 90,
+    submittable: false }),
+  Object.freeze({ stage: 2, id: "manual-pi", mode: "pi",
+    label: "Stage 2 · Lagged Manual PI",
+    knobs: Object.freeze(["kc", "tauI"]), simHorizonS: 90,
+    softWindowS: 90, submittable: true }),
+  Object.freeze({ stage: 3, id: "imc-fine-tune", mode: "imc",
+    label: "Stage 3 · IMC Starter + Fine-Tune",
+    knobs: Object.freeze(["kc", "tauI"]), simHorizonS: 90,
+    softWindowS: 90, submittable: true }),
+  Object.freeze({ stage: 4, id: "showdown", mode: "showdown",
+    label: "Stage 4 · Showdown",
+    knobs: Object.freeze([]), simHorizonS: 90,
+    softWindowS: 90, submittable: false }),
+]);
+
+// Pure stage-lock decision from a room config (or null/garbage).
+// locked=true only for an armed room stage; then the student is
+// pinned to exactly that stage (no skip to IMC/MPC, no local
+// Final Boss). Act 2 / MPC is visible only when the instructor
+// has written finalBoss === true (strict boolean, never truthy
+// strings). Solo callers pass their local stage/unleash instead.
+export function u200StageGate(cfg, local = {}) {
+  const heat = cfg && cfg.activeActivity === "pi-tuning"
+    ? Number(cfg.heat) : NaN;
+  const locked = Number.isInteger(heat) && heat >= 1 && heat <= 4;
+  const localStage = Number.isInteger(local.stage) &&
+    local.stage >= 1 && local.stage <= 4 ? local.stage : 1;
+  const stage = locked ? heat : localStage;
+  const finalBoss = locked ? cfg.finalBoss === true
+    : local.finalBoss === true;
+  const act = stage !== 4 ? 0 : finalBoss ? 2 : 1;
+  return Object.freeze({
+    locked, solo: !locked, stage,
+    stageDef: U200_STAGES[stage - 1],
+    finalBoss, act,
+    mpcVisible: act === 2,
+    canSelectStage: !locked,
+    canUnleashLocally: !locked && stage === 4 && !finalBoss,
+    view: stage === 4 ? "showdown" : "experiment",
+  });
+}
+
+// Pure Stage 4 race resolution. Act 1 races ONLY the top student
+// vs Autotuned PI; MPC joins only in Act 2 (finalBoss). Top
+// student comes from the room config (competitorName/Kc/TauI =
+// actual #1 submission) when present and in range, else the
+// caller's fallback (solo: local best run; reveal snapshot top).
+export function resolveShowdown(cfg, local = {}, fallback = null) {
+  const gate = u200StageGate(cfg, local);
+  const kc = cfg ? Number(cfg.competitorKc) : NaN;
+  const tauI = cfg ? Number(cfg.competitorTauI) : NaN;
+  const name = cfg && typeof cfg.competitorName === "string" &&
+    cfg.competitorName.trim() ? cfg.competitorName.trim() : null;
+  let topStudent = null;
+  if (name && validTuning(kc, tauI))
+    topStudent = Object.freeze({ name, kc, tauI, source: "room" });
+  else if (fallback && validTuning(Number(fallback.kc),
+      Number(fallback.tauI)))
+    topStudent = Object.freeze({
+      name: typeof fallback.name === "string" && fallback.name.trim()
+        ? fallback.name.trim() : "Your best run",
+      kc: Number(fallback.kc), tauI: Number(fallback.tauI),
+      source: fallback.source || "local" });
+  const racers = gate.act === 2
+    ? Object.freeze(["top-student", "autotuned-pi", "mpc"])
+    : gate.act === 1
+      ? Object.freeze(["top-student", "autotuned-pi"])
+      : Object.freeze([]);
+  return Object.freeze({ ...gate, topStudent, racers });
+}
+
+// Reveal Card 1 manual schedule: synced to Track A's Unit 100
+// Round 4 (tank-core HEATS[4], read-only): 45 s manual lagged
+// S-curve, h0=40, steps 40->68@4->48@16->75@28->55@37. Tests
+// pin this against HEATS[4] so the card can never drift again.
+export const U200_REVEAL_MANUAL = Object.freeze({
+  h0: 40, duration: 45, scoreFrom: 4,
+  steps: Object.freeze([[0, 40], [4, 68], [16, 48], [28, 75],
+    [37, 55]].map((r) => Object.freeze(r))),
+});
+
 // The two evaluation tests. Soft-IAE scoring identical to the mock:
 // score = max(0, 1000 - integral max(0,|e|-2) dt) from the event instant;
 // overflow (h>=100) scores 0 for that test.

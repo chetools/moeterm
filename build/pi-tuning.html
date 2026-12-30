@@ -536,16 +536,19 @@ footer {
   }
   /* Math & Optimization drawer: right-side overlay, toggled, so
      the trend stays dominant at 1366x768 and nothing reflows. */
-  #mathPanel { position:fixed; top:0; right:0; z-index:40; width:min(340px,92vw);
+  #mathPanel { position:fixed; top:0; right:0; z-index:40; width:min(272px,92vw);
     max-height:100dvh; overflow:auto; background:#fff; color:#222;
     border-left:3px solid #5b4a8a; box-shadow:-6px 0 18px rgba(0,0,0,.25);
-    padding:.8rem .95rem; font-size:.88rem; line-height:1.45; }
+    padding:.65rem .75rem; font-size:.82rem; line-height:1.4; }
   #mathPanel h3 { margin:.1rem 0 .5rem; font-size:1rem; }
   #mathPanel h4 { margin:.75rem 0 .25rem; font-size:.82rem;
     text-transform:uppercase; letter-spacing:.06em; color:#5b4a8a; }
   #mathPanel .eq { background:#f1eef8; border:1px solid #c9bfe8;
     border-radius:3px; padding:.45rem .6rem; font-weight:700; }
   #mathPanel ul { margin:.25rem 0 .25rem 1.1rem; padding:0; }
+  #expBar button:disabled{opacity:1;background:#ececec;color:#5a5a5a;border:2px solid #d5d5d5;cursor:default;}
+  #mathPanel details{margin-top:.6rem;border-top:1px solid #c9bfe8;padding-top:.45rem;}
+  #mathPanel summary{cursor:pointer;font-weight:900;color:#5b4a8a;}
   #bossBar { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
     background:#1a1a2e; color:#fff; border:2px solid #e00122;
     border-radius:3px; padding:.55rem .8rem; font-weight:800; }
@@ -719,9 +722,9 @@ footer {
 
   <section id="board" aria-label="Reveal board">
     <div id="bossBar" style="grid-column:1/-1;">
-      <span id="bossAct">ACT 1 · You vs Autotuned PI</span>
+      <span id="bossAct">ACT 1 · Top Student vs Autotuned PI</span>
       <button id="unleashMpc" type="button">Unleash Final Boss: MPC</button>
-      <span id="bossLog" style="font-weight:700;">First, how did you do against autotuned PI? Something else has been watching the tank…</span>
+      <span id="bossLog" style="font-weight:700;">First, the room's top student vs autotuned PI. Something else has been watching the tank…</span>
     </div>
     <div class="at-card">
       <h3>Unit 200 — Reveal</h3>
@@ -739,7 +742,7 @@ footer {
     </div>
     <div class="arc">
       <div class="arc-box"><b>1 · MANUAL</b> (Units 100–110)<br>
-        <span class="big" id="arcManual">—</span> simulated manual run on the Unit 100 Round 3 schedule<br>
+        <span class="big" id="arcManual">—</span> simulated manual run on the Unit 100 Round 4 lagged schedule (45 s: 40% → 68% → 48% → 75% → 55%)<br>
         Autotune PI replayed on the same schedule: <b id="arcManualAuto">—</b> — same test, same scoring.</div>
       <div class="arc-box"><b>2 · YOUR PI</b> (Unit 200)<br>
         <span class="big" id="arcTop">—</span> <span id="arcTopName">top student</span><br>
@@ -789,7 +792,7 @@ footer {
 
   <section id="race" style="display:none;flex:1 1 auto;min-height:0;margin-bottom:.55rem;">
     <div class="at-card" style="height:100%;">
-      <h3>Manual vs autotuned PI — same tank, same schedule (Unit 100 Round 3: SP 50% → 78% → 58% → 85% → 65%; first step 3–15 s in live play, shown at 5 s)</h3>
+      <h3>Manual vs autotuned PI — same tank, same schedule (Unit 100 Round 4, 45 s lagged: SP 40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s)</h3>
       <canvas id="raceCv" style="width:100%;height:calc(100% - 96px);display:block;"></canvas>
       <p><b>Black:</b> simulated manual valve run (score <b id="raceManualScore">—</b>) ·
       <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 8, τ<sub>I</sub> 8 s (score <b id="raceAutoScore">—</b>) ·
@@ -811,6 +814,7 @@ footer {
       <b>Stage 1</b><button id="expModeP" type="button" style="min-height:38px;padding:.2rem .7rem;">P-only (find K<sub>u</sub>)</button>
       <b>Stage 2</b><button id="expModePi" type="button" style="min-height:38px;padding:.2rem .7rem;">Manual PI</button>
       <b>Stage 3</b><button id="expImc" type="button" disabled style="min-height:38px;padding:.2rem .7rem;">IMC starting values</button>
+      <b>Stage 4</b><button id="expStage4" type="button" style="min-height:38px;padding:.2rem .7rem;">Showdown</button>
       <span id="expScaffoldLog" style="font-weight:700;">Stage 1: P-only — one knob. Crank K<sub>c</sub> up: the offset shrinks, then the actuator lag makes it ring. Find K<sub>u</sub>, where the ringing never settles.</span>
     </span>
     <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
@@ -927,6 +931,12 @@ footer {
   <aside id="mathPanel" hidden aria-label="Math and optimization panel">
     <button id="mathClose" type="button" style="float:right;min-height:36px;padding:.15rem .7rem;">Close</button>
     <h3>Math &amp; Optimization</h3>
+    <div id="mathStage"><h4>Stage 1 · Lagged P-Only</h4>
+    <p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p>
+    <p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 22
+    the actuator lag sustains oscillation. 45 s Set-and-Run horizon
+    inside the teacher-paced 90 s window.</p></div>
+    <details id="mathDrawer"><summary>Equations so far</summary>
     <p>The friendly version of exactly what this page simulates — no hidden tricks.</p>
     <h4>The tank (one equation)</h4>
     <p class="eq">dh/dt = 5.0·(u/100) − 2.93·drain·√(h/100)</p>
@@ -964,23 +974,27 @@ footer {
       <li>Terminal: ending the 12 s plan off-target costs extra, so it
       brakes <i>before</i> SP instead of overshooting.</li>
       <li>Valve moves: yes, there is a small move penalty —
-      0.01 per %OP of first-move demand change (plus a tiny
-      anti-chatter hysteresis). It stops demand jitter; it does not
-      trade away tracking.</li>
+      0.01 per %OP of first-move demand change, plus +0.03
+      hysteresis a rival policy must beat. It stops demand jitter;
+      it does not trade away tracking.</li>
       <li>Hard limits, same as yours: demand clamped 0–100%, stem slew
-      ≤ 10%/s through the same actuator lag.</li>
+      ≤ 10%/s through the same actuator lag, and h ≥ 100% scores
+      zero. The h &gt; 96 rim term above is the soft penalty that
+      keeps plans off that hard scoring limit.</li>
     </ul>
     <p>Same plant, same limits, same scoring. MPC's only edge is
     planning ahead — which is exactly the lesson.</p>
+    </details>
   </aside>
   <p id="connStatus2" role="status">Reporting to the class board.</p>
 </main>
 <footer class="tank-footer"><span class="version-stamp" data-moeterm-version title="MoeTerm version"></span></footer>
 
 <script type="module">
-import {simulatePiTest,simulatePOnlyTest,simulateMpcTest,stepValve,stepTank,newValve,imcInitialTuning,threeWayShowdown}
+import {simulatePiTest,simulatePOnlyTest,simulateMpcTest,stepValve,stepTank,newValve,imcInitialTuning,threeWayShowdown,U200_STAGES,u200StageGate,resolveShowdown,U200_REVEAL_MANUAL}
   from './pi-tuning-core.js';
 (function(){
+window.__u200StageGate=u200StageGate;window.__resolveShowdown=resolveShowdown;window.__U200_STAGES=U200_STAGES;
 var cv=document.getElementById('trend');
 var kcEl=document.getElementById('kc'), tiEl=document.getElementById('ti');
 /* tauI slider is log scale 3..180 s */
@@ -997,7 +1011,7 @@ function coreTest(st){
  return {sp0:st.sp0,sp1:st.sp1,
   stepAt:(st.spStep!=null?st.spStep:null),
   distAt:(st.distT!=null?st.distT:null),
-  dist:(st.dist!=null?st.dist:1),duration:90,
+  dist:(st.dist!=null?st.dist:1),duration:(st.duration||90),
   spSchedule:st.schedule||null,distSchedule:st.distSchedule||null,
   scoreFrom:(st.scoreFrom!=null?st.scoreFrom:
     (st.schedule?0:(st.spStep!=null?st.spStep:(st.distT||0)))),
@@ -1039,7 +1053,7 @@ function draw(){
  var dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
  cv.width=W*dpr;cv.height=H*dpr;
  var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
- var L=W<560?66:104,R=18,T=H<150?18:30,B=H<150?18:28,pw=W-L-R,ph=Math.max(10,H-T-B),dur=90;
+ var L=W<560?66:104,R=18,T=H<150?18:30,B=H<150?18:28,pw=W-L-R,ph=Math.max(10,H-T-B),dur=(STATE.duration||90);
  var tiny=H<70;
  var X=function(t){return L+t/dur*pw},Y=function(v){return T+(1-v/100)*ph};
  var rows=SIM.rows,endT=STATE.endT;
@@ -1057,8 +1071,8 @@ function draw(){
  });
  if(!tiny){
   g.fillStyle='#4d4d4d';g.textAlign='left';g.fillText('0 s',X(0),H-8);
-  g.textAlign='center';g.fillText('45 s',X(45),H-8);
-  g.textAlign='right';g.fillText('90 s',X(90),H-8);g.textAlign='left';
+  g.textAlign='center';g.fillText((dur/2)+' s',X(dur/2),H-8);
+  g.textAlign='right';g.fillText(dur+' s',X(dur),H-8);g.textAlign='left';
   var legend=STATE.mpc
    ? [['PV · Tank Level','#1a1a1a',[]],['SP','#e00122',[]],
       ['Valve Stem (lagged)','#666666',[6,4]],['OP demand (MPC)','#b7791f',[]]]
@@ -1197,9 +1211,9 @@ var STATES={
     mode:'AUTOTUNE SERVING · YOU DEMAND SP',locked:true,schedule:[[0,50]],distSchedule:[[0,1]],
     brake:'Demand any level from 20% to 92%. You never touch the valve — the autotuned PI controller (K<sub>c</sub> 8, τ<sub>I</sub> 8 s) is your servant. Try demanding 88%, then restrict the drain.',
     note:'Your tuned PI controller: student demands setpoints, controller serves.'},
- 10:{kind:'race',sp0:50,sp1:78,spStep:5,schedule:[[0,50],[5,78],[24,58],[43,85],[60,65]],scoreFrom:5,endT:75,kc:8,ti:8,phase:'MANUAL vs AUTOTUNE',phaseClass:'pill',clock:'SAME TEST',
+ 10:{kind:'race',sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,kc:8,ti:8,phase:'MANUAL vs AUTOTUNE',phaseClass:'pill',clock:'SAME TEST',
     mode:'AUTOTUNE PI',locked:true,
-    brake:'Manual vs autotuned PI on the Unit 100 Round 3 schedule you played by hand: 50% → 78% → 58% → 85% → 65% (first step 3–15 s in live play, shown at 5 s).',
+    brake:'Manual vs autotuned PI on the Unit 100 Round 4 lagged schedule you played by hand (45 s): 40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s.',
     note:'Manual vs autotune: same-test head-to-head.'},
  11:{kind:'experiment',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'EXPERIMENT',phaseClass:'pill',clock:'TEACHER ENDS THE WINDOW',
     mode:'AUTO · LIVE TUNING',locked:false,
@@ -1523,13 +1537,24 @@ function revealScoreBox(){
 var BOSS={unleashed:false};
 window.__BOSS=BOSS;
 function bossGateUi(){
+ var u=window.__U200||{locked:false,topName:null};
+ var comp=(window.__PI&&window.__PI.competitor)||null;
+ var topName=u.topName||(comp&&comp.name)||'Top Student';
  var btn=document.getElementById('unleashMpc');
  if(btn){btn.disabled=BOSS.unleashed;
+   /* In a room only the instructor unleashes (roster finalBoss);
+      the student-side button exists only in solo practice. */
+   btn.style.display=(u.locked&&!BOSS.unleashed)?'none':'';
    btn.textContent=BOSS.unleashed?'Final Boss unleashed':'Unleash Final Boss: MPC';}
  var act=document.getElementById('bossAct');
  if(act)act.textContent=BOSS.unleashed
-   ?'ACT 3 · Three-way showdown: Best Student vs Autotuned PI vs MPC'
-   :'ACT 1 · You vs Autotuned PI';
+   ?'ACT 2 · Three-way showdown: '+topName+' vs Autotuned PI vs MPC'
+   :'ACT 1 · '+topName+' vs Autotuned PI';
+ var log=document.getElementById('bossLog');
+ if(log&&BOSS.unleashed)log.textContent='Act 2: Final Boss MPC unleashed — three-way showdown on the identical lagged plant, same scoring.';
+ else if(log)log.textContent=u.locked
+   ?'Act 1: '+topName+' vs autotuned PI only. Your instructor unleashes the Final Boss from the console when the room is ready.'
+   :'Act 1: '+topName+' vs autotuned PI only. Something else has been watching the tank…';
  var bench=document.getElementById('benchMpc');
  if(bench){bench.disabled=!BOSS.unleashed;
    bench.title=BOSS.unleashed?'':'Locked until the Final Boss is unleashed in Reveal';}
@@ -1538,9 +1563,10 @@ function bossGateUi(){
 }
 document.getElementById('unleashMpc').addEventListener('click',function(){
  if(BOSS.unleashed)return;
+ if(window.__U200&&window.__U200.locked)return; /* instructor-only in a room */
  BOSS.unleashed=true;
  document.getElementById('bossLog').textContent=
-   'ACT 2 · The Final Boss is MPC: it plans 12 s ahead through the same lagged valve, sees only the current SP, and estimates the drain online. ACT 3: three-way showdown below — same plant, same scoring.';
+   'ACT 2 · The Final Boss is MPC: it plans 12 s ahead through the same lagged valve, sees only the current SP, and estimates the drain online. Three-way showdown below — same plant, same scoring.';
  bossGateUi();
  if(STATE.kind==='board')renderReveal();
 });
@@ -1586,6 +1612,21 @@ function renderReveal(){
        +r.scoreStep||0,+r.scoreDist||0,+r.bestScore,false));});
  }
  var top=students[0]||null;
+ if(!top){
+   /* Stage 4 Act 1 before/without a snapshot: race the room's
+      actual #1 (config competitorName/Kc/TauI); solo falls back
+      to this student's best run. Scores re-simulated here. */
+   var comp2=(window.__PI&&window.__PI.competitor)||null;
+   var localBest=(window.__PI&&window.__PI.submittedBest)||EXP.best||null;
+   var cand=(comp2&&comp2.name)?{name:comp2.name,kc:comp2.kc,tauI:comp2.tauI}
+     :localBest?{name:'Your best run',kc:localBest.kc,tauI:localBest.ti}:null;
+   if(cand&&isFinite(cand.kc)&&isFinite(cand.tauI)){
+     var cs=combinedOf(cand.kc,cand.tauI);
+     top={name:cand.name,kc:cand.kc,tauI:cand.tauI,
+       scoreStep:cs.s1,scoreDist:cs.s2,bestScore:cs.combined};
+   }
+ }
+ if(window.__U200)window.__U200.topName=top?(top.name||null):null;
  var verdict=document.getElementById('boardVerdict');
  if(top){
    var gap=Math.round(auto.combined-top.bestScore);
@@ -1614,6 +1655,9 @@ function renderReveal(){
  drawBoard(top);
 }
 function drawBoard(top){
+ var bt=document.getElementById('boardTrendTitle');
+ if(bt)bt.textContent=(top?(top.name||'Top student'):'Top student')+
+   ' vs autotune'+(BOSS.unleashed?' vs MPC':'')+' — Test 1 trend (SP 50→86→74%)';
  var cv4=document.getElementById('boardCv'),dpr=devicePixelRatio||1;
  var W=cv4.clientWidth,H=cv4.clientHeight;cv4.width=W*dpr;cv4.height=H*dpr;
  var g=cv4.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -1724,19 +1768,19 @@ document.getElementById('drainBtn').addEventListener('click',function(){
 var RACE_SCORES=null;
 function raceScores(){
  if(RACE_SCORES)return RACE_SCORES;
- var heat={sp0:50,sp1:78,spStep:5,schedule:[[0,50],[5,78],[24,58],[43,85],[60,65]],scoreFrom:5,endT:75,aw:true};
+ var heat={sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,aw:true};
  var autoSim=simulate(heat,8,8);
  var auto=scoreOf(autoSim);
- var h=50,u=58.6*Math.sqrt(50/100),dt=0.1,seed=7,iae=0,ovf=false;
+ var h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7,iae=0,ovf=false;
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
- for(var i=0;i<=750;i++){
-  var t=i*dt, sp=t>=60?65:t>=43?85:t>=24?58:t>=5?78:50;
+ for(var i=0;i<=450;i++){
+  var t=i*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
   if(i%20===0){
    var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
    u+=Math.max(-14,Math.min(14,target-u));
    u=Math.max(0,Math.min(100,u));}
   if(h>=100)ovf=true;
-  if(t>=5)iae+=Math.max(0,Math.abs(sp-h)-2)*dt;
+  if(t>=4)iae+=Math.max(0,Math.abs(sp-h)-2)*dt;
   h=stepTank(h,u,1,dt);}
  RACE_SCORES={manual:ovf?0:Math.max(0,1000-iae),auto:auto};
  return RACE_SCORES;
@@ -1746,7 +1790,7 @@ function drawRace(){
  var W=cv5.clientWidth,H=cv5.clientHeight;cv5.width=W*dpr;cv5.height=H*dpr;
  var g=cv5.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
  var L=104,R=16,T=26,B=28,pw=W-L-R,ph=H-T-B;
- var X=function(t){return L+t/75*pw},Y=function(v){return T+(1-v/100)*ph};
+ var X=function(t){return L+t/U200_REVEAL_MANUAL.duration*pw},Y=function(v){return T+(1-v/100)*ph};
  g.font='11px Montserrat, Arial, sans-serif';
  [0,25,50,75,100].forEach(function(v){
   g.strokeStyle=v===100?'#e00122':'#e2e2e2';g.setLineDash(v===100?[6,4]:[]);
@@ -1754,17 +1798,17 @@ function drawRace(){
   g.fillStyle=v===100?'#b8011c':'#4d4d4d';g.textAlign='right';
   g.fillText(v===100?'100 OVERFLOW':String(v),L-8,Y(v)+4);});
  g.textAlign='left';g.fillStyle='#4d4d4d';
- g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('75 s',X(75),H-8);g.textAlign='left';
+ g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('45 s',X(45),H-8);g.textAlign='left';
  /* autotune PI */
- var heat={sp0:50,sp1:78,spStep:5,schedule:[[0,50],[5,78],[24,58],[43,85],[60,65]],scoreFrom:5,endT:75,aw:true};
+ var heat={sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,aw:true};
  var auto=simulate(heat,8,8).rows;
  /* manual human: adjusts valve every 2 s toward steady-state valve
     for SP plus proportional move, with reaction lag and imperfect
     steady-state estimate; deterministic wobble. */
- var man=[],h=50,u=58.6*Math.sqrt(50/100),dt=0.1,seed=7;
+ var man=[],h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7;
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
- for(var i2=0;i2<=750;i2++){
-  var t=i2*dt, sp=t>=60?65:t>=43?85:t>=24?58:t>=5?78:50;
+ for(var i2=0;i2<=450;i2++){
+  var t=i2*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
   if(i2%20===0){
    var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
    u+=Math.max(-14,Math.min(14,target-u));
@@ -1776,21 +1820,65 @@ function drawRace(){
   rows.forEach(function(r,i){var v=Math.min(100,r.h);
    i?g.lineTo(X(r.t),Y(v)):g.moveTo(X(r.t),Y(v));});
   g.strokeStyle=color;g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;}
- g.beginPath();g.moveTo(X(0),Y(50));g.lineTo(X(5),Y(50));g.lineTo(X(5),Y(78));g.lineTo(X(24),Y(78));g.lineTo(X(24),Y(58));g.lineTo(X(43),Y(58));g.lineTo(X(43),Y(85));g.lineTo(X(60),Y(85));g.lineTo(X(60),Y(65));g.lineTo(X(75),Y(65));
+ g.beginPath();g.moveTo(X(0),Y(40));g.lineTo(X(4),Y(40));g.lineTo(X(4),Y(68));g.lineTo(X(16),Y(68));g.lineTo(X(16),Y(48));g.lineTo(X(28),Y(48));g.lineTo(X(28),Y(75));g.lineTo(X(37),Y(75));g.lineTo(X(37),Y(55));g.lineTo(X(45),Y(55));
  g.strokeStyle='#e00122';g.lineWidth=2.5;g.stroke();g.lineWidth=1;
  trace(auto,'#5b4a8a',[7,4]);trace(man,'#1a1a1a',null);
  var rs=raceScores();
- g.fillStyle='#111';g.fillText('Manual '+Math.round(rs.manual),X(32),Y(40));
- g.fillStyle='#5b4a8a';g.fillText('Autotune PI '+Math.round(rs.auto),X(32),Y(33));
+ g.fillStyle='#111';g.fillText('Manual '+Math.round(rs.manual),X(20),Y(32));
+ g.fillStyle='#5b4a8a';g.fillText('Autotune PI '+Math.round(rs.auto),X(20),Y(25));
  var rm=document.getElementById('raceManualScore'),ra=document.getElementById('raceAutoScore');
  if(rm)rm.textContent=Math.round(rs.manual);
  if(ra)ra.textContent=Math.round(rs.auto);
 }
 var EXP={test:1,best:null,trials:0,mode:'p',manualRun:false,imcUsed:false};
+/* Instructor-armed stage (room, locked) vs solo practice stage.
+   Gate decision itself is the pure core u200StageGate; this is
+   only the page-side application of it. */
+var U200={stage:1,locked:false,topName:null};
+window.__U200=U200;
+var MATH_STAGE={
+ 1:'<h4>Stage 1 · Lagged P-Only</h4><p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p><p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 22 the actuator lag sustains oscillation. 45 s Set-and-Run horizon inside the teacher-paced 90 s window.</p>',
+ 2:'<h4>Stage 2 · Lagged Manual PI</h4><p class="eq">OP = bias + K<sub>c</sub>·(e + (1/τ<sub>I</sub>)∫e dt)</p><p>Integral memory removes the P-only offset. Smaller τ<sub>I</sub> = stronger integral. Set-and-Run both tests; one tuning, combined score.</p>',
+ 3:'<h4>Stage 3 · IMC Starter + Fine-Tune</h4><p class="eq">K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ 3.17,&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ 26.6 s</p><p>Model K<sub>p</sub> 2.65, τ 55.8 s, θ 1.65 s, λ 5 s. A strong start — fine-tune it and beat it.</p>',
+ 4:'<h4>Stage 4 · Showdown + Final Boss MPC</h4><p class="eq">minimise Σ[max(0,|e|−2)+0.02|e|]Δt + rim + terminal + 0.01·|Δdemand|</p><p>Act 1: top student vs autotuned PI. Act 2 (instructor unleash): MPC joins — 12 s plan, current SP only, drain estimated online, +0.03 hysteresis, soft rim h&gt;96, hard demand 0–100% / slew 10%/s / h≥100 scores zero.</p>'};
+function updateMathStage(){
+ var el=document.getElementById('mathStage');
+ if(el)el.innerHTML=MATH_STAGE[U200.stage]||MATH_STAGE[1];}
+function stageHorizon(){return U200.stage===1?45:90;}
+function applyU200Stage(stage,locked){
+ U200.stage=stage;U200.locked=!!locked;
+ EXP.mode=stage===1?'p':'pi';
+ if(locked&&stage===3)EXP.manualRun=true; /* instructor armed IMC */
+ var log=document.getElementById('expScaffoldLog');
+ if(log)log.innerHTML={
+  1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Set-and-Run 45 s horizon inside the teacher-paced 90 s window. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> ≈ 22. Not submittable.',
+  2:'Stage 2: Lagged Manual PI — Set-and-Run K<sub>c</sub> + τ<sub>I</sub> on both tests. Integral removes the offset P-only left behind.',
+  3:'Stage 3: IMC Starter + Fine-Tune — unlock K<sub>c</sub> 3.17, τ<sub>I</sub> 26.6 s from the step-test model, then fine-tune and beat it.',
+  4:'Stage 4: Showdown — top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).'}[stage];
+ var title=document.getElementById('expTitle');
+ if(title&&locked)title.textContent='STAGE '+stage+' · '+
+   (U200_STAGES[stage-1].label.replace(/^Stage \d+ · /,''))+' — instructor-armed';
+ if(STATE.kind==='experiment'){
+   STATE.duration=stageHorizon();STATE.endT=stageHorizon();}
+ updateMathStage();expScaffoldUi();
+ if(STATE.kind==='experiment')refresh();
+ if(STATE.kind==='board')renderReveal();
+}
+window.__applyU200Stage=applyU200Stage;
+function setFinalBoss(on){
+ BOSS.unleashed=!!on;
+ if(!on&&REMATCH_BENCH==='mpc')REMATCH_BENCH='pi';
+ bossGateUi();
+ if(STATE.kind==='board')renderReveal();
+ if(STATE.rematch){applyRematchBenchmark();refresh();}
+}
+window.__setFinalBoss=setFinalBoss;
 function expScores(){
  var Kc=Number(kcEl.value),Ti=tiFromSlider();
- var t1=EXP.mode==='p'?simulateP(testState(1),Kc):simulate(testState(1),Kc,Ti);
- var t2=EXP.mode==='p'?simulateP(testState(2),Kc):simulate(testState(2),Kc,Ti);
+ var st1=testState(1),st2=testState(2);
+ if(EXP.mode==='p'){st1.duration=45;st1.endT=45;st2.duration=45;st2.endT=45;}
+ var t1=EXP.mode==='p'?simulateP(st1,Kc):simulate(st1,Kc,Ti);
+ var t2=EXP.mode==='p'?simulateP(st2,Kc):simulate(st2,Kc,Ti);
  var s1=t1.ovf!==null?0:Math.max(0,1000-t1.iae);
  var s2=t2.ovf!==null?0:Math.max(0,1000-t2.iae);
  return {kc:Kc,ti:Ti,s1:s1,s2:s2,combined:s1+s2};
@@ -1801,8 +1889,17 @@ function expScaffoldUi(){
    var b=document.getElementById(pair[0]);
    b.style.background=pair[1]?'#b97d00':'';b.style.color=pair[1]?'#fff':'';});
  var imc=document.getElementById('expImc');
- imc.disabled=!EXP.manualRun;
- imc.textContent=EXP.manualRun?'IMC starting values':'IMC starting values (Manual PI first)';
+ imc.disabled=U200.locked?U200.stage!==3:!EXP.manualRun;
+ imc.textContent=(U200.locked&&U200.stage!==3)?'IMC starting values (Stage 3)'
+   :EXP.manualRun?'IMC starting values':'IMC starting values (Manual PI first)';
+ /* Room lock: exactly the armed stage button is live; every
+    other stage (ahead or behind) is disabled — no skipping. */
+ [['expModeP',1],['expModePi',2],['expStage4',4]].forEach(function(pair){
+   var b=document.getElementById(pair[0]);if(!b)return;
+   b.disabled=U200.locked&&U200.stage!==pair[1];});
+ var sub=document.getElementById('expSubmit');
+ if(sub)sub.disabled=!!(window.__PI&&window.__PI.spectator)||
+   (U200.locked&&(U200.stage===1||U200.stage===4));
  [tiEl,document.getElementById('tiMinus'),document.getElementById('tiPlus')]
    .forEach(function(el){el.disabled=p||!!STATE.locked;});
 }
@@ -1826,7 +1923,7 @@ function expShow(test){
  EXP.test=test;EXP.trials++;
  if(test===1){STATE.sp0=50;STATE.sp1=86;STATE.spStep=10;STATE.schedule=[[0,50],[10,86],[52,74]];STATE.scoreFrom=10;STATE.distT=null;STATE.distSchedule=null;}
  else{STATE.sp0=60;STATE.sp1=60;STATE.spStep=null;STATE.schedule=null;STATE.scoreFrom=14;STATE.distT=14;STATE.dist=0.62;STATE.distSchedule=[[0,1],[14,0.62],[48,1],[68,1.25]];}
- STATE.endT=90;refresh();expUpdate();
+ STATE.duration=stageHorizon();STATE.endT=stageHorizon();refresh();expUpdate();
 }
 document.getElementById('expTest1').addEventListener('click',function(){expShow(1);});
 document.getElementById('expTest2').addEventListener('click',function(){expShow(2);});
@@ -1839,17 +1936,26 @@ document.getElementById('expSubmit').addEventListener('click',function(){
   'Submitted K<sub>c</sub> '+b.kc.toFixed(2)+', τ<sub>I</sub> '+b.ti+' s (combined '+Math.round(b.combined)+'). You can resubmit until the teacher closes submissions.';
 });
 document.getElementById('expModeP').addEventListener('click',function(){
+ if(U200.locked&&U200.stage!==1)return;
+ if(!U200.locked){applyU200Stage(1,false);return;}
  EXP.mode='p';
  document.getElementById('expScaffoldLog').innerHTML=
   'Stage 1: P-only — one knob, τ<sub>I</sub> = ∞. Crank K<sub>c</sub> up: offset shrinks, then the actuator lag makes it ring. Find K<sub>u</sub>, where the ringing never settles. P-only scores are exploration, not submittable.';
  refresh();});
 document.getElementById('expModePi').addEventListener('click',function(){
+ if(U200.locked&&U200.stage!==2)return;
+ if(!U200.locked){applyU200Stage(2,false);return;}
  EXP.mode='pi';
  document.getElementById('expScaffoldLog').innerHTML=
   'Stage 2: Manual PI — now two knobs. Integral removes the offset P-only left behind, but K<sub>c</sub> and τ<sub>I</sub> fight each other. Tune by hand first; that unlocks Stage 3.';
  refresh();});
+document.getElementById('expStage4').addEventListener('click',function(){
+ if(U200.locked)return; /* room: instructor arms Stage 4 */
+ applyU200Stage(4,false);setHeat(6);});
 document.getElementById('expImc').addEventListener('click',function(){
+ if(U200.locked&&U200.stage!==3)return;
  if(!EXP.manualRun)return;
+ if(!U200.locked)applyU200Stage(3,false);
  var imc=imcInitialTuning(5);EXP.imcUsed=true;
  kcEl.value=imc.kc.toFixed(2);tiEl.value=tiToSlider(Math.round(imc.tauI));
  document.getElementById('expScaffoldLog').innerHTML=
@@ -1927,7 +2033,19 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   window.__PI.phase=ph;
   window.__PI.competitor=(cfg&&isFinite(+cfg.competitorKc)&&isFinite(+cfg.competitorTauI)
     &&cfg.competitorKc!==null&&cfg.competitorTauI!==null)
-    ? {kc:+cfg.competitorKc,tauI:+cfg.competitorTauI} : null;
+    ? {kc:+cfg.competitorKc,tauI:+cfg.competitorTauI,
+       name:(typeof cfg.competitorName==='string'&&cfg.competitorName.trim())
+         ?cfg.competitorName.trim():null} : null;
+  /* Stage gate (pure core): locked only when the console armed
+     heat 1-4 for pi-tuning; otherwise solo/legacy scaffold. */
+  var gate=window.__u200StageGate?window.__u200StageGate(cfg||{},
+      {stage:(window.__U200&&window.__U200.stage)||1,
+       finalBoss:!!(window.__BOSS&&window.__BOSS.unleashed)})
+    : {locked:false,solo:true,stage:1,finalBoss:false,act:0};
+  window.__PI.gate=gate;
+  var gateKey=JSON.stringify([gate.locked,gate.stage,gate.finalBoss]);
+  var gateChanged=gateKey!==window.__PI._gateKey;
+  window.__PI._gateKey=gateKey;
   if(cfg&&cfg.roundId&&cfg.roundId!==prevRound){
     window.__PI.submitted=false;window.__PI.submittedBest=null;
     if(window.__EXP)window.__EXP.best=null;
@@ -1939,14 +2057,21 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
     if(rec&&rec.activity==='pi-tuning')window.__PI.revealData=rec;
   }
   var compChanged=JSON.stringify(window.__PI.competitor)!==prevComp;
-  if(ph===prevPhase&&cfg&&cfg.roundId===prevRound&&!compChanged)return;
+  if(ph===prevPhase&&cfg&&cfg.roundId===prevRound&&!compChanged&&!gateChanged)return;
   var view={locked:0,ended:0,experiment:11,submit:11,reveal:6,rematch:7}[ph];
   if(view===undefined)view=0;
+  /* Armed stage wins over phase for the student view: Stages
+     1-3 experiment, Stage 4 showdown board. Rematch/ended keep
+     their views (post-showdown flow). */
+  if(gate.locked&&ph!=='rematch'&&ph!=='ended'&&ph!=='locked')
+    view=gate.stage===4?6:11;
   if(window.__setHeat)window.__setHeat(view);
   document.querySelectorAll('#phaseNav button').forEach(function(btn){
    var v=Number(btn.dataset.view);
    var bossOn=!!(window.__BOSS&&window.__BOSS.unleashed);
-   var allowed=ph==='locked'?[0,5]
+   var allowed=gate.locked&&ph!=='rematch'&&ph!=='ended'
+     ?(gate.stage===4?(gate.finalBoss?[6,8,12,10,9]:[6,8,10,9]):[11])
+     :ph==='locked'?[0,5]
      :ph==='ended'?(bossOn?[0,5,6,8,12,9]:[0,5,6,8,9])
      :ph==='experiment'||ph==='submit'?[11]
      :ph==='reveal'?(bossOn?[6,8,12,10,9]:[6,8,10,9]):[7,8,9];
@@ -1958,8 +2083,13 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   if(expTitle)expTitle.textContent=ph==='submit'
     ? 'SUBMISSIONS OPEN — resubmit freely'
     : 'EXPERIMENT — unlimited trials';
+  if(window.__applyU200Stage)window.__applyU200Stage(gate.stage,gate.locked);
+  /* Room: MPC visibility is exactly the instructor finalBoss
+     flag. Solo: local unleash state is left untouched. */
+  if(gate.locked&&window.__setFinalBoss)window.__setFinalBoss(gate.finalBoss);
   var cs=document.getElementById('connStatus');
-  if(cs&&!window.__PI.testMode)cs.textContent='Phase: '+ph;
+  if(cs&&!window.__PI.testMode)cs.textContent='Phase: '+ph+
+    (gate.locked?' · Stage '+gate.stage+(gate.stage===4?' · Act '+(gate.finalBoss?2:1):''):'');
   var banner=document.getElementById('banner');
   var hub=document.getElementById('hubLink');
   if(ph==='ended'&&cfg&&cfg.activeActivity==='pi-tuning'){
@@ -2031,16 +2161,30 @@ if(params.get('test')==='1'){
   const ph=params.get('phase')||'experiment';
   const compKc=Number(params.get('competitorKc')||8);
   const compTauI=Number(params.get('competitorTauI')||8);
-  window.__PI.applyPhase({activeActivity:'pi-tuning',roundState:ph,roundId:'test-round',
-    competitorKc:compKc,competitorTauI:compTauI,
-    endKind:ph==='ended'?'finished':null});
+  const compName=params.get('competitorName')||null;
+  const stageParam=Number(params.get('stage')||0);
+  const solo=params.get('solo')==='1';
+  const cfg={activeActivity:'pi-tuning',roundState:ph,roundId:'test-round',
+    competitorKc:compKc,competitorTauI:compTauI,competitorName:compName,
+    finalBoss:params.get('finalBoss')==='1',
+    endKind:ph==='ended'?'finished':null};
+  if(!solo&&stageParam>=1&&stageParam<=4)cfg.heat=stageParam;
+  window.__PI.applyPhase(cfg);
+  if(solo&&stageParam>=1&&stageParam<=4&&window.__applyU200Stage){
+    window.__applyU200Stage(stageParam,false);
+    if(stageParam===4&&window.__setHeat)window.__setHeat(6);
+    if(params.get('finalBoss')==='1'&&window.__setFinalBoss)
+      window.__setFinalBoss(true);
+  }
   if(ph==='reveal'||ph==='rematch'||ph==='ended'){
     /* Test-mode reveal seed: scores computed by the real core. */
     const core=await import('./pi-tuning-core.js');
     const mk=(name,kc,tauI)=>{const ev=core.evaluateTuning(kc,tauI);
       return {name,code:'TEST12',kc,tauI,submitted:true,
         scoreStep:ev.scoreStep,scoreDist:ev.scoreDist,bestScore:ev.combined};};
-    window.__PI.revealData={activity:'pi-tuning',heat:0,students:{
+    window.__PI.revealData=compName
+      ? {activity:'pi-tuning',heat:0,students:{top:mk(compName,compKc,compTauI)}}
+      : {activity:'pi-tuning',heat:0,students:{
       a:mk('Preview A',2.5,30),b:mk('Preview B',4,15),c:mk('Preview C',1.8,45)}};
     if(window.__setHeat&&ph==='reveal')window.__setHeat(6);
   }

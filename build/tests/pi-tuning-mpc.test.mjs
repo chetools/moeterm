@@ -185,5 +185,17 @@ test("Final Boss gating: MPC hidden until explicit unleash", () => {
     "Rematch MPC benchmark gated");
   assert.ok(html.includes("if(Number(b.dataset.view)===12)b.disabled=!BOSS.unleashed"),
     "Watch MPC nav re-enabled on unleash (not one-way disable)");
-  assert.ok(html.includes("three-way showdown"), "Act 3 labelled");
+  assert.ok(html.includes("three-way showdown"), "Act 2 labelled");
+  // Track C: in a room MPC appears only on instructor finalBoss.
+  assert.ok(html.includes("gate.locked&&window.__setFinalBoss"),
+    "room finalBoss drives MPC visibility");
+  assert.ok(html.includes("competitorName"), "top student name wired");
+  const act1 = pi.resolveShowdown({ activeActivity: "pi-tuning",
+    heat: 4, competitorName: "Ana", competitorKc: 2.5,
+    competitorTauI: 30, finalBoss: false });
+  assert.ok(!act1.racers.includes("mpc"), "Act 1 excludes MPC");
+  const act2 = pi.resolveShowdown({ activeActivity: "pi-tuning",
+    heat: 4, competitorName: "Ana", competitorKc: 2.5,
+    competitorTauI: 30, finalBoss: true });
+  assert.ok(act2.racers.includes("mpc"), "Act 2 includes MPC");
 });

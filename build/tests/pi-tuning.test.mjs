@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import * as pi from "../pi-tuning-core.js";
 import { ACTIVITIES, activityById, boardConfigFor } from "../activities.js";
+import { HEATS } from "../tank-core.js";
 
 let pass = 0, fail = 0;
 const check = (name, cond, ev = "") => {
@@ -120,8 +121,8 @@ check("board sorts by submitted, hides tuning/scores",
   boardConfigFor("pi-tuning").sortBy === "submitted" &&
   !boardConfigFor("pi-tuning").fields.some((f) =>
     ["kc","tauI","bestScore","scoreStep","scoreDist"].includes(f)));
-check("tank-level registry unchanged", activityById("tank-level").available &&
-  activityById("tank-level").heats.length === 3);
+check("tank-level registry: 4 rounds (Track A)", activityById("tank-level").available &&
+  activityById("tank-level").heats.length === 4);
 check("110 wired, 210+300 unlocked v3.4.0, placeholder gone",
   activityById("disturbance-rejection").available &&
   activityById("disturbance-rejection").heats.length === 2 &&
@@ -188,10 +189,15 @@ check("rules results never-overwrite unchanged",
     pi.PLANT_MODEL.theta === 1.65 &&
     near(imc.kc, 55.8 / (2.65 * (5 + 1.65)), 1e-9));
   const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
-  check("R3 schedule synced (50/78/58/85/65, no old 62/88/93)",
-    html.includes("schedule:[[0,50],[5,78],[24,58],[43,85],[60,65]]") &&
-    html.includes("SP 50% → 78% → 58% → 85% → 65%") &&
-    !html.includes("[30,93]") && !html.includes("62% → 88%"));
+  check("Reveal Card 1 synced to U100 R4 (45s lagged 40/68/48/75/55)",
+    JSON.stringify(pi.U200_REVEAL_MANUAL.steps) ===
+      JSON.stringify(HEATS[4].steps) &&
+    pi.U200_REVEAL_MANUAL.h0 === HEATS[4].h0 &&
+    pi.U200_REVEAL_MANUAL.duration === HEATS[4].duration &&
+    HEATS[4].valve === "lagged" &&
+    html.includes("Unit 100 Round 4") &&
+    html.includes("40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s") &&
+    !html.includes("[5,78]") && !html.includes("Round 3 schedule"));
   check("scaffold stages wired (P-only / Manual PI / IMC gated)",
     html.includes('id="expModeP"') && html.includes('id="expModePi"') &&
     html.includes('id="expImc" type="button" disabled') &&
@@ -199,9 +205,73 @@ check("rules results never-overwrite unchanged",
   check("Final Boss gating wired (unleash before MPC)",
     html.includes("Unleash Final Boss: MPC") &&
     html.includes("if(n===12&&!BOSS.unleashed)") &&
-    html.includes("ACT 1") && html.includes("ACT 3"));
+    html.includes("ACT 1") && html.includes("ACT 2"));
   check("Math panel present with ODE/PI/IMC/MPC",
     html.includes('id="mathPanel"') && html.includes("dh/dt = 5.0") &&
+    html.includes("0.01·|Δdemand|"));
+}
+
+// --- 7-step Track C: U200 stages, room lock, Showdown Acts ---
+{
+  check("U200_STAGES shape (4 stages, modes, horizons)",
+    pi.U200_STAGES.length === 4 &&
+    pi.U200_STAGES.map(x => x.stage).join(",") === "1,2,3,4" &&
+    pi.U200_STAGES.map(x => x.mode).join(",") === "p,pi,imc,showdown" &&
+    pi.U200_STAGES[0].simHorizonS === 45 &&
+    pi.U200_STAGES[0].softWindowS === 90 &&
+    pi.U200_STAGES[0].submittable === false &&
+    pi.U200_STAGES[3].submittable === false);
+  const room = (heat, extra = {}) => ({ activeActivity: "pi-tuning",
+    heat, roundState: "experiment", ...extra });
+  for (const st of [1, 2, 3, 4]) {
+    const g = pi.u200StageGate(room(st));
+    check(`room stage ${st} locked, no local select/unleash`,
+      g.locked && g.stage === st && !g.canSelectStage &&
+      !g.canUnleashLocally);
+  }
+  check("room stage 1 cannot reach IMC/MPC (act 0, no mpc)",
+    pi.u200StageGate(room(1)).act === 0 &&
+    !pi.u200StageGate(room(1, { finalBoss: true })).mpcVisible);
+  check("solo fallback (no/invalid heat): local stage + unleash",
+    pi.u200StageGate(null, { stage: 4 }).solo &&
+    pi.u200StageGate(room(0), { stage: 2 }).stage === 2 &&
+    pi.u200StageGate({ activeActivity: "tank-level", heat: 3 },
+      { stage: 4 }).canUnleashLocally);
+  const act1 = pi.resolveShowdown(room(4, { competitorName: "Ana",
+    competitorKc: 2.5, competitorTauI: 30, finalBoss: false }));
+  check("Act 1: room #1 Ana vs autotuned PI only, MPC excluded",
+    act1.act === 1 && act1.topStudent.name === "Ana" &&
+    act1.topStudent.kc === 2.5 && act1.topStudent.tauI === 30 &&
+    act1.topStudent.source === "room" &&
+    act1.racers.join(",") === "top-student,autotuned-pi" &&
+    !act1.mpcVisible);
+  const act2 = pi.resolveShowdown(room(4, { competitorName: "Ana",
+    competitorKc: 2.5, competitorTauI: 30, finalBoss: true }));
+  check("Act 2: instructor finalBoss adds MPC (3-way)",
+    act2.act === 2 && act2.mpcVisible &&
+    act2.racers.join(",") === "top-student,autotuned-pi,mpc");
+  check("finalBoss strict boolean (truthy string does not unleash)",
+    pi.resolveShowdown(room(4, { finalBoss: "true" })).act === 1);
+  const soloShow = pi.resolveShowdown(null, { stage: 4 },
+    { kc: 3.17, tauI: 26.6 });
+  check("solo Act 1 falls back to local best run",
+    soloShow.act === 1 && soloShow.topStudent.name === "Your best run" &&
+    soloShow.topStudent.source === "local");
+  check("out-of-range competitor tuning rejected to fallback",
+    pi.resolveShowdown(room(4, { competitorName: "Eve",
+      competitorKc: 99, competitorTauI: 30 }), {},
+      { name: "Local", kc: 2, tauI: 20 }).topStudent.name === "Local");
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  check("page wires gate/competitorName/finalBoss/stage buttons",
+    html.includes("u200StageGate") && html.includes("competitorName") &&
+    html.includes("gate.finalBoss") && html.includes('id="expStage4"') &&
+    html.includes("U200.locked&&U200.stage!==pair[1]") &&
+    html.includes("instructor-only in a room"));
+  check("slim 272px collapsible panel + Equations so far + stage focus",
+    html.includes("width:min(272px,92vw)") &&
+    html.includes("Equations so far") &&
+    html.includes('id="mathStage"') && html.includes("MATH_STAGE") &&
+    html.includes("+0.03") && html.includes("h &gt; 96") &&
     html.includes("0.01·|Δdemand|"));
 }
 
