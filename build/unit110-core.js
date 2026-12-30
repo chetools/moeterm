@@ -2,32 +2,40 @@
 // Pure, DOM-free. Spec: UNIT110-SPEC.md + WIRING-PREMORTEM.md.
 // Pure-S valve (user 2026-12-27): demand -> 3x0.55 s lags -> 10%/s slew.
 export const SP = 60, DEADBAND = 2, SCORE_BASE = 1000;
-// Trimmed 2026-12-29 (muse_moeterm_mpc_u110_20261229_r1 Track B):
-// 3 rounds 95/95/115 s -> 2 punchy rounds 55/60 s, bigger drain
-// swings. Charges scaled ~proportionally to the shorter rounds
-// (mean 102 s -> 58 s, x1.77; rounded to clean numbers) so the
-// score spread survives: simulated do-nothing 371/104 (was
-// 640/488 at the old charges), reactive P2.5 ~745/680,
-// feedforward ~988, bang-bang <170.
-export const SCORE_CHARGE = 3.5, TRAVEL_CHARGE = 0.20;
+// Trimmed 2026-12-29 to 2 rounds 55/60 s (charges 3.5/0.20);
+// compressed again 2026-12-30 to 45 s 3-plateau rounds (below).
+// At 3.5 the shorter rounds compressed the spread (simulated
+// do-nothing 485/434), so SCORE_CHARGE 3.5 -> 4.5 restores it:
+// do-nothing ~338/272, reactive P2.5 ~715/659, human-ish 2 s
+// checks ~900/876 (peak ~65%, no overflow trip), feedforward
+// ~992, bang-bang ~152/201. TRAVEL_CHARGE unchanged.
+export const SCORE_CHARGE = 4.5, TRAVEL_CHARGE = 0.20;
 export const HOLD_U = 45.4, SPEED = 1.7, MAX_SUBSTEP = 0.05;
+// 7-step interactive (2026-12-30): both rounds 45 s, 3 clean
+// drain plateaus — 0-12 s nominal baseline (k=1.00), 12-28 s
+// heavy drain surge, 28-45 s low drain / recovery. Each shift
+// lasts 12-17 s so it is unmistakable on the q_ref chart and in
+// the teacher drip audio. R2 (unmeasured) surges a touch harder
+// and recovers lower than R1 (measured).
 export const ROUNDS = {
-  1: { heat: 1, duration: 55, measured: true,
-       events: [[8, 1.30], [26, 0.72], [42, 1.15]] },
-  2: { heat: 2, duration: 60, measured: false,
-       events: [[8, 0.65], [25, 1.28], [43, 0.85]] },
+  1: { heat: 1, duration: 45, measured: true,
+       events: [[12, 1.30], [28, 0.72]] },
+  2: { heat: 2, duration: 45, measured: false,
+       events: [[12, 1.32], [28, 0.68]] },
 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const roundDef = (n) => {
   const d = ROUNDS[n]; if (!d) throw new Error(`unknown round ${n}`); return d;
 };
-// Actual events: console jitters +-6 s at Start, carried in config as
-// map {e0:"t,k",...}. Validate/clamp defensively; fall back nominal.
-// Clamp window [max(2, t-6), min(duration-8, t+6)]: on the trimmed
-// rounds the bounds stay disjoint (R1 [2,14]/[20,32]/[36,47],
-// R2 [2,14]/[19,31]/[37,49]) so jitter can never reorder events,
-// and duration-8 binds on R1's last event (42+6=48 > 55-8=47),
-// guaranteeing >=8 s of recovery after the final disturbance.
+// Actual events: console may jitter +-2 s at Start (tightened
+// from +-6 s for the 45 s 3-plateau rounds: +-6 s would erase
+// the 12 s baseline plateau), carried in config as map
+// {e0:"t,k",...}. Validate/clamp defensively; fall back nominal.
+// Clamp window [max(2, t-2), min(duration-8, t+2)] = [10,14] /
+// [26,30] on both rounds: disjoint, so jitter can never reorder
+// events, and >=15 s of low-drain recovery always remains. The
+// identical event list must drive the teacher drain sound, or
+// audio and plant desync.
 export function validEvents(n, raw) {
   const def = roundDef(n);
   let list = null;
@@ -39,7 +47,7 @@ export function validEvents(n, raw) {
   if (!list || list.length !== def.events.length) return def.events.map((e) => [...e]);
   return list.map(([t, k], i) => [
     clamp(Number.isFinite(t) ? t : def.events[i][0],
-      Math.max(2, def.events[i][0] - 6), Math.min(def.duration - 8, def.events[i][0] + 6)),
+      Math.max(2, def.events[i][0] - 2), Math.min(def.duration - 8, def.events[i][0] + 2)),
     clamp(Number.isFinite(k) ? k : def.events[i][1], 0.3, 1.6),
   ]).sort((a, b) => a[0] - b[0]);
 }
@@ -57,7 +65,7 @@ export const holdingU = (k) => HOLD_U * k; // valve holding SP at drain k
 // between drain changes, stepping exactly when the drain steps,
 // and directly comparable across students/rounds. At k=1,
 // q_ref = 2.93*sqrt(0.60) ~= 2.27; the chart's right axis is
-// 0..Q_REF_AXIS_MAX so the largest scheduled step (k=1.30,
+// 0..Q_REF_AXIS_MAX so the largest scheduled step (k=1.32,
 // q_ref ~= 2.95) keeps clear headroom below the plot top.
 export const Q_REF_BASE = 2.93 * Math.sqrt(SP / 100);
 export const Q_REF_AXIS_MAX = 3.3;
@@ -69,7 +77,7 @@ export const qRefAt = (events, t) => qRefForK(kAt(events, t));
 // mapping as the teacher-only drip sound in drain-sound.js
 // (drainSoundParams): exponential in k, 36/min at k=0.55,
 // ~105/min at k=1.00, 240/min at k=1.35. The k-clamp sits at
-// 1.35 (raised from 1.25) so the scheduled k=1.28/1.30 steps
+// 1.35 (raised from 1.25) so the scheduled k=1.30/1.32 steps
 // stay distinct instead of both saturating at the ceiling rate.
 // Duplicated here as a pure function so the student page loads
 // no audio code; tests pin both mappings to identical rates.

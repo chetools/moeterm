@@ -6,7 +6,7 @@
 // only, exponential in the common drain multiplier k (outflow at
 // the 60% target): k=0.55 -> 36/min, 0.22x; k=1.00 -> ~105/min,
 // ~0.99x; k=1.35 -> 240/min, 3.2x. The k-clamp is 1.35 (raised
-// from 1.25) so the scheduled k=1.28/1.30 drain steps sound
+// from 1.25) so the scheduled k=1.30/1.32 drain steps sound
 // distinct instead of both saturating at the ceiling.
 // Student pages never load this.
 //

@@ -120,15 +120,34 @@
     margin-left: .35rem; }
   .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
   .readout.sp .val { color: #b8011c; }
-  /* q_ref callout (right/trend column, under the readouts):
-     always in flow so the trend never resizes when a round
-     starts; yields only on very short viewports. */
-  .qref-callout { flex: 0 0 auto; margin-top: .45rem;
+  /* Stage 5 Math/ODE panel: slim collapsible, right-aligned
+     under the readouts (272px, same slim-panel style as the
+     other units). Summary stays in flow so the trend never
+     resizes; the body overlays upward over the trend, like
+     details.howto, so opening it cannot push the valve row
+     off a 1366x768 viewport. Yields on very short viewports. */
+  .qref-callout { flex: 0 0 auto; align-self: flex-end;
+    width: min(272px, 100%); position: relative; z-index: 30;
+    margin-top: .45rem;
     background: #fff8ec; border: 1px solid #d9b36c;
     border-left: 5px solid #b7791f; border-radius: 3px;
     padding: .32rem .65rem; font-size: .78rem; line-height: 1.35;
     font-weight: 700; color: #4a3405; }
   .qref-callout b { color: #7a4d00; }
+  .qref-callout summary { cursor: pointer; font-weight: 900;
+    text-transform: uppercase; letter-spacing: .06em;
+    font-size: .72rem; color: #7a4d00; white-space: nowrap; }
+  .qref-callout[open] .math-body { position: absolute;
+    bottom: calc(100% + 4px); right: 0; width: min(272px, 92vw);
+    max-height: min(52dvh, 430px); overflow-y: auto;
+    background: #fff8ec; border: 1px solid #b7791f;
+    border-top: 5px solid #b7791f; border-radius: 3px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.35);
+    padding: .55rem .75rem; }
+  .qref-callout .math-body p { margin: .3rem 0; }
+  .qref-callout .ode { font-family: ui-monospace, monospace;
+    font-size: .74rem; background: #fff; border: 1px solid #d9b36c;
+    border-radius: 3px; padding: .35rem .5rem; }
   @media (max-height: 640px) { .qref-callout { display: none; } }
 
   .valve-row { grid-column: 1 / -1; background: #f7f7f7;
@@ -1975,11 +1994,23 @@
         <div class="readout"><div class="lbl">ERROR (SP-PV) %</div><div class="val" id="roErr">—</div></div>
         <div class="readout"><div class="lbl" id="opLbl">OP · Valve</div><div class="val" id="roOp">—%</div></div>
       </div>
-      <p class="qref-callout"><b>Why automate?</b> Holding level by
-        hand means re-trimming the valve after every drain change —
-        tedious, and the stem lags your demand. A controller models
-        that actuator lag plus the tank mass balance (inflow −
-        q_ref outflow) and moves early, every second.</p>
+      <details class="qref-callout math-panel">
+        <summary>Stage 5 · Math / ODE</summary>
+        <div class="math-body">
+          <p><b>Why automate?</b> Holding level by hand means
+            re-trimming the valve after every drain change —
+            tedious, and the stem lags your demand. A controller
+            models that actuator lag plus the tank mass balance
+            and moves early, every second.</p>
+          <p class="ode">dh/dt = 1.7 · (5·u<sub>stem</sub>/100 −
+            k·2.93·√(h/100)) %/s<br>
+            q_ref = k · 2.93·√0.60 (drain flow at h = 60%)</p>
+          <p>Each 45 s round has three drain plateaus: nominal
+            (0–12 s), heavy surge (12–28 s), then low drain /
+            recovery (28–45 s). Round 1 shows q_ref live;
+            Round 2 hides it until the round ends.</p>
+        </div>
+      </details>
     </section>
 
     <section class="valve-row" aria-label="Valve control">
