@@ -3,7 +3,7 @@
 
 Asserts UX-001..005, UX-007..015, LOCK-001..003, zero console/page
 errors, and DO_NOT_DUMB_DOWN numerics (IMC 1.65/26.6 after load,
-autotune benchmark 1837, mathDrawer equations). Self-serves build/
+autotune benchmark 1864, mathDrawer equations). Self-serves build/
 on 127.0.0.1:8975-8979. Run on nvidia4060:
   env -u DISPLAY -u WAYLAND_DISPLAY ~/.local/bin/uv run --no-project \
     --offline --with playwright --with pillow \
@@ -85,7 +85,7 @@ def main():
         check("UX-001 submit hidden Stage1", not d["submit"])
         check("UX-002 score race hidden Stage1",
               not d["scores"] and not d["best"]
-              and d["scoreBox"] == "none" and "1837" not in d["expBar"]
+              and d["scoreBox"] == "none" and "1864" not in d["expBar"]
               and "beat it" not in d["expBar"])
         check("UX-003 no Ku spoiler Stage1", "11.5" not in d["body"])
         check("LOCK-002 record Ku visible", d["ku"])
@@ -116,8 +116,8 @@ def main():
         check("UX-001 submit visible Stage2", d["submit"] != "none")
         check("UX-010 Kc slider/+- enabled Stage2",
               not d["kcDis"] and not d["kcPlusDis"])
-        check("DO_NOT_DUMB_DOWN autotune 1837",
-              d["bench"] and "1837" in d["bench"], d["bench"])
+        check("DO_NOT_DUMB_DOWN autotune 1864",
+              d["bench"] and "1864" in d["bench"], d["bench"])
         check("UX-005 pill PI Stage2", d["pill"].endswith("PI"), d["pill"])
         ev(pg, """() => {const e=document.getElementById('kc');
           e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}))}""")
