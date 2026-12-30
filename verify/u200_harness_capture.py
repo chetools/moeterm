@@ -319,9 +319,11 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=["--no-sandbox"])
         for (w, h) in VIEWPORTS:
-            ctx = browser.new_context(viewport={"width": w, "height": h})
-            # ---- Student ----
+            # ---- Student ---- (fresh context per state: tab-lock
+            # heartbeat must never leak Spectator mode, UX-010R)
             for name, query, js, note in STUDENT:
+                ctx = browser.new_context(
+                    viewport={"width": w, "height": h})
                 page = ctx.new_page()
                 errs = []
                 page.on("console", lambda m, e=errs: e.append(
@@ -362,9 +364,12 @@ def main():
                     action_diffs[f"student_{name}"] = click_sweep(
                         page, "student", name, None)
                 page.close()
+                ctx.close()
                 print(f"@@PROGRESS student {name} {w}x{h}", flush=True)
             # ---- Teacher ----
             for name, arm_js, note in TEACHER:
+                ctx = browser.new_context(
+                    viewport={"width": w, "height": h})
                 page = ctx.new_page()
                 errs = []
                 page.on("console", lambda m, e=errs: e.append(
@@ -415,8 +420,8 @@ def main():
                     action_diffs[f"teacher_{name}"] = click_sweep(
                         page, "teacher", name, "#piPanel")
                 page.close()
+                ctx.close()
                 print(f"@@PROGRESS teacher {name} {w}x{h}", flush=True)
-            ctx.close()
 
         # ---- Seed extra: solo Stage 1 (UX-001) ----
         ctx = browser.new_context(

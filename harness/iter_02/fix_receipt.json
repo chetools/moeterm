@@ -1,0 +1,46 @@
+{
+ "iteration": 2,
+ "base_sha": "2b93fbb3c53c40c2eac107958dbe322823832988",
+ "locks_appended": [
+  "LOCK-004",
+  "LOCK-005"
+ ],
+ "closed_ux_ids": [
+  "UX-010R",
+  "UX-011R",
+  "UX-012R",
+  "UX-015R",
+  "UX-016",
+  "UX-017",
+  "UX-018",
+  "UX-019"
+ ],
+ "node_tests_passed": 21,
+ "node_tests_total": 21,
+ "ux_regression_passed": "66/66",
+ "capture_png_count": 36,
+ "console_error_count": 0,
+ "probes_summary": {
+  "backtrack": "PASS",
+  "rapid_double_click": "PASS",
+  "cross_client_sync": "PASS"
+ },
+ "touch_counts": {
+  "stage_gating_submit::gating": 3,
+  "score_benchmark_card::gating": 1,
+  "hint_coaching_banner::copy": 2,
+  "header_chrome::layout": 1,
+  "tuning_controls::copy": 2,
+  "reveal_mpc_replay::sync": 1,
+  "trend_chart_tank::layout": 1,
+  "score_benchmark_card::layout": 1,
+  "tuning_controls::gating": 2,
+  "header_chrome::gating": 2,
+  "score_benchmark_card::copy": 1,
+  "teacher_control_panel::gating": 1,
+  "teacher_control_panel::sync": 1,
+  "teacher_control_panel::copy": 1,
+  "teacher_control_panel::layout": 1,
+  "stage_gating_submit::sync": 1
+ }
+}

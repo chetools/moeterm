@@ -8,7 +8,7 @@
   "sync",
   "domain"
  ],
- "iteration": 1,
+ "iteration": 2,
  "seeds": [
   {
    "defect_class": "gating",
@@ -152,6 +152,70 @@
    "status": "CLOSED",
    "refs": [],
    "note": "Teacher competitor sync; Stage4 idempotent; disabled states."
+  },
+  {
+   "id": "UX-010R",
+   "surface_id": "tuning_controls",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Standby controls respond; capture tab-lock isolation."
+  },
+  {
+   "id": "UX-011R",
+   "surface_id": "stage_gating_submit",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Native disabled on aria-disabled nav pills."
+  },
+  {
+   "id": "UX-012R",
+   "surface_id": "header_chrome",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Back to Standby button inside Autotune."
+  },
+  {
+   "id": "UX-015R",
+   "surface_id": "teacher_control_panel",
+   "defect_class": "sync",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Competitor display reconcile; native disabled; stale lock."
+  },
+  {
+   "id": "UX-016",
+   "surface_id": "teacher_control_panel",
+   "defect_class": "copy",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Students currently see live summary strip."
+  },
+  {
+   "id": "UX-017",
+   "surface_id": "teacher_control_panel",
+   "defect_class": "layout",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "End red destructive; Unleash gold purple showtime."
+  },
+  {
+   "id": "UX-018",
+   "surface_id": "stage_gating_submit",
+   "defect_class": "sync",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Stage3 Load IMC gold; Manual PI secondary."
+  },
+  {
+   "id": "UX-019",
+   "surface_id": "tuning_controls",
+   "defect_class": "copy",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Inline Spectator notice above disabled controls."
   }
  ],
  "surface_ids": [
@@ -165,17 +229,21 @@
   "reveal_mpc_replay"
  ],
  "touch_counts": {
-  "stage_gating_submit::gating": 2,
+  "stage_gating_submit::gating": 3,
   "score_benchmark_card::gating": 1,
   "hint_coaching_banner::copy": 2,
   "header_chrome::layout": 1,
-  "tuning_controls::copy": 1,
+  "tuning_controls::copy": 2,
   "reveal_mpc_replay::sync": 1,
   "trend_chart_tank::layout": 1,
   "score_benchmark_card::layout": 1,
-  "tuning_controls::gating": 1,
-  "header_chrome::gating": 1,
+  "tuning_controls::gating": 2,
+  "header_chrome::gating": 2,
   "score_benchmark_card::copy": 1,
-  "teacher_control_panel::gating": 1
+  "teacher_control_panel::gating": 1,
+  "teacher_control_panel::sync": 1,
+  "teacher_control_panel::copy": 1,
+  "teacher_control_panel::layout": 1,
+  "stage_gating_submit::sync": 1
  }
 }

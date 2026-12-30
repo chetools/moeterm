@@ -762,6 +762,7 @@ footer {
   if this tab is hidden or offline.</span></p>
 
   <section id="autotune" aria-label="Autotune">
+    <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;"><b>Autotune — standby preview</b><button id="atBackStandby" type="button" style="min-height:36px;padding:.2rem .8rem;font-weight:900;">Back to Standby</button></div>
     <div class="at-card">
       <h3>1 · Step test (MAN)</h3>
       <p>Hold steady at 50%, step LV-101 demand <b>+10%</b> from its steady holding value (stem follows through actuator lag),
@@ -971,6 +972,7 @@ footer {
       </div>
     </section>
 
+    <div id="spectatorNotice" hidden role="alert" style="grid-column:1/-1;background:#fdf3e0;color:#5c3a00;border:2px solid #b7791f;border-radius:3px;padding:.45rem .7rem;font-weight:900;">Spectator tab — Unit 200 is open in another tab on this laptop. Tuning controls and Submit are disabled here and this tab does not report. Use the other tab, or close it and wait a few seconds to take over.</div>
     <section class="valve-row" aria-label="Controller tuning">
       <div class="valve-head">
         <span class="t" id="tuneTitle">LIC-101 Tuning — you set <span style="text-transform:none;">K<sub>c</sub> &amp; τ<sub>I</sub></span>, the controller sets OP</span>
@@ -1977,6 +1979,7 @@ function expScores(){
 function stage1Active(){
  return STATE.kind==='experiment'&&U200.stage===1;}
 function syncStageChrome(){
+ window.__syncStageChrome=syncStageChrome;
  var s1=stage1Active();
  ['expSubmit','expScores','expBest'].forEach(function(id){
    var e=document.getElementById(id);if(e)e.style.display=s1?'none':'';});
@@ -2016,7 +2019,13 @@ function syncStageChrome(){
      btn.disabled=!!(window.__PI&&window.__PI.spectator);
    if(v===12&&!(window.__BOSS&&window.__BOSS.unleashed))
      btn.disabled=true;
+   if(btn.getAttribute('aria-disabled')==='true')btn.disabled=true;
+   if(btn.getAttribute('aria-disabled')==='true')btn.disabled=true;
    btn.setAttribute('aria-disabled',String(!!btn.disabled));});
+ var sn=document.getElementById('spectatorNotice');
+ if(sn)sn.hidden=!(window.__PI&&window.__PI.spectator);
+ var sn=document.getElementById('spectatorNotice');
+ if(sn)sn.hidden=!(window.__PI&&window.__PI.spectator);
  var c2=document.getElementById('connStatus2');
  if(c2)c2.textContent=(window.__PI&&window.__PI.spectator)
    ?'Spectator tab — this tab is not reporting.'
@@ -2026,16 +2035,18 @@ function syncStageChrome(){
 }
 function expScaffoldUi(){
  var p=EXP.mode==='p';
- [['expModeP',p],['expModePi',!p]].forEach(function(pair){
+ var stage3=U200.stage===3&&STATE.kind==='experiment';
+ [['expModeP',p&&!stage3],['expModePi',!p&&!stage3]].forEach(function(pair){
    var b=document.getElementById(pair[0]);
-   b.style.background=pair[1]?'#b97d00':'';b.style.color=pair[1]?'#fff':'';});
+   b.style.background=pair[1]?'#b97d00':'';b.style.color=pair[1]?'#fff':'';
+   b.style.opacity=stage3?'0.65':'';});
  var imc=document.getElementById('expImc');
  imc.disabled=U200.locked?U200.stage!==3:!EXP.manualRun;
  imc.textContent=EXP.imcUsed?'IMC loaded ✓ — fine-tune it'
    :(U200.locked&&U200.stage!==3)?'Load IMC starting values (Stage 3)'
    :EXP.manualRun?'Load IMC starting values':'Load IMC starting values (Manual PI first)';
  imc.setAttribute('aria-pressed',String(!!EXP.imcUsed));
- imc.style.background=EXP.imcUsed?'#b97d00':'';imc.style.color=EXP.imcUsed?'#fff':'';
+ var imcGold=EXP.imcUsed||(U200.stage===3&&STATE.kind==='experiment'&&!imc.disabled);imc.style.background=imcGold?'#b97d00':'';imc.style.color=imcGold?'#fff':'';imc.style.borderRadius=imcGold?'999px':'';imc.style.fontWeight=imcGold?'900':'';
  /* Room lock: exactly the armed stage button is live; every
     other stage (ahead or behind) is disabled — no skipping. */
  [['expModeP',1],['expModePi',2],['expStage4',4]].forEach(function(pair){
@@ -2097,6 +2108,7 @@ document.getElementById('expModePi').addEventListener('click',function(){
 document.getElementById('expStage4').addEventListener('click',function(){
  if(U200.locked)return; /* room: instructor arms Stage 4 */
  applyU200Stage(4,false);setHeat(6);});
+document.getElementById('atBackStandby').addEventListener('click',function(){setHeat(0);});
 document.getElementById('kuCheck').addEventListener('click',function(){
  var v=Number(document.getElementById('kuInput').value);
  var fb=document.getElementById('kuFeedback');
@@ -2118,7 +2130,7 @@ document.getElementById('expImc').addEventListener('click',function(){
  refresh();});
 [kcEl,tiEl].forEach(function(el){el.addEventListener('input',function(){
  if(STATE.kind==='experiment'){
-   if(EXP.mode==='pi'&&!EXP.manualRun&&EXP.trials>=2){EXP.manualRun=true;
+   if(EXP.mode==='pi'&&!EXP.manualRun&&EXP.trials>=2&&!U200.locked){EXP.manualRun=true;
      document.getElementById('expScaffoldLog').innerHTML=
       'Manual PI run recorded — Stage 3 unlocked: IMC starting values are available when you want a model-based start.';}
    if(EXP.mode==='p'){
@@ -2306,6 +2318,7 @@ if(_submitBtn)_submitBtn.addEventListener('click',function(){
          'Spectator tab — Unit 200 is open in another tab on this laptop. This tab does not report.';
        ['kc','ti','expSubmit'].forEach(function(id){
          var el=document.getElementById(id); if(el)el.disabled=true;});
+       if(window.__syncStageChrome)window.__syncStageChrome();
      }
    }catch(e){}
  }

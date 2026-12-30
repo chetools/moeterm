@@ -389,7 +389,13 @@
     display: inline-block; width: 19ch; min-height: 1.45em;
     white-space: nowrap; font-variant-numeric: tabular-nums; }
   .activity-controls .stage-btn { flex: 0 1 17rem; white-space: nowrap; }
-  .activity-controls .btn-unleash { flex: 0 1 15rem; white-space: nowrap; }
+  .activity-controls .btn-unleash { flex: 0 1 15rem; white-space: nowrap;
+    background: linear-gradient(90deg, #b97d00, #5b4a8a); color: #fff;
+    border: 2px solid #5b4a8a; font-weight: 900; }
+  #piUnleashBtn { background: linear-gradient(90deg, #b97d00, #5b4a8a);
+    border-color: #5b4a8a; color: #fff; }
+  #piEndBtn { background: #e00122; color: #fff; border: 2px solid #8f0016;
+    font-weight: 900; }
   .connected-count { font-weight: 800; color: var(--ink-soft);
     display: inline-block; width: 20ch; min-height: 1.45em; text-align: right;
     white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -903,6 +909,7 @@
           </div>
           <span class="activity-state" id="piState">LOCKED</span>
         </div>
+        <div id="piStudentsSee" class="activity-sub" aria-live="polite" style="font-weight:900;color:#111;background:#fff7e6;border-left:4px solid #b97d00;padding:.35rem .6rem;margin:.35rem 0;">Students currently see: Standby — waiting for the instructor to open Unit 200.</div>
         <div class="activity-controls" role="group" aria-label="Unit 200 stages">
           <span class="lbl">Stage</span>
           <button class="stage-btn" id="piStage1Btn" aria-pressed="false">Stage 1 · Lagged P-Only (find Ku)</button>
@@ -918,7 +925,7 @@
           <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="3" style="width:5.5rem"></label>
           <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="8" style="width:5.5rem"></label>
           <button id="piRematchBtn">Arm rematch (send competitor tuning)</button>
-          <button id="piEndBtn">End / abort competition</button>
+          <span class="controls-break" aria-hidden="true"></span><button class="danger" id="piEndBtn" style="margin-left:auto;">End / abort competition</button>
         </div>
         <div id="piCompetitorInfo" class="activity-sub" aria-live="polite"></div>
         <div id="piReveal" class="activity-sub" aria-live="polite" style="white-space:pre-line"></div>
@@ -4650,13 +4657,56 @@ function updatePiPanel() {
         ? `Top student: ${config.competitorName} ` +
           `(Kc ${config.competitorKc}, τI ${config.competitorTauI} s) ` +
           `vs Autotuned PI${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
-        : "No submitted tuning yet — competitor unset. The Showdown " +
-          "has no top student until a submission exists; autotune " +
-          "still races, and the Final Boss can still be unleashed.";
+        : submittedX > 0
+          ? `${submittedX} submitted — top student is set from the ` +
+            `recorded submissions; autotune races them` +
+            `${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
+          : "No submitted tuning yet — competitor unset. The Showdown " +
+            "has no top student until a submission exists; autotune " +
+            "still races, and the Final Boss can still be unleashed.";
   } else {
     if (counter) counter.textContent = "";
     if (compInfo) compInfo.textContent = "";
   }
+  // UX-015R: native disabled mirrors aria-disabled on every
+  // out-of-sequence Unit 200 button; Stage 4 locked in S2/S3.
+  for (const id of ["piStage1Btn","piStage2Btn","piStage3Btn",
+      "piStage4Btn","piUnleashBtn","piSubmitBtn","piRevealBtn",
+      "piReopenBtn","piRematchBtn","piEndBtn"]) {
+    const b = document.getElementById(id);
+    if (!b) continue;
+    if (b.getAttribute("aria-disabled") === "true") b.disabled = true;
+    if (id === "piStage4Btn" && mine && [2, 3].includes(stage) &&
+        st === "experiment") b.disabled = true;
+  }
+  // UX-015R: stale action-lock text clears once the lock is free.
+  if (!consoleBusy()) {
+    const ae = document.getElementById("actionError");
+    if (ae && ae.textContent.includes("still in progress"))
+      ae.textContent = "";
+  }
+  // UX-016/LOCK-004: live Students-currently-see strip.
+  const see = document.getElementById("piStudentsSee");
+  if (see) {
+    const label = !mine
+      ? "Standby — waiting for the instructor to open Unit 200."
+      : stage === 1 ? "Stage 1 · Lagged P-Only — find Ku, record it, no score race."
+      : stage === 2 ? "Stage 2 · Lagged Manual PI — tune Kc and tauI, then submit."
+      : stage === 3 ? "Stage 3 · IMC Starter — load model-based values, fine-tune."
+      : stage === 4 && st === "rematch"
+        ? "Rematch — retuning locally against the competitor tuning."
+      : stage === 4 && config.finalBoss === true
+        ? "Stage 4 Act 2 — Watch MPC: Final Boss unleashed vs top student vs autotune."
+      : stage === 4
+        ? "Stage 4 Act 1 · Reveal — top student vs Autotuned PI."
+      : `Unit 200 ${st}.`;
+    see.textContent = "Students currently see: " + label;
+  }
+  // UX-016: subtitle never stale under the stage badge.
+  if (status && mine && st === "rematch")
+    status.textContent = "Stage 4 · Rematch armed — competitor " +
+      `Kc ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
+      "sent to student laptops.";
 }
 // Why a stage arm is unavailable right now (null = available).
 // Stage arms are the 7-step sequence controls: Stages 1-3 switch

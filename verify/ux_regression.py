@@ -327,6 +327,146 @@ def main():
         check("UX-015 action-lock label plain",
               "busy" not in err.lower() or "in progress" in err, err[:140])
         ctx.close()
+
+        # --- Iter 2: UX-010R/011R/012R/018/019 ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=locked")
+        before = ev(pg, "() => document.getElementById('kc').value")
+        ev(pg, "() => document.getElementById('kcPlus').click()")
+        pg.wait_for_timeout(350)
+        after = ev(pg, "() => document.getElementById('kc').value")
+        check("UX-010R standby Kc+ genuinely responds",
+              float(after) > float(before), f"{before}->{after}")
+        ev(pg, "() => document.getElementById('tiPlus').click()")
+        pg.wait_for_timeout(350)
+        tiv = ev(pg, "() => document.getElementById('tiVal').innerText")
+        check("UX-010R standby tauI+ responds", tiv != "45 s", tiv)
+        ev(pg, "() => document.getElementById('autotuneBtn').click()")
+        pg.wait_for_timeout(900)
+        d = ev(pg, """() => ({back:!!document.getElementById(
+            'atBackStandby'),
+          backVis:document.getElementById('atBackStandby')
+            .getBoundingClientRect().width>0,
+          nav0:document.querySelector('#phaseNav button[data-view="0"]')
+            .disabled})""")
+        check("UX-012R Back to Standby in Autotune + pill enabled",
+              d["back"] and d["backVis"] and not d["nav0"], str(d))
+        ev(pg, "() => document.getElementById('atBackStandby').click()")
+        pg.wait_for_timeout(500)
+        ph = ev(pg, "() => document.getElementById('phasePill').innerText")
+        check("UX-012R Back to Standby exits", "STANDBY" in ph, ph)
+        ctx.close()
+
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=2")
+        ev(pg, """() => {document.getElementById('expTest2').click();
+          const e=document.getElementById('kc');e.value='3';
+          e.dispatchEvent(new Event('input',{bubbles:true}))}""")
+        pg.wait_for_timeout(400)
+        sc = ev(pg, "() => document.getElementById('expScaffoldLog').innerText")
+        check("UX-010R no Stage3-unlocked copy when locked S2",
+              "Stage 3 unlocked" not in sc, sc[:100])
+        ctx.close()
+
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=3")
+        d = ev(pg, """() => ({imcBg:getComputedStyle(
+            document.getElementById('expImc')).backgroundColor,
+          piBg:getComputedStyle(document.getElementById('expModePi'))
+            .backgroundColor})""")
+        check("UX-018 Load IMC gold pill Stage3, Manual PI secondary",
+              d["imcBg"] == "rgb(185, 125, 0)"
+              and d["piBg"] != "rgb(185, 125, 0)", str(d))
+        ctx.close()
+
+        ctx, pg = page("/pi-tuning.html?test=1&phase=rematch&stage=4")
+        d = ev(pg, """() => [...document.querySelectorAll(
+            '#phaseNav button')].every(b =>
+            b.getAttribute('aria-disabled') !== 'true' || b.disabled)""")
+        check("UX-011R native disabled mirrors aria-disabled", d is True)
+        ctx.close()
+
+        # Spectator notice: second page in same context
+        ctx = browser.new_context(viewport={"width": 1280, "height": 720})
+        p1 = ctx.new_page(); p1.on("dialog", lambda dd: dd.accept())
+        p1.goto(base + "/pi-tuning.html?test=1&phase=experiment&stage=2",
+                wait_until="load"); p1.wait_for_timeout(900)
+        p2 = ctx.new_page(); p2.on("dialog", lambda dd: dd.accept())
+        p2.on("pageerror", lambda e: errors.append(str(e)[:200]))
+        p2.goto(base + "/pi-tuning.html?test=1&phase=experiment&stage=2",
+                wait_until="load"); p2.wait_for_timeout(1200)
+        d = ev(p2, """() => ({spec:window.__PI.spectator,
+          notice:!document.getElementById('spectatorNotice').hidden,
+          noticeY:document.getElementById('spectatorNotice')
+            .getBoundingClientRect().y,
+          valveY:document.querySelector('.valve-row')
+            .getBoundingClientRect().y})""")
+        check("UX-019 inline Spectator notice above controls",
+              d["spec"] and d["notice"] and d["noticeY"] < d["valveY"],
+              str(d))
+        ctx.close()
+
+        # --- Iter 2 teacher: UX-015R/016/017 ---
+        ctx, pg = page("/roster.html?test=1")
+        ev(pg, "() => document.getElementById('tabActivities')?.click()")
+        pg.wait_for_timeout(500)
+        see0 = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
+        check("UX-016 students-see standby", "Standby" in see0, see0)
+        for stage, frag in [(1, "Stage 1"), (2, "Stage 2"),
+                            (3, "Stage 3")]:
+            ev(pg, f"async () => {{ await window.__piArmStage({stage}); }}")
+            pg.wait_for_timeout(600)
+            see = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
+            check(f"UX-016 students-see stage{stage}", frag in see, see)
+            if stage in (2, 3):
+                dis = ev(pg, "() => document.getElementById('piStage4Btn').disabled")
+                check(f"UX-015R Stage4 native disabled S{stage}", dis)
+        d = ev(pg, """() => ({unleashDis:document.getElementById(
+            'piUnleashBtn').disabled,
+          revealDis:document.getElementById('piRevealBtn').disabled,
+          rematchDis:document.getElementById('piRematchBtn').disabled,
+          endBg:getComputedStyle(document.getElementById('piEndBtn'))
+            .backgroundColor,
+          unleashBg:getComputedStyle(document.getElementById(
+            'piUnleashBtn')).backgroundImage})""")
+        check("UX-015R out-of-sequence teacher buttons disabled",
+              d["unleashDis"] and d["revealDis"] and d["rematchDis"],
+              str(d)[:160])
+        check("UX-017 End red destructive, Unleash gold/purple",
+              d["endBg"] in ("rgb(224, 1, 34)", "rgb(225, 1, 34)")
+              and "gradient" in d["unleashBg"], str(d)[:160])
+        pg.wait_for_timeout(1200)
+        ev(pg, "() => document.getElementById('piSubmitBtn').click()")
+        pg.wait_for_timeout(1500)
+        ev(pg, "async () => { await window.__piArmStage(4); }")
+        pg.wait_for_timeout(1500)
+        see = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
+        check("UX-016 students-see Stage4 Act1", "Act 1" in see, see)
+        ev(pg, "async () => { await window.__piUnleash(); }")
+        pg.wait_for_timeout(700)
+        see = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
+        check("UX-016 students-see Act2 Watch MPC",
+              "Act 2" in see and "MPC" in see, see)
+        ev(pg, "async () => { await window.__piArmStage(5); }")
+        pg.wait_for_timeout(700)
+        d = ev(pg, """() => ({see:document.getElementById('piStudentsSee')
+            .innerText,
+          status:document.getElementById('piStatus').innerText,
+          counter:document.getElementById('piSubmittedCount').innerText,
+          info:document.getElementById('piCompetitorInfo').innerText})""")
+        check("UX-016 students-see Rematch + subtitle fresh",
+              "Rematch" in d["see"] and "Rematch" in d["status"],
+              d["see"] + " | " + d["status"][:80])
+        check("UX-015R counter/competitor never contradict",
+              not (d["counter"].startswith("1/")
+                   and "No submitted tuning" in d["info"]),
+              d["counter"] + " | " + d["info"][:90])
+        # stale lock text clears
+        ev(pg, """() => {document.getElementById('actionError')
+          .textContent = 'Close submissions is still in progress (9s)';}""")
+        ev(pg, "async () => { await window.__piArmStage(5); }")
+        pg.wait_for_timeout(700)
+        ae = ev(pg, "() => document.getElementById('actionError').innerText")
+        check("UX-015R stale lock text cleared",
+              "still in progress" not in ae, ae[:100])
+        ctx.close()
         browser.close()
     httpd.shutdown()
     check("console_errors==0", not errors, errors[:3])
