@@ -654,6 +654,10 @@
      student's code and present it as their own. */
   body.projector .card .code,
   body.wall .card .code { display: none; }
+  /* Code row hidden on the wall must not collapse the name/trace
+     gap: a flat-at-max sparkline then sits on the name baseline. */
+  body.projector .card .trace,
+  body.wall .card .trace { margin-top: .55rem; }
   #login { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; }
   #login label { display: flex; flex: 1 1 220px; flex-direction: column;
     gap: .3rem; font-weight: 800; color: var(--ink); }
@@ -1407,19 +1411,20 @@ const sparkChoice = new Map();
 const traceStore = new Map();
 function accumulateTrace(uid, batches, restart) {
   if (restart) traceStore.delete(uid);
-  const cols = { pv: 1, sp: 2, cmd: 3, stem: 4, temp: 3, tempSp: 4 };
+  const cols = { pv: 1, sp: 2, cmd: 3, stem: 4, temp: 3, tempSp: 4,
+    pvTop: 1, spTop: 2, pvBot: 3, spBot: 4 }; // Unit 300: [t,top,spTop,bot,spBot]
   let touched = false;
   for (const [key, pts] of batches) {
     const col = cols[key]; if (!col) continue;
     let m = traceStore.get(uid);
     if (!m) { m = new Map(); traceStore.set(uid, m); }
     for (const [t, v] of pts) {
-      if (t < 0 || t > 200) continue;
+      if (t < 0 || t > 400) continue; // 360 s step test included
       const k = Math.round(t * 10);
       const row = m.get(k) || [k / 10, null, null, null, null];
       row[col] = +v.toFixed(1); m.set(k, row); touched = true;
     }
-    while (m.size > 900) m.delete(m.keys().next().value);
+    while (m.size > 1400) m.delete(m.keys().next().value); // 130 s @10 Hz
   }
   return touched;
 }
@@ -1434,7 +1439,7 @@ function downsampleTrace(uid) {
     out.push([+row[0].toFixed(1), row[1], row[2] ?? row[1],
               row[3] ?? row[4] ?? 0, row[4] ?? row[3] ?? 0]);
     lastT = row[0];
-    if (out.length >= 200) break;
+    if (out.length >= 300) break; // 130 s @2 Hz = 260 pts
   }
   return out.length >= 2 ? out : null;
 }   // uid -> series the card is showing
@@ -1712,7 +1717,7 @@ function sparkline(canvas, points, refValue, opts = {}) {
   }
   const t0 = points[0][0], t1 = points.at(-1)[0] || t0 + 1;
   const x = (t) => 1 + (t - t0) / Math.max(t1 - t0, .001) * (W - 2);
-  const y = (v) => H - 3 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (H - 6);
+  const y = (v) => H - 5 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (H - 10);
   if (refValue != null) {
     ctx.strokeStyle = "#333"; ctx.setLineDash([4, 3]); ctx.beginPath();
     ctx.moveTo(0, y(refValue)); ctx.lineTo(W, y(refValue)); ctx.stroke(); ctx.setLineDash([]);
@@ -2075,6 +2080,11 @@ function renderBoard() {
     typeof labels[f] === "string" && labels[f] ? labels[f] : f;
   const fmtField = (data, f) => {
     const v = data[f];
+    // Unit 300 tripCause enum reads plainly on the wall.
+    if (f === "tripCause") return ({
+      TOP_HIGH: "TOP TRIP", BOTTOM_LOW: "BOTTOM LOW TRIP",
+      BOTTOM_HIGH: "BOTTOM HIGH TRIP", FLOODING: "FLOODING",
+      WEEPING: "WEEPING", none: "—" })[v] || fmt(v);
     // F05: never render a raw boolean ("true / SUBMITTED") on a card.
     if (typeof v === "boolean")
       return f === "submitted"
@@ -2096,6 +2106,11 @@ function renderBoard() {
   if (config.activeActivity === "blending")
     legendEl.innerHTML = '<span class="pv">— Level %</span> · ' +
       '<span class="sp">— Temp °C (trip 35 / 70)</span>';
+  else if (config.activeActivity === "distillation")
+    legendEl.innerHTML = '<span class="pv">— Top °C (trip &gt;82)</span> · ' +
+      '<span class="sp">— Bottom °C (trip &lt;98 / &gt;112)</span>';
+  else legendEl.innerHTML = '<span class="pv">— PV (level)</span> · ' +
+      '<span class="sp">— SP (target)</span>';
   if (discardedKind) {
     // An open card detail is part of the ghost ranking too.
     const detail = document.getElementById("cardDetail");
@@ -2177,12 +2192,16 @@ function renderBoard() {
     // before.
     const shown = fields.filter((f) => data[f] !== undefined &&
         !(wallView() && f === "code") &&
-        !["score", "iae", "softIae", "rank", "pv"].includes(f))
+        !(f === "tripCause" && data[f] === "none") &&
+        !(f === "cause" && data[f] === "none") &&
+        !["score", "iae", "softIae", "rank", "pv", "total"].includes(f))
       .filter((f, i, a) => a.indexOf(f) === i);
     // Short detail labels: fields must fit the 2-line clamp.
     // Status shows its value bare (OVERFLOW needs no label).
     const shortLabel = { status: "", level: "Level", sp: "SP",
-      valve: "Valve", cause: "", temp: "Temp", survived: "Survived" };
+      valve: "Valve", cause: "", temp: "Temp", survived: "Survived",
+      tripCause: "", pvTop: "Top", pvBot: "Bot", loadPct: "Load",
+      survivedS: "Survived", total: "Score" };
     const overflowed = data.status === "OVERFLOW" || data.status === "FAILED";
     const detailLabel = (f) =>
       // "Submitted"/"Not submitted" is the whole phrase (F05);
@@ -2225,7 +2244,9 @@ function renderBoard() {
     // uses sortBy (rank = 1000 + score / survival), but 1864 on the
     // wall means nothing to the class. When the sort field is the
     // rank encoding and a score is reported, display the score.
-    const displayBy = (sortBy === "rank" && data.score !== undefined)
+    const displayBy = (sortBy === "rank" && data.total !== undefined)
+      ? "total"
+      : (sortBy === "rank" && data.score !== undefined)
       ? "score" : sortBy;
     // Overflowed score is frozen at the overflow instant (round
     // 16): label it so under the big number, or the wall reads it
@@ -2236,12 +2257,15 @@ function renderBoard() {
       : displayBy === "submitted" &&
         typeof data[displayBy] === "boolean" ? ""
       : labelFor(displayBy);
-    const scoreSig = data[displayBy] !== undefined
+    const preStartCard = ["COUNTDOWN", "STANDBY"].includes(data.status);
+    const scoreSig = preStartCard
+      ? JSON.stringify(["—", bigLabel])
+      : data[displayBy] !== undefined
       ? JSON.stringify([fmtField(data, displayBy), bigLabel]) : "";
     if (rec.scoreSig !== scoreSig) {
       rec.scoreEl.textContent = "";
       if (scoreSig) {
-        rec.scoreEl.append(fmtField(data, displayBy));
+        rec.scoreEl.append(preStartCard ? "—" : fmtField(data, displayBy));
         if (bigLabel) {
           const label = document.createElement("small");
           label.textContent = bigLabel;
@@ -2350,6 +2374,7 @@ let registryError = null;
 let registryLoaded = false;   // loadRegistry has settled (ok or not)
 let lateChargeFn = null;      // tank-core lateEntryCharge, if loadable
 let blendCore = null;         // unit210-core module, if loadable
+let distCore = null;          // unit300-core module, if loadable
 const practiceRerun = new Map(); // activity id -> bool (teacher choice)
 let lateCharge110Fn = null;
 let validEvents110Fn = null;  // unit110-core validEvents, if loadable
@@ -2543,9 +2568,14 @@ function sanitizeTerminalLatch(store) {
       // Round 45 issue 12: drop stored terminal entries missing
       // required fields (older builds latched them permanently).
       if (["OVERFLOW", "FINISHED", "FAILED"].includes(entry.status) &&
-          !["joinedElapsed", "softIae",
-            ...(entry.status === "FINISHED" ? ["level"] : [])]
-            .every((k) => Number.isFinite(clean[k]))) {
+          !(Number.isFinite(clean.joinedElapsed) &&
+            (Number.isFinite(clean.softIae) ||
+             (Number.isFinite(clean.softIaeTop) &&
+              Number.isFinite(clean.softIaeBot))) &&
+            (entry.status !== "FINISHED" ||
+             Number.isFinite(clean.level) ||
+             (Number.isFinite(clean.pvTop) &&
+              Number.isFinite(clean.pvBot))))) {
         delete round[uid];
         continue;
       }
@@ -2571,8 +2601,22 @@ function sanitizeTerminalLatch(store) {
         clean.status = entry.status;
       }
       if (typeof entry.cause === "string" &&
-          ["overflow", "trip-high", "trip-low"].includes(entry.cause))
+          ["overflow", "trip-high", "trip-low", "TOP_HIGH",
+           "BOTTOM_LOW", "BOTTOM_HIGH", "FLOODING", "WEEPING"]
+            .includes(entry.cause)) {
         clean.cause = entry.cause;
+        if (entry.cause === entry.cause.toUpperCase())
+          clean.tripCause = entry.cause;
+      }
+      if (typeof entry.tripCause === "string" &&
+          ["TOP_HIGH", "BOTTOM_LOW", "BOTTOM_HIGH", "FLOODING",
+           "WEEPING"].includes(entry.tripCause)) {
+        clean.tripCause = entry.tripCause;
+        clean.cause = entry.tripCause;
+      }
+      if (["MEASURED", "PARTIAL", "FALLBACK"]
+            .includes(entry.matrixSource))
+        clean.matrixSource = entry.matrixSource;
       if (typeof entry.roundId === "string") {
         clean.roundId = entry.roundId.slice(0, 128);
       }
@@ -2630,9 +2674,15 @@ const heatElapsedNow = () => Number.isFinite(+config.startAt)
 // snapshot demotes missing-field rows to INCOMPLETE, so one
 // glitched report would poison an honest result irreparably.
 // Refusing the latch lets a corrected later report latch instead.
-const terminalFieldsPresent = (data, needLevel) =>
-  ["joinedElapsed", "softIae", ...(needLevel ? ["level"] : [])]
-    .every((k) => typeof data[k] === "number" && Number.isFinite(data[k]));
+const terminalFieldsPresent = (data, needLevel) => {
+  const num = (k) => typeof data[k] === "number" && Number.isFinite(data[k]);
+  if (!num("joinedElapsed")) return false;
+  if (!num("softIae") && !(num("softIaeTop") && num("softIaeBot")))
+    return false;
+  if (needLevel && !num("level") && !(num("pvTop") && num("pvBot")))
+    return false;
+  return true;
+};
 function observeOverflow(uid, s) {
   if (!latchClockReady()) return;   // round 25: see latchClockReady
   const roundId = config.roundId;
@@ -2641,12 +2691,16 @@ function observeOverflow(uid, s) {
   if (rr !== roundId) return;   // terminal latch: absent != matching
   const data = (s.data && typeof s.data === "object") ? s.data : {};
   const isFail = data.status === "FAILED" &&
-    config.activeActivity === "blending" &&
-    ["overflow", "trip-high", "trip-low"].includes(data.cause);
+    ((config.activeActivity === "blending" &&
+      ["overflow", "trip-high", "trip-low"].includes(data.cause)) ||
+     (config.activeActivity === "distillation" &&
+      ["TOP_HIGH", "BOTTOM_LOW", "BOTTOM_HIGH", "FLOODING",
+       "WEEPING"].includes(data.tripCause || data.cause)));
   if ((data.status !== "OVERFLOW" && !isFail) ||
       +data.heat !== +config.heat) return;
   if (!terminalFieldsPresent(data, false)) return;   // round 45 issue 12
-  const survived = Number.isFinite(+data.survived) ? +data.survived : Infinity;
+  const survived = Number.isFinite(+(data.survivedS ?? data.survived))
+    ? +(data.survivedS ?? data.survived) : Infinity;
   const elapsed = heatElapsedNow();
   if (elapsed === null || !Number.isFinite(survived) || survived < 0 ||
       elapsed < survived - 5) return;
@@ -2673,8 +2727,16 @@ function observeOverflow(uid, s) {
   const r = roster.get(uid);
   round[uid] = { ...whitelistedLatchData(data),
     status: isFail ? "FAILED" : "OVERFLOW",
-    ...(isFail ? { cause: data.cause } : { level: 100, valve: 0 }),
-    survived, roundId, name: r?.name, code: r?.code,
+    ...(isFail
+      ? (config.activeActivity === "distillation"
+          ? { tripCause: data.tripCause || data.cause,
+              cause: data.tripCause || data.cause,
+              ...( ["MEASURED", "PARTIAL", "FALLBACK"]
+                    .includes(data.matrixSource)
+                  ? { matrixSource: data.matrixSource } : {}) }
+          : { cause: data.cause })
+      : { level: 100, valve: 0 }),
+    survived, survivedS: survived, roundId, name: r?.name, code: r?.code,
     observedAt: Date.now() };
   saveLatch();
 }
@@ -2711,18 +2773,25 @@ function observeFinished(uid, s) {
   if (data.status !== "FINISHED" || +data.heat !== +config.heat) return;
   if (!terminalFieldsPresent(data, true)) return;   // round 45 issue 12
   if (Number.isFinite(+data.level) && +data.level >= 100) return;
+  if (config.activeActivity === "distillation" &&
+      +config.heat !== 2.5 &&
+      ((+data.pvTop > 82) || (+data.pvBot < 98) || (+data.pvBot > 112)))
+    return;
   // Only a finish whose activity clock reached the end latches:
   // an early self-declared FINISHED is not evidence of finishing.
   const duration = heatDuration(config.activeActivity, config.heat);
   const reportT = Number.isFinite(+s.t) ? +s.t : null;
-  if (duration !== null && (reportT === null || reportT < duration - 1)) return;
+  const stepTest = config.activeActivity === "distillation" &&
+    +config.heat === 2.5;
+  if (!stepTest && duration !== null &&
+      (reportT === null || reportT < duration - 1)) return;
   // Wall-clock coherence (round 14): the heat clock must actually
   // have reached (near) the end when the finish is observed. A
   // FINISHED report landing mid-heat — however well-formed its
   // t — does not latch.
   const elapsed = heatElapsedNow();
   if (elapsed === null) return;
-  if (duration !== null && elapsed < duration - 5) return;
+  if (!stepTest && duration !== null && elapsed < duration - 5) return;
   if (reportT !== null && reportT > elapsed + 5 &&
       (duration === null || reportT > duration + 5)) return;
   // Integral coherence (round 44): see latchIntegralsCoherent.
@@ -2733,6 +2802,8 @@ function observeFinished(uid, s) {
   if (round[uid]) return;   // first observed finish wins
   const r = roster.get(uid);
   round[uid] = { ...whitelistedLatchData(data), status: "FINISHED", roundId,
+    ...( ["MEASURED", "PARTIAL", "FALLBACK"].includes(data.matrixSource)
+        ? { matrixSource: data.matrixSource } : {}),
     name: r?.name, code: r?.code, observedAt: Date.now() };
   saveFinishedLatch();
 }
@@ -2818,7 +2889,8 @@ function observeFirstSeen(uid, s) {
   }
   const roundId = config.roundId;
   if (!roundId) return;
-  if (!["COUNTDOWN", "RUNNING", "FINISHED", "OVERFLOW"]
+  if (!["COUNTDOWN", "RUNNING", "FINISHED", "OVERFLOW",
+        ...(config.activeActivity === "distillation" ? ["FAILED"] : [])]
       .includes(s.data?.status)) return;
   const rr = reportRoundId(s);
   if (rr !== roundId) return;
@@ -3003,7 +3075,9 @@ function observeMetrics(uid, s) {
   const next = { ...prev };
   for (const k of ["valveTravel", "peakLevel", "overshoot", "recoveryPeak",
                    "softIae", "iae", "softIaeL", "softIaeT", "rawIaeL",
-                   "rawIaeT", "peakTemp", "amberEntered"]) {
+                   "rawIaeT", "peakTemp", "amberEntered", "softIaeTop",
+                   "softIaeBot", "rawIaeSum", "peakTop", "peakBot",
+                   "peakLoadPct", "travelPct", "recovered"]) {
     const v = +data[k];
     if (!Number.isFinite(v)) continue;
     // peak/recovery cannot exceed the level reachable by reportT;
@@ -3019,8 +3093,15 @@ function observeMetrics(uid, s) {
         v >= peakTarget0 + 5 && reportT0 < peakStepT0) continue;
     if (k === "overshoot" && (v < 0 || v > 100)) continue;
     if ((k === "softIae" || k === "iae" || k === "softIaeL" ||
-         k === "softIaeT" || k === "rawIaeL" || k === "rawIaeT") &&
+         k === "softIaeT" || k === "rawIaeL" || k === "rawIaeT" ||
+         k === "softIaeTop" || k === "softIaeBot" ||
+         k === "rawIaeSum") &&
         (v < 0 || v > maxIntegral)) continue;
+    if (k === "peakTop" && (v < 0 || v > 140)) continue;
+    if (k === "peakBot" && (v < 0 || v > 140)) continue;
+    if (k === "peakLoadPct" && (v < 0 || v > 200)) continue;
+    if ((k === "travelPct") && (v < 0 || v > 100000)) continue;
+    if (k === "recovered" && v !== 1) continue;
     // Unit 210 overshoot sentinel 99 = did-not-qualify, never latch.
     if (k === "overshoot" && config.activeActivity === "blending" &&
         v >= 99) continue;
@@ -3033,6 +3114,21 @@ function observeMetrics(uid, s) {
     if (Number.isFinite(v) && v >= 0 && v <= 100 &&
         (next.lowTemp === undefined || v < next.lowTemp))
       next.lowTemp = v;
+  }
+  for (const [k, hi] of [["minBot", 140], ["minLoadPct", 200]]) {
+    const v = +data[k];
+    if (Number.isFinite(v) && v >= 0 && v <= hi &&
+        (next[k] === undefined || v < next[k]))
+      next[k] = v;
+  }
+  { // Unit 300 settleS: seconds after the purity step (~10 s) to
+    // settle-and-hold both bands; cannot be known before
+    // step+settle, nor settle before entry (jitter slack).
+    const v = +data.settleS;
+    if (Number.isFinite(v) && v >= 0 && v < 9999 &&
+        6 + v <= reportT0 + 5 && 14 + v >= joined0 - 1 &&
+        (next.settleS === undefined || v < next.settleS))
+      next.settleS = v;
   }
   const st = +data.settleTime;
   // Settle is seconds after the final step to enter the band and
@@ -3300,6 +3396,8 @@ async function loadRegistry() {
             schedule: typeof h.schedule === "string" ? h.schedule : "",
             finalK: Number.isFinite(+h.finalK) ? +h.finalK : null,
             measured: h.measured !== false,
+            scored: h.scored !== false,
+            stage: typeof h.stage === "string" ? h.stage : null,
             events: Array.isArray(h.events) ? h.events : null })),
         board: (a.board && typeof a.board === "object") ? a.board : {},
         scoreCharge: Number.isFinite(+a.scoreCharge) ? +a.scoreCharge : 1.7,
@@ -3331,6 +3429,8 @@ async function loadRegistry() {
   } catch { lateCharge110Fn = null; }
   try { blendCore = await import("./unit210-core.js"); }
   catch { blendCore = null; }
+  try { distCore = await import("./unit300-core.js"); }
+  catch { distCore = null; }
   buildActivityRows();
   scanMetricLatch();  // recovery-window timing needs registry targets
   timersKey = null;   // durations known now: re-arm round timers
@@ -3517,12 +3617,12 @@ function buildActivityRows() {
     const missing = document.createElement("div");
     missing.className = "missing-names";
     let practiceToggle = null;
-    if (a.id === "blending") {
+    if (a.id === "blending" || a.id === "distillation") {
       const lbl = document.createElement("label");
       lbl.className = "practice-toggle";
       const practiceInput = document.createElement("input");
       practiceInput.type = "checkbox";
-      practiceInput.dataset.focusKey = "blending-practice";
+      practiceInput.dataset.focusKey = `${a.id}-practice`;
       // Capture the input itself: practiceToggle is reassigned to
       // the label below, and a closure over it would read
       // label.checked (undefined) and always arm scored.
@@ -3693,7 +3793,7 @@ function updateBoardHeader() {
   const stateLabel = st === "ended" &&
       ["aborted", "voided", "partial"].includes(config.endKind)
     ? `ENDED (${config.endKind.toUpperCase()})` : st.toUpperCase();
-  const text = `${label} · Round ${config.heat ?? "—"} · ${stateLabel}${clock}`;
+  const text = `${label} · ${config.heat != null ? roundLabel(config.heat) : "—"} · ${stateLabel}${clock}`;
   if (el.textContent !== text) el.textContent = text;
   el.hidden = false;
 }
@@ -4618,7 +4718,7 @@ async function armActivityInner(id) {
       // a scored record exists; scored supersedes. jitter210 is
       // deliberately NOT cleared: Round 3 reuses Round 2's drawn
       // step instants for the identical-targets comparison.
-      practiceRun: id === "blending"
+      practiceRun: (id === "blending" || id === "distillation")
         ? practiceChoiceFor(id) : null,
       endKind: null,
     });
@@ -4661,12 +4761,24 @@ async function startHeatInner(id) {
       ? "admitting one" : "open"} — the roster is not locked.`);
   }
   if (completedHeatKeys().has(`${id}|${heat}`)) {
-    warnings.push(id === "blending" && config.practiceRun
+    warnings.push((id === "blending" || id === "distillation") &&
+      config.practiceRun
       ? `Round ${heat} already has recorded results; this PRACTICE ` +
         "re-run is shown live but does not count in standings/awards."
       : `Round ${heat} already has recorded results; ` +
         "re-running replaces it in the standings (the old record is " +
         "kept and labelled superseded).");
+  }
+  if (id === "distillation" && heat === 2.5 && !config.practiceRun &&
+      completedHeatKeys().has("distillation|3")) {
+    warnings.push("Round 3 already ran: a scored step-test re-run " +
+      "now would supersede the matrix record Round 3 used. " +
+      "Practice re-run is the safe choice.");
+  }
+  if (id === "distillation" && heat === 3 &&
+      !completedHeatKeys().has("distillation|2.5")) {
+    warnings.push("No step-test record yet — Round 3 will run on " +
+      "labelled fallback matrices for students who did not measure.");
   }
   startInFlight = true;
   updateActivityStates();
@@ -4725,7 +4837,16 @@ async function startHeatInner(id) {
             : Object.fromEntries([0, 1, 2, 3].map((i) =>
                 ["j" + i, (Math.random() * 8 - 4).toFixed(3)])))
         : (config.jitter210 ?? null),
-      practiceRun: id === "blending" ? !!config.practiceRun : null,
+      // Unit 300: 3 step-instant jitters +-4 s (purity/reverse/
+      // extra), redrawn EVERY scored heat (spec S2: Round 3 does
+      // not reuse Round 2 instants); step test has no jitter.
+      jitter300: id === "distillation"
+        ? (heat === 2.5 ? null
+            : Object.fromEntries([0, 1, 2].map((i) =>
+                ["j" + i, (Math.random() * 8 - 4).toFixed(3)])))
+        : (config.jitter300 ?? null),
+      practiceRun: (id === "blending" || id === "distillation")
+        ? !!config.practiceRun : null,
       endKind: null,
     });
     if (warnings.length) showActionNotice(
@@ -5213,6 +5334,122 @@ function computeAwards210(rows) {
   };
 }
 
+// Unit 300 awards (spec S6): finisher-only except Winner and
+// Closest Matrix; late-entry ineligible; metrics unrounded; no
+// fallback. heat selects the award set (2.5 = step test).
+const MATRIX_TRUE300 = [-0.20, 0.18, -0.15, 0.22]; // RT,ST,RB,SB
+function matrixError300(r) {
+  const entered = [r.matrixEntered00 ?? r.matrixRT,
+    r.matrixEntered01 ?? r.matrixST, r.matrixEntered10 ?? r.matrixRB,
+    r.matrixEntered11 ?? r.matrixSB]
+    .map((v) => Number.isFinite(+v) && v != null && v !== "" ? +v : null);
+  if (entered.every((v) => v !== null)) {
+    // Valid signs required (more reflux cools both, steam heats).
+    if (!(entered[0] < 0 && entered[1] > 0 &&
+          entered[2] < 0 && entered[3] > 0)) return null;
+    const numE = Math.hypot(...entered.map((v, i) => v - MATRIX_TRUE300[i]));
+    return numE / Math.hypot(...MATRIX_TRUE300);
+  }
+  // No entered values in the record: use the reported derived
+  // field (client-trusted residual, bounded at snapshot).
+  const reported = Number.isFinite(+r.matrixError) && r.matrixError != null
+    ? +r.matrixError : null;
+  return reported !== null && reported >= 0 ? reported : null;
+}
+function computeAwards300(rows, heat) {
+  const num = (r, k) => Number.isFinite(+r[k]) && r[k] !== "" &&
+    r[k] != null ? +r[k] : null;
+  const eligible = (r) => {
+    const j = num(r, "joinedElapsed");
+    return j !== null && (j <= 10 || (num(r, "presentEarly") ?? 0) >= 1);
+  };
+  const pool = rows.filter(eligible);
+  const softSum = (r) => (num(r, "softIaeTop") ?? Infinity) +
+    (num(r, "softIaeBot") ?? Infinity);
+  const pick = (cands, valueOf, dir) => {
+    let best = null;
+    for (const r of cands) {
+      const v = valueOf(r);
+      if (v === null || !Number.isFinite(v)) continue;
+      if (!best || (dir > 0 ? v > best.value : v < best.value) ||
+          (v === best.value &&
+           (num(r, "rawIaeSum") ?? num(r, "iae") ?? Infinity) <
+           (num(best.row, "rawIaeSum") ?? num(best.row, "iae") ?? Infinity)))
+        best = { row: r, value: v };
+    }
+    return best ? { uid: best.row.uid, name: best.row.name,
+      code: best.row.code, value: best.value } : null;
+  };
+  // Closest Matrix: MEASURED rows only (PARTIAL/FALLBACK ineligible).
+  const closestMatrix = pick(pool.filter((r) =>
+    r.matrixSource === "MEASURED"),
+    (r) => matrixError300(r), -1);
+  if (+heat === 2.5) return { closestMatrix };
+  const fin = pool.filter((r) => r.status === "FINISHED" &&
+    num(r, "softIaeTop") !== null && num(r, "softIaeBot") !== null &&
+    (num(r, "peakTop") ?? 0) <= 82 && (num(r, "peakBot") ?? 0) <= 112 &&
+    (num(r, "minBot") ?? 104) >= 98);
+  const fail = pool.filter((r) => r.status === "FAILED" &&
+    num(r, "softIaeTop") !== null && num(r, "softIaeBot") !== null);
+  // Winner tuple: finishers total desc / raw IAE asc; else failures
+  // survival desc / soft IAE sum asc. Value = total (finisher) or
+  // survival (failure; displays say "no total" for FAILED rows).
+  let winner = pick(fin, (r) => num(r, "total") ?? num(r, "score"), +1);
+  if (!winner && fail.length) {
+    const sorted = [...fail].sort((a, b) =>
+      ((num(b, "survivedS") ?? num(b, "survived") ?? 0) -
+       (num(a, "survivedS") ?? num(a, "survived") ?? 0)) ||
+      (softSum(a) - softSum(b)));
+    const w = sorted[0];
+    winner = { uid: w.uid, name: w.name, code: w.code,
+      value: num(w, "survivedS") ?? num(w, "survived") ?? 0 };
+  }
+  const sub = (r, k) => num(r, k);
+  const bothEndsOf = (r) => sub(r, "subTop") !== null &&
+    sub(r, "subBot") !== null
+    ? Math.min(sub(r, "subTop"), sub(r, "subBot")) : num(r, "bothEnds");
+  const settled = fin.filter((r) => (num(r, "settledAtEnd") ?? 0) >= 1);
+  const excursion = (r) => {
+    const parts = [];
+    if (num(r, "peakTop") !== null) parts.push((num(r, "peakTop") - 79) / 3);
+    if (num(r, "minBot") !== null) parts.push((101 - num(r, "minBot")) / 3);
+    if (num(r, "peakBot") !== null) parts.push((num(r, "peakBot") - 109) / 3);
+    if (num(r, "peakLoadPct") !== null)
+      parts.push((num(r, "peakLoadPct") - 95) / 5);
+    if (num(r, "minLoadPct") !== null)
+      parts.push((35 - num(r, "minLoadPct")) / 5);
+    if (parts.length) return Math.min(1, Math.max(...parts));
+    const reported = num(r, "bestRecovery");
+    return reported !== null ? Math.min(1, reported) : null;
+  };
+  const recoveryPool = fin.filter((r) => {
+    const amber = num(r, "amberEntered"), rec = num(r, "recovered");
+    if (amber !== null || rec !== null)
+      return (amber ?? 0) >= 1 && (rec ?? 0) >= 1;
+    return (num(r, "bestRecovery") ?? 0) > 0;
+  });
+  return {
+    winner,
+    bothEnds: pick(fin, bothEndsOf, +1),
+    // Smoothest Valves: Round 1 only, settled at 75/105, floors.
+    smoothestValves: +heat === 1 ? pick(settled.filter((r) =>
+      (num(r, "total") ?? num(r, "score") ?? 0) >= 700 &&
+      (bothEndsOf(r) ?? 0) >= 320),
+      (r) => num(r, "travelPct") ?? num(r, "valveTravel"), -1) : null,
+    fastestSettle: pick(fin.filter((r) =>
+      num(r, "settleS") !== null && num(r, "settleS") < 9999),
+      (r) => num(r, "settleS"), -1),
+    bestRecovery: pick(recoveryPool.filter((r) =>
+      (excursion(r) ?? 0) > 0), excursion, +1),
+    closestMatrix,
+    // Best Decoupler: own MEASURED matrix only (page states
+    // PARTIAL/FALLBACK ineligible).
+    bestDecoupler: +heat === 3 ? pick(fin.filter((r) =>
+      r.matrixSource === "MEASURED"),
+      (r) => num(r, "total") ?? num(r, "score"), +1) : null,
+  };
+}
+
 // Snapshot participants ONLY (A1): roster students whose latest
 // report is for this activity and heat, is fresh (serverTs < 15 s
 // old), and carries a participant status. Name/code come from the
@@ -5241,6 +5478,32 @@ const SNAPSHOT_BOUNDS = {
   finalTempError: [-100, 100],
   kcT: [0, 30], tauIT: [0, 300], kcL: [0, 30], tauIL: [0, 300],
   feedS: [0, 200], hotFrac: [0, 100],
+  // Unit 300 distillation fields (spec S7 dictionary; pvBot bound
+  // is its own — bottom runs 104-112 C, trip >112 — never widened
+  // generic temp/level). Generic aliases (score/softIae/iae/
+  // survived/settleTime/valveTravel) are derived in buildSnapshot.
+  pvTop: [40, 140], pvBot: [40, 140], spTop: [60, 90], spBot: [90, 120],
+  loadPct: [0, 200], demR: [0, 100], demS: [0, 100],
+  stemR: [0, 100], stemS: [0, 100],
+  survivedS: [0, 10000], softIaeTop: [0, 10000], softIaeBot: [0, 10000],
+  rawIaeSum: [0, 10000], subTop: [0, 500], subBot: [0, 500],
+  total: [0, 1000], travelPct: [0, 100000], settleS: [0, 10000],
+  peakTop: [40, 140], peakBot: [40, 140], minBot: [40, 140],
+  peakLoadPct: [0, 200], minLoadPct: [0, 200],
+  kc301: [0, 15], ti301: [0, 60], kc302: [0, 15], ti302: [0, 60],
+  bothEnds: [0, 500], bestRecovery: [0, 1], matrixError: [0, 10],
+  recovered: [0, 1],
+  matrixRT: [-0.45, 0.45], matrixST: [-0.45, 0.45],
+  matrixRB: [-0.45, 0.45], matrixSB: [-0.45, 0.45],
+  usedRT: [-0.45, 0.45], usedST: [-0.45, 0.45],
+  usedRB: [-0.45, 0.45], usedSB: [-0.45, 0.45],
+  matrixEntered00: [-0.45, 0.45], matrixEntered01: [-0.45, 0.45],
+  matrixEntered10: [-0.45, 0.45], matrixEntered11: [-0.45, 0.45],
+  matrixUsed00: [-0.45, 0.45], matrixUsed01: [-0.45, 0.45],
+  matrixUsed10: [-0.45, 0.45], matrixUsed11: [-0.45, 0.45],
+  stepBaseTop: [40, 140], stepBaseBot: [40, 140],
+  stepFinalTop: [40, 140], stepFinalBot: [40, 140],
+  stepDeltaU: [0, 100], stepTest: [0, 2], practiceRun: [0, 1],
 };
 const PARTICIPANT_STATUS = ["RUNNING", "FINISHED", "OVERFLOW", "FAILED"];
 // All-terminal snapshot (round 25): every roster student is in
@@ -5327,6 +5590,7 @@ function buildSnapshot(id, opts = {}) {
       // when the console had not latched it — is excluded, as
       // is a report clock far past the survival it claims.
       if (elapsed !== null && data.status === "FINISHED" &&
+          !(id === "distillation" && heat === 2.5) &&
           (reportT === null || reportT > elapsed + 2 ||
            (duration !== null && reportT < duration - 1))) {
         data = { ...data, status: "INCOMPLETE" };
@@ -5408,6 +5672,61 @@ function buildSnapshot(id, opts = {}) {
         clean[k] = Math.min(hi, Math.max(lo, v));
       }
     }
+    if (id === "distillation") {
+      // tripCause enum (spec S7); lowercase aliases accepted and
+      // normalised. `cause` alias kept for generic displays.
+      const causeMap = { TOP_HIGH: "TOP_HIGH", "top-high": "TOP_HIGH",
+        BOTTOM_LOW: "BOTTOM_LOW", "bottom-low": "BOTTOM_LOW",
+        BOTTOM_HIGH: "BOTTOM_HIGH", "bottom-high": "BOTTOM_HIGH",
+        FLOODING: "FLOODING", flooding: "FLOODING",
+        WEEPING: "WEEPING", weeping: "WEEPING", none: "none" };
+      const tc = causeMap[data.tripCause] || causeMap[data.cause];
+      if (tc) { clean.tripCause = tc; clean.cause = tc; }
+      if (["MEASURED", "PARTIAL", "FALLBACK"].includes(data.matrixSource))
+        clean.matrixSource = data.matrixSource;
+      // Matrix entered/used: array/object [RT,ST,RB,SB] flattened
+      // to scalar snapshot fields (results rules admit scalars).
+      const flatten = (src, keys) => {
+        const arr = Array.isArray(src) ? src
+          : (src && typeof src === "object"
+              ? [src[0], src[1], src[2], src[3]] : null);
+        if (!arr) return;
+        keys.forEach((k, i) => {
+          if (typeof arr[i] === "number" && Number.isFinite(arr[i]) &&
+              clean[k] === undefined)
+            clean[k] = Math.min(0.45, Math.max(-0.45, arr[i]));
+        });
+      };
+      flatten(data.matrixEntered,
+        ["matrixEntered00", "matrixEntered01",
+         "matrixEntered10", "matrixEntered11"]);
+      flatten(data.matrixUsed,
+        ["matrixUsed00", "matrixUsed01", "matrixUsed10", "matrixUsed11"]);
+      if (typeof data.stepPhase === "string" && data.stepPhase.length <= 32)
+        clean.stepPhase = data.stepPhase;
+      else if (typeof data.stepPhase === "number" &&
+          Number.isFinite(data.stepPhase))
+        clean.stepPhase = data.stepPhase;
+      // Generic aliases derived from spec fields (standings/export/
+      // hub code written against score/softIae/survived/...).
+      if (clean.softIae === undefined &&
+          clean.softIaeTop !== undefined && clean.softIaeBot !== undefined)
+        clean.softIae = clean.softIaeTop + clean.softIaeBot;
+      if (clean.iae === undefined && clean.rawIaeSum !== undefined)
+        clean.iae = clean.rawIaeSum;
+      if (clean.survived === undefined && clean.survivedS !== undefined)
+        clean.survived = clean.survivedS;
+      if (clean.settleTime === undefined)
+        clean.settleTime = clean.settleS !== undefined ? clean.settleS : 9999;
+      if (clean.valveTravel === undefined && clean.travelPct !== undefined)
+        clean.valveTravel = clean.travelPct;
+      if (clean.travel === undefined && clean.travelPct !== undefined)
+        clean.travel = clean.travelPct;
+      if (clean.score === undefined && clean.total !== undefined)
+        clean.score = clean.total;
+      const me = matrixError300(clean);
+      if (me !== null) clean.matrixError = me;
+    }
     // Award-metric extremes + score latch (rounds 6-7): honoured
     // over the final report — max travel/peak/overshoot/recovery
     // and max softIae/iae, earliest settle — so a wiped tab cannot
@@ -5418,7 +5737,9 @@ function buildSnapshot(id, opts = {}) {
       for (const k of ["valveTravel", "peakLevel", "overshoot",
                        "recoveryPeak", "softIae", "iae", "softIaeL",
                        "softIaeT", "rawIaeL", "rawIaeT", "peakTemp",
-                       "amberEntered"]) {
+                       "amberEntered", "softIaeTop", "softIaeBot",
+                       "rawIaeSum", "peakTop", "peakBot", "peakLoadPct",
+                       "travelPct", "recovered"]) {
         if (Number.isFinite(+ml[k]) &&
             (clean[k] === undefined || ml[k] > clean[k])) {
           const [lo, hi] = SNAPSHOT_BOUNDS[k];
@@ -5434,6 +5755,18 @@ function buildSnapshot(id, opts = {}) {
       if (Number.isFinite(+ml.lowTemp) &&
           (clean.lowTemp === undefined || ml.lowTemp < clean.lowTemp))
         clean.lowTemp = Math.min(100, Math.max(0, ml.lowTemp));
+      for (const k of ["minBot", "minLoadPct"]) {
+        if (Number.isFinite(+ml[k]) &&
+            (clean[k] === undefined || ml[k] < clean[k])) {
+          const [lo, hi] = SNAPSHOT_BOUNDS[k];
+          clean[k] = Math.min(hi, Math.max(lo, ml[k]));
+        }
+      }
+      if (Number.isFinite(+ml.settleS) && ml.settleS >= 0 &&
+          (clean.settleS === undefined || ml.settleS < clean.settleS)) {
+        clean.settleS = ml.settleS;
+        clean.settleTime = ml.settleS;
+      }
     }
     // Cross-field consistency (A2, extended round 11): recompute
     // what is derivable, clamp what is merely out of range,
@@ -5482,6 +5815,11 @@ function buildSnapshot(id, opts = {}) {
             Math.max(0, elapsed));
         }
       }
+    }
+    if (id === "distillation" && clean.settleS !== undefined &&
+        clean.joinedElapsed !== undefined &&
+        14 + clean.settleS < clean.joinedElapsed - 1) {
+      delete clean.settleS; clean.settleTime = 9999;
     }
     // First-seen latch (A4, narrowed round 13): the sighting
     // floors joinedElapsed ONLY when the student was first seen
@@ -5536,6 +5874,46 @@ function buildSnapshot(id, opts = {}) {
                      iae: c.rawL + c.rawT,
                      softL: c.softL, softT: c.softT };
         } catch { charge = null; }
+      }
+      if (id === "distillation" && heat !== 2.5) {
+        if (distCore?.lateEntryCharge) {
+          try {
+            const c = distCore.lateEntryCharge(heat,
+              clean.joinedElapsed, config.jitter300);
+            const softTop = c.softTop ?? c.softIaeTop ?? c.softT;
+            const softBot = c.softBot ?? c.softIaeBot ?? c.softB;
+            const rawTop = c.rawTop ?? c.rawIaeTop ?? 0;
+            const rawBot = c.rawBot ?? c.rawIaeBot ?? 0;
+            if (Number.isFinite(softTop) && Number.isFinite(softBot))
+              charge = { softIae: softTop + softBot,
+                iae: (c.rawIaeSum ?? rawTop + rawBot),
+                softTop, softBot };
+          } catch { charge = null; }
+        }
+        if (!charge) {
+          // Analytic floor from the frozen schedule (spec S2/S4):
+          // PVs held at 76/104, SPs 74/106 @10+j0, 76/104 @68+j1,
+          // 75/105 @98+j2, band +-0.5. Exact, no core needed.
+          const jit = (k) => {
+            const v = Number(config.jitter300?.[k]);
+            return Number.isFinite(v) ? Math.min(4, Math.max(-4, v)) : 0;
+          };
+          const segs = [[0, 76, 104], [10 + jit("j0"), 74, 106],
+            [68 + jit("j1"), 76, 104], [98 + jit("j2"), 75, 105]];
+          let softTop = 0, softBot = 0, raw = 0;
+          for (let i = 0; i < segs.length; i++) {
+            const a = segs[i][0];
+            const b = i + 1 < segs.length ? segs[i + 1][0] : Infinity;
+            const dt = Math.max(0, Math.min(clean.joinedElapsed, b) - a);
+            const eTop = Math.abs(76 - segs[i][1]);
+            const eBot = Math.abs(104 - segs[i][2]);
+            softTop += Math.max(0, eTop - 0.5) * dt;
+            softBot += Math.max(0, eBot - 0.5) * dt;
+            raw += (eTop + eBot) * dt;
+          }
+          charge = { softIae: softTop + softBot, iae: raw,
+            softTop, softBot };
+        }
       }
       if (id === "disturbance-rejection" &&
           typeof lateCharge110Fn !== "undefined" && lateCharge110Fn) {
@@ -5609,6 +5987,12 @@ function buildSnapshot(id, opts = {}) {
         }
       }
       if (charge) {
+        if (Number.isFinite(charge.softTop) &&
+            clean.softIaeTop !== undefined)
+          clean.softIaeTop = Math.max(clean.softIaeTop, charge.softTop);
+        if (Number.isFinite(charge.softBot) &&
+            clean.softIaeBot !== undefined)
+          clean.softIaeBot = Math.max(clean.softIaeBot, charge.softBot);
         if (Number.isFinite(charge.softL) &&
             clean.softIaeL !== undefined)
           clean.softIaeL = Math.max(clean.softIaeL, charge.softL);
@@ -5620,6 +6004,8 @@ function buildSnapshot(id, opts = {}) {
         }
         if (Number.isFinite(charge.iae)) {
           clean.iae = Math.max(clean.iae ?? 0, charge.iae);
+          if (clean.rawIaeSum !== undefined)
+            clean.rawIaeSum = Math.max(clean.rawIaeSum, charge.iae);
         }
       }
     }
@@ -5645,7 +6031,35 @@ function buildSnapshot(id, opts = {}) {
         clean.iae = clean.softIae;
       clean.travel = clean.travel ?? clean.valveTravel ?? 0;
       clean.valveTravel = clean.travel;
-    } else if (clean.softIae !== undefined) {
+    } else if (id === "distillation" && heat !== 2.5 &&
+        clean.softIaeTop !== undefined &&
+        clean.softIaeBot !== undefined) {
+      // Recompute subscores/total/Both Ends from primitives
+      // (spec S4: 500 - 3.2*softIAE per end, no travel charge);
+      // claimed total/sub fields never trusted.
+      let rec3 = null;
+      try { rec3 = distCore?.recomputeScore?.(clean) ?? null; }
+      catch { rec3 = null; }
+      clean.subTop = rec3?.subTop ??
+        Math.max(0, 500 - 3.2 * clean.softIaeTop);
+      clean.subBot = rec3?.subBot ??
+        Math.max(0, 500 - 3.2 * clean.softIaeBot);
+      clean.total = clean.subTop + clean.subBot;
+      clean.score = clean.total;
+      clean.bothEnds = Math.min(clean.subTop, clean.subBot);
+      clean.bothLoops = clean.bothEnds;
+      clean.softIae = clean.softIaeTop + clean.softIaeBot;
+      if (clean.rawIaeSum !== undefined) clean.iae = clean.rawIaeSum;
+      else if (clean.iae === undefined || clean.iae < clean.softIae) {
+        clean.iae = clean.softIae; clean.rawIaeSum = clean.iae;
+      }
+      clean.travelPct = clean.travelPct ?? clean.valveTravel ?? 0;
+      clean.valveTravel = clean.travelPct;
+      clean.travel = clean.travelPct;
+      const me2 = matrixError300(clean);
+      if (me2 !== null) clean.matrixError = me2;
+    } else if (clean.softIae !== undefined &&
+        !(id === "distillation" && heat === 2.5)) {
       const actScore = (typeof registry !== "undefined" ? registry : [])
         .find((x) => x.id === id);
       clean.score = Math.min(1000, Math.max(0, 1000 -
@@ -5694,25 +6108,61 @@ function buildSnapshot(id, opts = {}) {
     // rank 0 — recorded, but no awards, no standings, never top
     // of the record. Latches above may already have supplied
     // the missing field; only a still-missing field demotes.
-    if (clean.softIae === undefined ||
+    const isStepTest = id === "distillation" && heat === 2.5;
+    if ((!isStepTest && clean.softIae === undefined) ||
         (id === "blending" && (clean.softIaeL === undefined ||
           clean.softIaeT === undefined)) ||
+        (id === "distillation" && !isStepTest &&
+          (clean.softIaeTop === undefined ||
+           clean.softIaeBot === undefined)) ||
         clean.joinedElapsed === undefined ||
         // Round 43: a FINISHED row with no level never reported
         // where it finished; demote like other missing required
         // fields (overflow supplies level=100 below, so only
-        // finisher-shaped rows are affected).
-        (clean.level === undefined &&
+        // finisher-shaped rows are affected). Unit 300 has no
+        // level PV: pvTop/pvBot are its finisher evidence.
+        (id !== "distillation" && clean.level === undefined &&
           !["OVERFLOW", "FAILED"].includes(clean.status)) ||
         (id === "blending" && clean.temp === undefined &&
-          clean.status === "FINISHED")) {
+          clean.status === "FINISHED") ||
+        (id === "distillation" && !isStepTest &&
+          clean.status === "FINISHED" &&
+          (clean.pvTop === undefined || clean.pvBot === undefined))) {
       clean.status = "INCOMPLETE";
-      if (clean.softIae === undefined) clean.score = 0;
+      if (clean.softIae === undefined && !isStepTest) clean.score = 0;
       if (clean.survived !== undefined && elapsed !== null) {
         clean.survived = Math.min(clean.survived, Math.max(0, elapsed));
       }
     }
-    if (clean.status === "FAILED" && id === "blending") {
+    if (clean.status === "FAILED" && id === "distillation") {
+      // Cause/PV coherence (spec S3 trips; 0.1-1.0 slack for
+      // rounding/frozen load): top >82, bottom <98 / >112, load
+      // >100 sustained (flooding) or <30 sustained (weeping) —
+      // current loadPct or its peak/min extreme is evidence.
+      const coherent =
+        (clean.tripCause === "TOP_HIGH" && (clean.pvTop ?? 0) >= 81.9) ||
+        (clean.tripCause === "BOTTOM_LOW" && (clean.pvBot ?? 999) <= 98.1) ||
+        (clean.tripCause === "BOTTOM_HIGH" && (clean.pvBot ?? 0) >= 111.9) ||
+        (clean.tripCause === "FLOODING" &&
+          Math.max(clean.loadPct ?? 0, clean.peakLoadPct ?? 0) > 99) ||
+        (clean.tripCause === "WEEPING" &&
+          Math.min(clean.loadPct ?? 999, clean.minLoadPct ?? 999) < 31);
+      if (!coherent || clean.survived === undefined) {
+        clean.status = "INCOMPLETE"; clean.rank = 0;
+        if (elapsed !== null && clean.survived !== undefined)
+          clean.survived = Math.min(clean.survived, Math.max(0, elapsed));
+      } else {
+        if (duration !== null)
+          clean.survived = Math.min(clean.survived, duration);
+        clean.rank = clean.survived; // failures by survival (S4)
+      }
+      // No total for a tripped round (spec S7); score alias keeps
+      // the frozen subscore sum for labelled-frozen displays.
+      if (clean.subTop !== undefined && clean.subBot !== undefined)
+        clean.score = clean.subTop + clean.subBot;
+      delete clean.total;
+      if (clean.score === undefined) clean.score = 0;
+    } else if (clean.status === "FAILED" && id === "blending") {
       // Cause/PV coherence: overflow needs level 100, trip-high
       // temp >= 70, trip-low temp <= 35 (0.1 rounding slack).
       const coherent =
@@ -5750,6 +6200,14 @@ function buildSnapshot(id, opts = {}) {
           reason: "FINISHED inside trip window (incoherent)" });
         continue;
       }
+      if (id === "distillation" && !isStepTest &&
+          clean.status === "FINISHED" &&
+          ((clean.pvTop ?? 76) > 82 || (clean.pvBot ?? 104) < 98 ||
+           (clean.pvBot ?? 104) > 112)) {
+        excluded.push({ name: r.name,
+          reason: "FINISHED inside trip window (incoherent)" });
+        continue;
+      }
       if (clean.status !== "INCOMPLETE" && (clean.level ?? 0) >= 100) {
         excluded.push({ name: r.name,
           reason: `${clean.status} at level 100 (incoherent)` });
@@ -5770,7 +6228,7 @@ function buildSnapshot(id, opts = {}) {
           reportT >= duration - 1) ? "FINISHED" : "INCOMPLETE";
       }
       if (clean.status === "FINISHED" && duration !== null &&
-          elapsed !== null && elapsed >= duration) {
+          elapsed !== null && elapsed >= duration && !isStepTest) {
         // A self-declared FINISHED whose clock never reached the
         // end is INCOMPLETE, not a finisher.
         const rep = students.get(uid);
@@ -5779,17 +6237,32 @@ function buildSnapshot(id, opts = {}) {
           clean.status = "INCOMPLETE";
         }
       }
-      if (clean.status === "FINISHED" && duration !== null) {
+      if (clean.status === "FINISHED" && duration !== null &&
+          !isStepTest) {
         clean.survived = duration;
       }
-      if (clean.score === undefined) {
-        excluded.push({ name: r.name, reason: "no score reported" });
-        continue;
+      if (isStepTest) {
+        // Unscored stage: no score/total; rank orders the record
+        // by matrix error (closest first) for display only —
+        // standings exclude scored:false heats entirely.
+        if (clean.status === "RUNNING") clean.status = "INCOMPLETE";
+        const me3 = matrixError300(clean);
+        if (me3 !== null) clean.matrixError = me3;
+        clean.rank = me3 !== null
+          ? Math.max(0, 1000 - 100 * Math.min(me3, 10)) : 0;
+        delete clean.total; delete clean.score;
+      } else {
+        if (clean.score === undefined) {
+          excluded.push({ name: r.name, reason: "no score reported" });
+          continue;
+        }
+        // INCOMPLETE ranks below every finisher and overflowed
+        // student (survival encodings are > 0) and earns nothing.
+        clean.rank = clean.status === "INCOMPLETE" ? 0 : 1000 + clean.score;
       }
-      // INCOMPLETE ranks below every finisher and overflowed
-      // student (survival encodings are > 0) and earns nothing.
-      clean.rank = clean.status === "INCOMPLETE" ? 0 : 1000 + clean.score;
     }
+    if (id === "distillation" && clean.survived !== undefined)
+      clean.survivedS = clean.survived;
     clean.heat = heat;
     const row = { uid, name: r.name, code: r.code, ...clean };
     rows.push(row);
@@ -5804,8 +6277,10 @@ function buildSnapshot(id, opts = {}) {
   const finalStepT = heatFinalStepT(heatDefAwards);
   const actAwards = (typeof registry !== "undefined" ? registry : [])
     .find((x) => x.id === id);
-  const practice = id === "blending" && !!config.practiceRun;
+  const practice = (id === "blending" || id === "distillation") &&
+    !!config.practiceRun;
   const awards = (partial || practice) ? {}
+    : id === "distillation" ? computeAwards300(rows, heat)
     : id === "blending" ? computeAwards210(rows)
     : computeAwards(rows, finalSp, duration, finalStepT,
         heatPeakTarget(heatDefAwards),
@@ -6185,6 +6660,12 @@ async function endHeatInner(id, opts = {}) {
   // Sole carve-out (round 25): an all-terminal snapshot (below).
   let early = duration === null || elapsed === null ||
     elapsed < duration;
+  // Unit 300 step test (heat 2.5, scored:false): 360 s is the
+  // activity timeout, teacher-paced ending when matrices are in
+  // is normal completion — a full (unscored) record with the
+  // Closest Matrix award, never a partial. Standings exclude it.
+  const isStepTestEnd = id === "distillation" && +config.heat === 2.5;
+  if (isStepTestEnd && elapsed !== null && elapsed >= 0) early = false;
   let { record, participants, excluded, incomplete } =
     buildSnapshot(id, { partial: early });
   // All-terminal carve-out (round 25): everyone finished or
@@ -6202,7 +6683,12 @@ async function endHeatInner(id, opts = {}) {
   }
   if (!opts.confirmed) {
     const notes = [];
-    if (allTerminalFull) {
+    if (isStepTestEnd) {
+      notes.push("Step test is unscored: ending records the " +
+        "measured matrices and the Closest Matrix award; it earns " +
+        "no standings points. Students without a measured matrix " +
+        "run Round 3 on the labelled fallback.");
+    } else if (allTerminalFull) {
       notes.push("Every student has finished or overflowed, so " +
         "ending now records a FULL result with awards and " +
         "standings even though the round clock has not run out.");
@@ -6722,6 +7208,14 @@ function activityLabel(id) {
   const a = registry.find((x) => x.id === id);
   return a ? `${a.unit ? `Unit ${a.unit} — ` : ""}${a.title}` : id;
 }
+// Unit 300 heat 2.5 is the unscored step test, never "Round 2.5".
+const roundLabel = (heat) => +heat === 2.5 ? "Step test" : `Round ${heat}`;
+const recordScored = (rec) => {
+  const h = registry.find((x) => x.id === rec.activity)
+    ?.heats.find((x) => x.n === +rec.heat);
+  if (h) return h.scored !== false;
+  return !(rec.activity === "distillation" && +rec.heat === 2.5);
+};
 function sortedResults() {
   return [...resultsRecords.entries()]
     .map(([roundId, rec]) => ({ roundId, ...rec }))
@@ -6841,10 +7335,12 @@ function renderAwards() {
     const b = document.createElement("button");
     b.className = "awards-chip";
     b.textContent = rec.activity === "pi-tuning"
-      ? `${unitOf(rec)}\u00b7PI` : `${unitOf(rec)}\u00b7R${rec.heat}`;
+      ? `${unitOf(rec)}\u00b7PI`
+      : +rec.heat === 2.5 ? `${unitOf(rec)}\u00b7STEP`
+      : `${unitOf(rec)}\u00b7R${rec.heat}`;
     b.title = (rec.activity === "pi-tuning"
       ? `${activityLabel(rec.activity)} · experiment competition`
-      : `${activityLabel(rec.activity)} · Round ${rec.heat}`) +
+      : `${activityLabel(rec.activity)} · ${roundLabel(rec.heat)}`) +
       (rec.endedAt ? ` · ended ${endedText(rec)}` : "");
     b.dataset.focusKey = `awards-select:${rec.roundId}`;
     b.setAttribute("aria-pressed", String(awardsSelection === rec.roundId));
@@ -6883,7 +7379,7 @@ function renderAwards() {
       g.label = recs[0].activity === "pi-tuning"
         ? `${unitOf(recs[0])}\u00b7PI — ${activityLabel(recs[0].activity)} competition`
         : `${unitOf(recs[0])}\u00b7R${recs[0].heat} — ` +
-          `${activityLabel(recs[0].activity)} Round ${recs[0].heat}`;
+          `${activityLabel(recs[0].activity)} ${roundLabel(recs[0].heat)}`;
       for (const rec of recs) {
         const o = document.createElement("option");
         o.value = rec.roundId;
@@ -6949,7 +7445,7 @@ function renderAwards() {
     caption.textContent = selRec
       ? (selRec.activity === "pi-tuning"
           ? `${activityLabel(selRec.activity)} · experiment competition`
-          : `${activityLabel(selRec.activity)} · Round ${selRec.heat}`) +
+          : `${activityLabel(selRec.activity)} · ${roundLabel(selRec.heat)}`) +
         (selRec.partial ? " · PARTIAL"
           : !latestIds.has(selRec.roundId) ? " · superseded" : "") +
         (selRec.endedAt
@@ -7086,9 +7582,20 @@ function awardsEl(rec) {
     .sort((a, b) => isPi
       ? ((+b.bestScore || 0) - (+a.bestScore || 0)) ||
         ((+b.scoreStep || 0) - (+a.scoreStep || 0))
+      : rec.activity === "distillation" && +rec.heat === 2.5
+      ? ((Number.isFinite(+a.matrixError) ? +a.matrixError : Infinity) -
+         (Number.isFinite(+b.matrixError) ? +b.matrixError : Infinity))
+      : rec.activity === "distillation"
+      ? (((a.status === "FINISHED" ? 0 : a.status === "FAILED" ? 1 : 2) -
+          (b.status === "FINISHED" ? 0 : b.status === "FAILED" ? 1 : 2)) ||
+         ((+b.rank || 0) - (+a.rank || 0)) ||
+         ((+a.rawIaeSum || +a.iae || 0) - (+b.rawIaeSum || +b.iae || 0)))
       : ((+b.rank || 0) - (+a.rank || 0)) ||
         ((+a.iae || 0) - (+b.iae || 0)));
-  const winner = (rec.partial || rec.practice) ? null : rec.awards?.winner;
+  const isStepTestRec = rec.activity === "distillation" &&
+    +rec.heat === 2.5;
+  const winner = (rec.partial || rec.practice) ? null
+    : isStepTestRec ? rec.awards?.closestMatrix : rec.awards?.winner;
   // Round 18: an award-ineligible student (first entry >10 s, or
   // missing joinedElapsed/softIae — the computeAwards gate) can
   // still top the rank-sorted display; mark them wherever the
@@ -7109,12 +7616,15 @@ function awardsEl(rec) {
   card.className = "winner-card";
   const kicker = document.createElement("div");
   kicker.className = "kicker";
-  kicker.textContent = isPi ? "Competition Winner" : "Round Winner";
+  kicker.textContent = isPi ? "Competition Winner"
+    : isStepTestRec ? "Closest Matrix (step test, unscored)"
+    : "Round Winner";
   const name = document.createElement("div");
   name.className = "winner-name";
   name.textContent = winnerRow?.name ||
     (rec.partial ? "No awards (partial)"
       : rec.practice ? "Practice re-run (not counted)"
+      : isStepTestRec ? "No measured matrix"
       : "No eligible winner");
   const meta = document.createElement("div");
   meta.className = "winner-meta";
@@ -7124,6 +7634,8 @@ function awardsEl(rec) {
         ? `${wallView() ? "" : " · "}Combined ${fmt(+winnerRow.bestScore)}` +
           ` · Kc ${winnerRow.kc}, τI ${winnerRow.tauI} s` +
           ` · Test 1 ${fmt(+winnerRow.scoreStep)} + Test 2 ${fmt(+winnerRow.scoreDist)}`
+        : isStepTestRec
+        ? `${wallView() ? "" : " · "}Matrix error ${(100 * (+winnerRow.matrixError || 0)).toFixed(1)}% · measured`
         : Number.isFinite(+winnerRow.score)
         ? `${wallView() ? "" : " · "}Score ${fmt(+winnerRow.score)}` +
           (winnerRow.status === "FAILED" ||
@@ -7131,21 +7643,27 @@ function awardsEl(rec) {
             ? " (frozen at failure)" : "") +
           (Number.isFinite(+winnerRow.scoreL)
             ? ` · Level ${fmt(+winnerRow.scoreL)}/500 · Temp ${fmt(+winnerRow.scoreT)}/500`
+            : Number.isFinite(+winnerRow.subTop)
+            ? ` · Top ${fmt(+winnerRow.subTop)}/500 · Bottom ${fmt(+winnerRow.subBot)}/500`
             : "") : "") +
       // "Error area" is the scored soft integral (beyond ±2%);
       // iae is raw. Label each as what it is, never swap them.
       // F12: Blending softIae/iae are level (%·s) + temp (°C·s)
       // combined — never label the sum as plain %·s.
       (winnerRow.softIae !== undefined && Number.isFinite(+winnerRow.softIae)
-        ? rec.activity === "blending"
+        ? rec.activity === "distillation"
+          ? ` · Error area ${fmt(+winnerRow.softIae)} °C·s (both ends, scored beyond ±0.5 °C)`
+          : rec.activity === "blending"
           ? ` · Error area ${fmt(+winnerRow.softIae)} (combined level %·s + temp °C·s, scored beyond bands)`
           : ` · Error area ${fmt(+winnerRow.softIae)} %·s (scored, beyond ±2%)` : "") +
       (winnerRow.iae !== undefined && Number.isFinite(+winnerRow.iae)
-        ? rec.activity === "blending"
+        ? rec.activity === "distillation"
+          ? ` · Raw IAE ${fmt(+winnerRow.iae)} °C·s (both ends)`
+          : rec.activity === "blending"
           ? ` · Raw IAE ${fmt(+winnerRow.iae)} (combined level %·s + temp °C·s)`
           : ` · Raw IAE ${fmt(+winnerRow.iae)} %·s` : "") +
       (isPi ? "" : winnerRow.status === "FAILED"
-        ? ` · ${winnerRow.cause || "failed"} ${fmt(+winnerRow.survived || 0)} s`
+        ? ` · ${winnerRow.tripCause || winnerRow.cause || "failed"} ${fmt(+(winnerRow.survivedS ?? winnerRow.survived) || 0)} s · no total`
         : /overflow/i.test(String(winnerRow.status || ""))
         ? ` · Overflow ${fmt(+winnerRow.survived || 0)} s` : " · Finished")
     : rows.length ? "No student was award-eligible this round"
@@ -7164,9 +7682,15 @@ function awardsEl(rec) {
     const val = document.createElement("b");
     val.textContent = isPi
       ? (Number.isFinite(+r.bestScore) ? fmt(+r.bestScore) : "—")
+      : rec.activity === "distillation" && +rec.heat === 2.5
+      ? (Number.isFinite(+r.matrixError)
+          ? `matrix error ${(100 * +r.matrixError).toFixed(1)}%` +
+            (r.matrixSource ? ` · ${String(r.matrixSource).toLowerCase()}` : "")
+          : (r.matrixSource ? String(r.matrixSource).toLowerCase() : "—"))
       : r.status === "FAILED"
-      ? `${r.cause || "failed"} ${fmt(+r.survived || 0)} s` +
-        (Number.isFinite(+r.score)
+      ? `${r.tripCause || r.cause || "failed"} ${fmt(+(r.survivedS ?? r.survived) || 0)} s` +
+        (rec.activity === "distillation" ? " · no total"
+          : Number.isFinite(+r.score)
           ? ` · score ${fmt(+r.score)} (frozen)` : "")
       : /overflow/i.test(String(r.status || ""))
       ? `Overflow ${fmt(+r.survived || 0)} s` +
@@ -7199,7 +7723,27 @@ function awardsEl(rec) {
                  value: auto.combined } : null,
         (v) => `Combined ${fmt(v)} / 2000 · tuned offline on the exact model`, rows),
     );
-  } else if (rec.activity === "blending") cards.append(
+  } else if (rec.activity === "distillation" && +rec.heat === 2.5)
+    cards.append(
+    awardCard("Closest Matrix", rec.awards?.closestMatrix,
+      (v) => `Matrix error ${(100 * +v).toFixed(1)}%`, rows),
+  ); else if (rec.activity === "distillation") cards.append(
+    awardCard("Both Ends", rec.awards?.bothEnds,
+      (v) => `Weaker end ${fmt(v)} / 500`, rows),
+    awardCard("Fastest Settle", rec.awards?.fastestSettle,
+      (v) => `Both bands in ${fmt(v)} s after the purity step`, rows),
+    ...( +rec.heat === 1 ? [awardCard("Smoothest Valves",
+      rec.awards?.smoothestValves,
+      (v) => `Total valve travel ${fmt(v)}%`, rows)] : []),
+    awardCard("Best Recovery", rec.awards?.bestRecovery,
+      (v) => `Amber excursion ${fmt(v)}`, rows),
+    ...( +rec.heat === 3 ? [awardCard("Best Decoupler",
+      rec.awards?.bestDecoupler,
+      (v) => `Score ${fmt(v)} / 1000`, rows)] : []),
+    ...(rec.awards?.closestMatrix ? [awardCard("Closest Matrix",
+      rec.awards.closestMatrix,
+      (v) => `Matrix error ${(100 * +v).toFixed(1)}%`, rows)] : []),
+  ); else if (rec.activity === "blending") cards.append(
     awardCard("Both Loops", rec.awards?.bothLoops,
       (v) => `Weaker loop ${fmt(v)} / 500`, rows),
     awardCard("Fastest Settle", rec.awards?.fastestSettle,
@@ -7235,6 +7779,20 @@ function awardsEl(rec) {
        ["Status", null], ["Kc", "kc"], ["τI s", "tauI"],
        ["Test 1", "scoreStep"], ["Test 2", "scoreDist"],
        ["Combined", "bestScore"]]
+    : rec.activity === "distillation" && +rec.heat === 2.5
+    ? [["#", null], ["Student", "who"],
+       ...(wallView() ? [] : [["Code", null]]),
+       ["Status", null], ["Matrix", "matrixSource"],
+       ["Matrix error", "matrixError"], ["Joined s", "joinedElapsed"]]
+    : rec.activity === "distillation"
+    ? [["#", null], ["Student", "who"],
+       ...(wallView() ? [] : [["Code", null]]),
+       ["Status", null], ["Score", "total"], ["Top", "subTop"],
+       ["Bottom", "subBot"], ["Trip cause", "tripCause"],
+       ["Survived s", "survivedS"], ["Settle s", "settleS"],
+       ["Valve travel %", "travelPct"], ["Peak top °C", "peakTop"],
+       ["Peak bot °C", "peakBot"], ["Low bot °C", "minBot"],
+       ["Matrix", "matrixSource"], ["Joined s", "joinedElapsed"]]
     : rec.activity === "blending"
     ? [["#", null], ["Student", "who"],
        ...(wallView() ? [] : [["Code", null]]),
@@ -7265,7 +7823,12 @@ function awardsEl(rec) {
       ...(wallView() ? [] : [displayCode(r.code)]),
       (r.status || "—") + ineligibleMark(r),
       ...cols.slice(wallView() ? 3 : 4).map(([, k]) =>
-        k === "cause" ? (r.cause && r.cause !== "none" ? r.cause : "—")
+        k === "cause" || k === "tripCause"
+          ? ((r.tripCause || r.cause) && (r.tripCause || r.cause) !== "none"
+              ? (r.tripCause || r.cause) : "—")
+        : k === "matrixSource" ? (r.matrixSource || "—")
+        : k === "matrixError" && Number.isFinite(+r[k]) && r[k] !== undefined
+          ? `${(100 * +r[k]).toFixed(1)}%`
         : Number.isFinite(+r[k]) && r[k] !== undefined
           ? fmt(+r[k]) + (k === "score" &&
               (r.status === "FAILED" ||
@@ -7303,6 +7866,7 @@ function standingsEl(records) {
   // Only the latest record per activity+heat counts (re-runs replace).
   const totals = new Map();   // uid -> { name, code, points, heats, wins }
   for (const rec of latestRecords()) {
+    if (!recordScored(rec)) continue; // step test: no standings
     const rows = Object.entries(rec.students || {})
       .map(([uid, s]) => ({ uid, ...s }))
       // Only FINISHED/OVERFLOW rows earn standings points (round
@@ -7325,10 +7889,22 @@ function standingsEl(records) {
         Number.isFinite(+r.softIae) &&
         (r.status !== "FINISHED" ||
           ((r.peakLevel == null || +r.peakLevel < 100) &&
-           (r.recoveryPeak == null || +r.recoveryPeak < 100))))
+           (r.recoveryPeak == null || +r.recoveryPeak < 100) &&
+           (rec.activity !== "distillation" ||
+            ((r.peakTop == null || +r.peakTop <= 82) &&
+             (r.peakBot == null || +r.peakBot <= 112) &&
+             (r.minBot == null || +r.minBot >= 98))))))
       .sort((a, b) => rec.activity === "pi-tuning"
         ? ((+b.bestScore || 0) - (+a.bestScore || 0)) ||
           ((+b.scoreStep || 0) - (+a.scoreStep || 0))
+        : rec.activity === "distillation"
+        ? (((a.status === "FINISHED" ? 0 : 1) -
+            (b.status === "FINISHED" ? 0 : 1)) ||
+           ((+b.rank || 0) - (+a.rank || 0)) ||
+           (a.status === "FINISHED"
+             ? ((+a.rawIaeSum || +a.iae || 0) - (+b.rawIaeSum || +b.iae || 0))
+             : (((+a.softIaeTop || 0) + (+a.softIaeBot || 0)) -
+                ((+b.softIaeTop || 0) + (+b.softIaeBot || 0)))))
         : ((+b.rank || 0) - (+a.rank || 0)) ||
           ((+a.iae || 0) - (+b.iae || 0)));
     let prevKey = null, prevPoints = 0;
@@ -7452,6 +8028,24 @@ function replayInterp(trace, t) {
 // samples plus the interpolated point at t). Frozen once the
 // trace ends, so an overflowed student's score stops there.
 function replayScoreSoFar(trace, t, activity) {
+  if (activity === "distillation") {
+    // Trace cols [t, pvTop, spTop, pvBot, spBot]; band +-0.5 C,
+    // 3.2 pts per C.s beyond band per end (spec S4).
+    const end = Math.min(t, trace.at(-1)[0]);
+    if (end <= trace[0][0]) return 1000;
+    const pts = trace.filter((p) => p[0] <= end);
+    if (pts.at(-1)[0] < end) pts.push(replayInterp(trace, end));
+    let softTop = 0, softBot = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dt = pts[i][0] - pts[i - 1][0];
+      softTop += (Math.max(0, Math.abs(pts[i-1][2]-pts[i-1][1])-0.5) +
+                  Math.max(0, Math.abs(pts[i][2]-pts[i][1])-0.5)) / 2 * dt;
+      softBot += (Math.max(0, Math.abs(pts[i-1][4]-pts[i-1][3])-0.5) +
+                  Math.max(0, Math.abs(pts[i][4]-pts[i][3])-0.5)) / 2 * dt;
+    }
+    return Math.max(0, 500 - 3.2 * softTop) +
+      Math.max(0, 500 - 3.2 * softBot);
+  }
   if (activity === "blending") {
     // Trace cols [t, level, levelSp, temp, tempSp]; travel unknown
     // from trace, so this is subscores only (labelled approx in UI
@@ -7509,7 +8103,7 @@ function replayStudents(rec) {
       award: isAward(r), trace,
       startT: trace ? trace[0][0] : null,
       endT: trace ? trace.at(-1)[0] : null,
-      cause: r.cause || "",
+      cause: r.tripCause || r.cause || "",
       overflowed: r.status === "OVERFLOW" || r.status === "FAILED" ||
         (trace !== null && trace.at(-1)[1] >= 99.9 &&
          r.status !== "FINISHED") };
@@ -7535,7 +8129,7 @@ function replayStatusText(s) {
   return s.status || "—";
 }
 function replayRoundTitle(rec) {
-  return `${activityLabel(rec.activity)} · Round ${rec.heat}`;
+  return `${activityLabel(rec.activity)} · ${roundLabel(rec.heat)}`;
 }
 // Compact message-only panel (no canvas, controls, or picker):
 // used for unreadable files; the no-trace states below hide the
@@ -7583,10 +8177,17 @@ function updateReplayPanel() {
       "No students selected — tick students below to overlay " +
       "their traces.";
   } else {
-    msg.textContent = "Coloured lines = PV (tank level) · red dashed " +
-      "= SP (target) · shaded band = ±2% (no score lost inside). " +
-      "Valve bars: solid = stem, hatched = gap to demand, " +
-      "dark tick = demand." +
+    msg.textContent = (replay.rec?.activity === "distillation"
+      ? "Coloured lines = top temperature · dashed same colour = " +
+        "bottom temperature · red dashed = top SP · shaded band = " +
+        "±0.5 °C (no score lost inside). "
+      : replay.rec?.activity === "blending"
+      ? "Coloured lines = level · dashed same colour = temperature · " +
+        "red dashed = level SP. "
+      : "Coloured lines = PV (tank level) · red dashed " +
+        "= SP (target) · shaded band = ±2% (no score lost inside). " +
+        "Valve bars: solid = stem, hatched = gap to demand, " +
+        "dark tick = demand. ") +
       (replay.notice ? ` ${replay.notice}` : "");
   }
 }
@@ -7721,12 +8322,15 @@ function drawReplay() {
   const pw = W - L - R, ph = H - T - B;
   const dur = replayDur();
   const t = Math.min(replay.t, dur);
-  const X = (v) => L + pw * v / dur, Y = (v) => T + ph * (1 - v / 100);
+  const yMax = replay.rec?.activity === "distillation" ? 120 : 100;
+  const yMin = replay.rec?.activity === "distillation" ? 60 : 0;
+  const X = (v) => L + pw * v / dur,
+    Y = (v) => T + ph * (1 - (v - yMin) / (yMax - yMin));
   const sel = replaySelected();
   g.clearRect(0, 0, W, H); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
   g.strokeStyle = "#ddd"; g.fillStyle = "#4d4d4d"; g.font = "12px sans-serif";
   g.lineWidth = 1; g.setLineDash([]);
-  for (const v of [0, 25, 50, 75, 100]) {
+  for (const v of (yMin ? [60, 75, 90, 105, 120] : [0, 25, 50, 75, 100])) {
     g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke();
     g.fillText(String(v), 14, Y(v) + 4);
   }
@@ -7750,8 +8354,9 @@ function drawReplay() {
       });
     };
     // Band polygon: step along sp+2, back along sp-2 (clipped).
-    const bandTop = (p) => Math.min(100, p[2] + 2);
-    const bandBot = (p) => Math.max(0, p[2] - 2);
+    const bandW = replay.rec?.activity === "distillation" ? 0.5 : 2;
+    const bandTop = (p) => Math.min(yMax, p[2] + bandW);
+    const bandBot = (p) => Math.max(yMin, p[2] - bandW);
     stepPath(bandTop);
     [...spPts].reverse().forEach((p, i, arr) => {
       g.lineTo(X(p[0]), Y(bandBot(p)));
@@ -7777,8 +8382,9 @@ function drawReplay() {
       g.strokeStyle = colour; g.lineWidth = 2.5; g.lineJoin = "round";
       g.stroke();
     }
-    if (replay.rec?.activity === "blending" && pts.length > 1) {
-      // Temperature PV dashed in the same colour (cols 3/4).
+    if ((replay.rec?.activity === "blending" ||
+         replay.rec?.activity === "distillation") && pts.length > 1) {
+      // Second PV dashed in the same colour (cols 3/4).
       g.beginPath();
       pts.forEach((p, i) =>
         i ? g.lineTo(X(p[0]), Y(p[3])) : g.moveTo(X(p[0]), Y(p[3])));
@@ -7813,7 +8419,9 @@ function drawReplay() {
     const chip = replay.chipEls.get(s.uid);
     if (chip) {
       chip.pv.textContent = cur
-        ? (replay.rec?.activity === "blending"
+        ? (replay.rec?.activity === "distillation"
+            ? `Top ${cur[1].toFixed(1)} °C · Bot ${cur[3].toFixed(1)} °C`
+            : replay.rec?.activity === "blending"
             ? `Level ${cur[1].toFixed(1)}% · Temp ${cur[3].toFixed(1)} °C`
             : `PV ${cur[1].toFixed(1)}%`) : "PV —";
       chip.sc.textContent = cur
@@ -7829,9 +8437,15 @@ function drawReplay() {
       if (cur) {
         const stem = Math.max(0, Math.min(100, cur[4]));
         const cmd = Math.max(0, Math.min(100, cur[3]));
+        // Cols 3/4 are temperatures for blending/distillation,
+        // not valve demand/stem: no valve bar to draw.
+        v.bar.style.display = (replay.rec?.activity === "blending" ||
+          replay.rec?.activity === "distillation") ? "none" : "";
         MtValve.bar(v.bar, cmd, stem);
         v.cmd.style.display = "";
-        v.vnums.textContent = replay.rec?.activity === "blending"
+        v.vnums.textContent = replay.rec?.activity === "distillation"
+          ? `Bot ${cur[3].toFixed(0)} °C`
+          : replay.rec?.activity === "blending"
           ? `Temp ${cur[3].toFixed(0)} °C` : `OP ${stem.toFixed(0)}%`;
       } else {
         MtValve.bar(v.bar, 0, 0);
@@ -7850,7 +8464,11 @@ function drawReplay() {
   if (sel.length === 1) {
     const s = sel[0];
     const cur = replayInterp(s.trace, Math.min(t, s.endT));
-    read.textContent = replay.rec?.activity === "blending"
+    read.textContent = replay.rec?.activity === "distillation"
+      ? `Top ${cur[1].toFixed(1)} °C (SP ${cur[2].toFixed(1)} °C) · ` +
+        `Bottom ${cur[3].toFixed(1)} °C (SP ${cur[4].toFixed(1)} °C) · ` +
+        `Score so far ${Math.round(replayScoreSoFar(s.trace, t, "distillation"))}`
+      : replay.rec?.activity === "blending"
       ? `Level ${cur[1].toFixed(1)}% (SP ${cur[2].toFixed(1)}%) · ` +
         `Temp ${cur[3].toFixed(1)} °C (SP ${cur[4].toFixed(1)} °C) · ` +
         `Score so far ${Math.round(replayScoreSoFar(s.trace, t, "blending"))} (before travel)`
@@ -8072,14 +8690,17 @@ const csvCell = (v) => {
 const CSV_HEADER = ["student","code","unit","round","status","score",
   "error_area_pct_s","raw_iae_pct_s","survived_s","settle_s",
   "overshoot_pct","peak_pct","valve_travel_pct","awards",
-  "superseded","partial","pending","ended_at"];
+  "superseded","partial","pending","ended_at",
+  "sub_top","sub_bot","trip_cause","matrix_source","matrix_error"];
 function buildResultsCsv(records, latestIds) {
   const awardNamesFor = (rec) => ({ winner: "Round Winner",
     fastestSettle: rec.activity === "disturbance-rejection"
       ? "Fastest Recovery" : "Fastest Settle",
     leastOvershoot: "Least Overshoot",
     smoothestValve: "Smoothest Valve", bestRecovery: "Best Recovery",
-    bothLoops: "Both Loops", smoothestValves: "Smoothest Valves" });
+    bothLoops: "Both Loops", smoothestValves: "Smoothest Valves",
+    bothEnds: "Both Ends", closestMatrix: "Closest Matrix",
+    bestDecoupler: "Best Decoupler" });
   const lines = [CSV_HEADER.join(",")];
   for (const rec of records) {
     for (const [uid, r] of Object.entries(rec.students || {})) {
@@ -8088,13 +8709,19 @@ function buildResultsCsv(records, latestIds) {
           (rec.awards[k].uid === uid ||
            (rec.awards[k].name === r.name && rec.awards[k].code === r.code)))
         .map(([, label]) => label).join("; ");
+      const is300 = rec.activity === "distillation";
       lines.push([r.name, r.code, activityLabel(rec.activity), rec.heat,
-        r.status, r.score, r.softIae, r.iae, r.survived,
-        r.settleTime, r.overshoot, r.peakLevel, r.valveTravel, won,
+        r.status, is300 ? (r.total ?? "") : r.score, r.softIae,
+        is300 ? r.rawIaeSum : r.iae, is300 ? r.survivedS : r.survived,
+        is300 ? (r.settleS ?? "") : r.settleTime, r.overshoot,
+        is300 ? r.peakBot : r.peakLevel,
+        is300 ? r.travelPct : r.valveTravel, won,
         latestIds.has(rec.roundId) ? "" : "superseded",
         rec.partial ? "partial" : rec.practice ? "practice" : "",
         rec.pending ? "pending" : "",
         rec.endedAt ? new Date(rec.endedAt).toISOString() : "",
+        r.subTop ?? "", r.subBot ?? "", r.tripCause ?? "",
+        r.matrixSource ?? "", r.matrixError ?? "",
       ].map(csvCell).join(","));
     }
   }
@@ -8229,11 +8856,35 @@ const DETAIL_FIELDS = [
     "Score on the test where the drain changes and the target stays put."],
   ["submitted", "Submitted", "",
     "Whether this student has submitted their best tuning."],
+  ["total", "Score (both ends)", "points",
+    "Top subscore + bottom subscore, 500 points per end."],
+  ["subTop", "Top subscore", "/ 500",
+    "500 minus 3.2 per °C·s the top temperature sat beyond ±0.5 °C of target."],
+  ["subBot", "Bottom subscore", "/ 500",
+    "500 minus 3.2 per °C·s the bottom temperature sat beyond ±0.5 °C of target."],
+  ["pvTop", "Top temperature", "°C",
+    "Trip if it goes over 82 °C."],
+  ["pvBot", "Bottom temperature", "°C",
+    "Trip if it falls under 98 °C or goes over 112 °C."],
+  ["spTop", "Top target (SP)", "°C", "Where the top temperature is asked to sit."],
+  ["spBot", "Bottom target (SP)", "°C", "Where the bottom temperature is asked to sit."],
+  ["loadPct", "Column load", "% of flood",
+    "Outside 30–100% for 5 s trips the column (weeping / flooding)."],
+  ["demR", "Reflux demand", "% open", "Where the reflux valve was told to go."],
+  ["stemR", "Reflux valve (actual)", "% open", "Where the reflux valve really is."],
+  ["demS", "Steam demand", "% open", "Where the steam valve was told to go."],
+  ["stemS", "Steam valve (actual)", "% open", "Where the steam valve really is."],
+  ["tripCause", "Trip cause", "", "Why this student's round ended."],
+  ["matrixSource", "Matrix source", "",
+    "MEASURED = their own step test; PARTIAL = one test measured; FALLBACK = did not measure."],
+  ["matrixError", "Matrix error", "",
+    "Relative error of the entered gain matrix; lower is closer."],
 ];
 const DETAIL_STATUS = {
   STANDBY: "Waiting to start", COUNTDOWN: "Countdown — about to start",
   RUNNING: "Playing now", FINISHED: "Finished the round",
   OVERFLOW: "Overflowed — round over for this student",
+  FAILED: "Tripped — round over for this student",
   ENDED: "Round ended",
 };
 function showCardDetail(uid) {
@@ -8261,6 +8912,18 @@ function showCardDetail(uid) {
     p.textContent = text;
     scorebox.appendChild(p);
   };
+  if (s.activity === "distillation") {
+    para("500 points per end. While a temperature is inside " +
+      "±0.5 °C of its target (SP), that end loses nothing.");
+    para("Outside the band, that end loses 3.2 points for each " +
+      "°C beyond the band, per second. Top + bottom = total.");
+    if (Number.isFinite(+data.subTop) && Number.isFinite(+data.subBot))
+      para(`This student: top ${(+data.subTop).toFixed(0)}/500 + ` +
+        `bottom ${(+data.subBot).toFixed(0)}/500` +
+        (data.status === "FAILED" ? " at trip — no total."
+          : ` = ${((+data.subTop) + (+data.subBot)).toFixed(0)} points.`),
+        "worked");
+  } else {
   para("You start with 1000 points. While the level is inside the " +
     "band ±2% of the target (SP), you lose nothing.");
   para("Every second outside the band, you lose 1.7 points for " +
@@ -8279,6 +8942,7 @@ function showCardDetail(uid) {
     para("This tank overflowed, so the score froze at that moment " +
       "and stopped changing. Overflowed students rank below " +
       "everyone who finished, ordered by how long they survived.", "worked");
+  }
   }
   const fields = document.createElement("div");
   fields.className = "fields";
@@ -9943,6 +10607,167 @@ function syncTestRound() {
     }
     return;
   }
+  if (config.activeActivity === "distillation") {
+    // Deterministic simulated class via the shipped core
+    // (unit300-core.js), strategy by index like the blending seed:
+    // coordinated / weak / overcorrecting manual, one-valve-only,
+    // do-nothing; tuning variants in Round 2; measured-matrix
+    // variants (+ fallback/partial) in Round 3. Every sync
+    // recomputes from elapsed — the previous fallback wrote only
+    // when roundId changed, freezing the class in COUNTDOWN with a
+    // prefilled score (F07) for the whole round. Pre-start data
+    // carries no total/score and rank 0, exactly as student
+    // reportData() does before the start.
+    const heat = [1, 2, 2.5, 3].includes(+config.heat) ? +config.heat : 1;
+    const elapsed = Number.isFinite(+config.startAt)
+      ? (now + serverOffset - +config.startAt) / 1000 : null;
+    const dur = heatDuration("distillation", heat) ?? 130;
+    const preStart = elapsed === null || elapsed < 0;
+    const target = elapsed === null ? 0
+      : Math.min(dur, Math.max(0, elapsed));
+    const stripPreStart = (d) => {
+      if (!preStart) return d;
+      delete d.total; delete d.score;
+      d.subTop = 0; d.subBot = 0; d.bothEnds = 0; d.rank = 0;
+      return d;
+    };
+    // Seeded step-test record: measured matrix per student (one
+    // fallback, one partial — Closest Matrix is MEASURED-only).
+    const stepSeed = (i) => {
+      const strat = i % 8, e = (strat - 3) * 0.012 + 0.006 + (i % 3) * 0.004;
+      const entered = strat === 6 ? [-0.15, 0.05, -0.05, 0.15]
+        : [-0.20 + e, 0.18 - e * 0.7, -0.15 + e * 0.5, 0.22 - e];
+      const source = strat === 6 ? "FALLBACK"
+        : strat === 7 ? "PARTIAL" : "MEASURED";
+      const trueM = [-0.20, 0.18, -0.15, 0.22];
+      const mErr = Math.hypot(...entered.map((v, k) => v - trueM[k])) /
+        Math.hypot(...trueM);
+      return stripPreStart({ heat, roundId: config.roundId,
+        status: preStart ? "COUNTDOWN"
+          : elapsed >= 150 ? "FINISHED" : "RUNNING",
+        pvTop: 76, pvBot: 104, spTop: 76, spBot: 104, loadPct: 42,
+        survivedS: target, joinedElapsed: 0,
+        matrixSource: source,
+        matrixEntered00: +entered[0].toFixed(3),
+        matrixEntered01: +entered[1].toFixed(3),
+        matrixEntered10: +entered[2].toFixed(3),
+        matrixEntered11: +entered[3].toFixed(3),
+        ...(source === "MEASURED"
+          ? { matrixError: +mErr.toFixed(3) } : {}),
+        rank: preStart ? 0
+          : Math.max(0, 1000 - 100 * Math.min(mErr, 10)) });
+    };
+    // Fallback if the core module ever fails to load: still advance
+    // with elapsed, per-student spread, no prefilled score.
+    const fallbackSeed = (i) => {
+      const softTop = 18 + ((i * 37) % 90), softBot = 16 + ((i * 53) % 90);
+      const subTop = Math.max(0, 500 - 3.2 * softTop);
+      const subBot = Math.max(0, 500 - 3.2 * softBot);
+      const frac = dur ? target / dur : 0;
+      return stripPreStart({ heat, roundId: config.roundId,
+        status: preStart ? "COUNTDOWN"
+          : elapsed >= dur ? "FINISHED" : "RUNNING",
+        pvTop: 75 + ((i % 5) - 2) * 0.4, pvBot: 105 + ((i % 4) - 1.5) * 0.4,
+        spTop: 75, spBot: 105, loadPct: 42 + (i % 7),
+        softIaeTop: +(softTop * frac).toFixed(2),
+        softIaeBot: +(softBot * frac).toFixed(2),
+        rawIaeSum: +((softTop + softBot) * 1.4 * frac).toFixed(2),
+        subTop: +subTop.toFixed(2), subBot: +subBot.toFixed(2),
+        total: +(subTop + subBot).toFixed(2),
+        bothEnds: +Math.min(subTop, subBot).toFixed(2),
+        travelPct: 80 + (i * 29) % 240, survivedS: target,
+        peakTop: 77 + (i % 4) * 0.5, peakBot: 106 + (i % 3) * 0.5,
+        minBot: 102.5, peakLoadPct: 55 + (i % 6) * 4, minLoadPct: 40,
+        amberEntered: 0, recovered: 0, settledAtEnd: 1,
+        joinedElapsed: 0, rank: 1000 + subTop + subBot });
+    };
+    const runSeeded = (i, collect) => {
+      const strat = i % 8;
+      let opts = {};
+      if (heat === 3) {
+        if (strat === 7)
+          opts = { matrix: [[-0.15, 0.05], [-0.05, 0.15]],
+            matrixSource: "PARTIAL" };
+        else if (strat !== 6) {
+          const e = (strat - 3) * 0.012 + 0.006 + (i % 3) * 0.004;
+          opts = { matrix: [[-0.20 + e, 0.18 - e * 0.7],
+                    [-0.15 + e * 0.5, 0.22 - e]],
+            matrixSource: "MEASURED" };
+        } // strat 6: no matrix -> labelled FALLBACK
+      }
+      const g = distCore.createState(heat, config.jitter300, opts);
+      if (heat === 2) {
+        const tun = [[5, 18, 5.3, 22], [2.5, 30, 2.6, 36],
+          [9, 12, 9.5, 14], [0.8, 60, 0.8, 60], [5, 18, 0.5, 60],
+          [12, 8, 12, 9], [3.5, 24, 3.8, 28], [5, 18, 5.3, 22]][strat];
+        const f = 1 + ((i * 37) % 5 - 2) * 0.04;
+        g.loops[0].setTuning(tun[0] * f, tun[1]);
+        g.loops[1].setTuning(tun[2] * f, tun[3]);
+      }
+      const pts = [], bpts = [];
+      let guard = 0;
+      while (!g.done && g.t + 0.05 <= target + 1e-9 && guard++ < 20000) {
+        if (heat === 1 && g.t >= g.stepT) {
+          const eTop = g.plant.top - g.sp[0];
+          const eBot = g.sp[1] - g.plant.bot;
+          const cl = (v) => Math.min(100, Math.max(0, v));
+          if (strat === 5) { /* do nothing */ }
+          else if (strat === 3) g.manDem = [cl(35 + 14 * eTop), 38];
+          else if (strat === 4) g.manDem = [35, cl(38 + 14 * eBot)];
+          else if (strat === 0 || strat === 7)
+            g.manDem = [cl(35 + 14 * eTop - 6 * eBot),
+                        cl(38 + 14 * eBot - 6 * eTop)];
+          else {
+            const k = [16, 9, 26, 14, 14, 0, 40, 12][strat] *
+              (1 + ((i * 37) % 5 - 2) * 0.04);
+            g.manDem = [cl(35 + k * eTop), cl(38 + k * eBot)];
+          }
+        }
+        distCore.stepGame(g, 0.05);
+        if (collect && (Math.abs(g.t % 2) < 0.026 || g.done)) {
+          pts.push([+g.t.toFixed(1), +g.plant.top.toFixed(1)]);
+          bpts.push([+g.t.toFixed(1), +g.plant.bot.toFixed(1)]);
+        }
+      }
+      return { g, pts, bpts };
+    };
+    let i = 0;
+    for (const [uid, s] of students) {
+      s.activity = "distillation";
+      if (!config.roundId) {
+        delete s.roundId; delete s.data.roundId;
+        s.data = { heat, status: "STANDBY", pvTop: 76, pvBot: 104,
+          spTop: 76, spBot: 104, loadPct: 42, rank: 0,
+          joinedElapsed: 0 };
+        s.t = 0;
+      } else if (heat === 2.5) {
+        s.roundId = config.roundId; s.t = target;
+        s.data = stepSeed(i);
+      } else if (distCore?.createState && distCore?.stepGame &&
+          distCore?.metrics && distCore?.statusOf) {
+        try {
+          const { g, pts, bpts } = runSeeded(i, true);
+          s.roundId = config.roundId; s.t = g.t;
+          s.data = stripPreStart({ ...distCore.metrics(g),
+            status: preStart ? "COUNTDOWN"
+              : distCore.statusOf(g, "RUNNING"),
+            roundId: config.roundId });
+          history[uid] = { ...(history[uid] || {}),
+            pvTop: pts, pvBot: bpts };
+          mergePoints(uid, { pvTop: pts, pvBot: bpts });
+        } catch {
+          s.roundId = config.roundId; s.t = target;
+          s.data = fallbackSeed(i);
+        }
+      } else {
+        s.roundId = config.roundId; s.t = target;
+        s.data = fallbackSeed(i);
+      }
+      if (s.connected) s.serverTs = now;
+      i++;
+    }
+    return;
+  }
   const heat = Number.isFinite(+config.heat) ? +config.heat : 1;
   const duration = heatDuration(config.activeActivity || "tank-level",
     heat) ?? 85;
@@ -10081,7 +10906,10 @@ if (TEST) {
     for (const [uid, s] of students) {
       if (!s.connected) continue;
       if (config.activeActivity === "pi-tuning" ||
-          config.activeActivity === "blending") { s.serverTs = now; continue; }
+          config.activeActivity === "blending" ||
+          config.activeActivity === "distillation") {
+        s.serverTs = now; continue;
+      }
       s.data.heat = +config.heat || 1;
       if (s.data.status !== "FINISHED") {
         s.data.score = Math.max(0,

@@ -54,6 +54,9 @@
           },
           "roomEpoch": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000 && (data.exists() === false || newData.val() >= data.val())"
+          },
+          "practiceRun": {
+            ".validate": "newData.isBoolean()"
           }
         },
         "history": {
@@ -68,7 +71,7 @@
                   ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
                 },
                 "1": {
-                  ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                  ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                 }
               }
             },
@@ -190,16 +193,16 @@
                     ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
                   },
                   "1": {
-                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                   },
                   "2": {
-                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                   },
                   "3": {
-                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                   },
                   "4": {
-                    ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                   }
                 }
               }
@@ -320,6 +323,162 @@
               },
               "submitted": {
                 ".validate": "newData.isBoolean()"
+              },
+              "pvTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "pvBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "spTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 70 && newData.val() <= 80"
+              },
+              "spBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 110"
+              },
+              "loadPct": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+              },
+              "demR": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "demS": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "stemR": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "stemS": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "survivedS": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360"
+              },
+              "softIaeTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"
+              },
+              "softIaeBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"
+              },
+              "rawIaeSum": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4000"
+              },
+              "subTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+              },
+              "subBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+              },
+              "bothEnds": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+              },
+              "total": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+              },
+              "travelPct": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000"
+              },
+              "settleS": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 130"
+              },
+              "peakTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "peakBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "minBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "peakLoadPct": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+              },
+              "minLoadPct": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200"
+              },
+              "amberEntered": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "recovered": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "settledAtEnd": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "practiceRun": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "bestRecovery": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "kc301": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15"
+              },
+              "kc302": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15"
+              },
+              "ti301": {
+                ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 60"
+              },
+              "ti302": {
+                ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 60"
+              },
+              "matrixError": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+              },
+              "stepTest": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2"
+              },
+              "stepDeltaU": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+              },
+              "stepBaseTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "stepBaseBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "stepFinalTop": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "stepFinalBot": {
+                ".validate": "newData.isNumber() && newData.val() >= 40 && newData.val() <= 140"
+              },
+              "matrixEntered00": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixEntered01": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixEntered10": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixEntered11": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixUsed00": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixUsed01": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixUsed10": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "matrixUsed11": {
+                ".validate": "newData.isNumber() && newData.val() >= -0.45 && newData.val() <= 0.45"
+              },
+              "tripCause": {
+                ".validate": "newData.isString() && (newData.val() === 'TOP_HIGH' || newData.val() === 'BOTTOM_LOW' || newData.val() === 'BOTTOM_HIGH' || newData.val() === 'FLOODING' || newData.val() === 'WEEPING' || newData.val() === 'none')"
+              },
+              "matrixSource": {
+                ".validate": "newData.isString() && (newData.val() === 'MEASURED' || newData.val() === 'PARTIAL' || newData.val() === 'FALLBACK')"
+              },
+              "stepPhase": {
+                ".validate": "(newData.isString() && newData.val().length <= 32) || newData.isNumber()"
+              },
+              "cause": {
+                ".validate": "newData.isString() && newData.val().length <= 32"
               }
             },
             "name": {
@@ -342,7 +501,7 @@
                     ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
                   },
                   "1": {
-                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 110"
+                    ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 140"
                   }
                 }
               }

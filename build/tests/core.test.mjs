@@ -307,8 +307,9 @@ check("advance negative/zero dt no-op",
 // 9. Registry shape vs spec §2/§6
 {
   const tank = activityById("tank-level");
-  check("registry: 4 units 100/110/200/300",
-    ACTIVITIES.map(a=>a.unit).join() === "100,110,200,300");
+  check("registry: 5 units 100/110/200/210/300",
+    ACTIVITIES.length === 5 &&
+    ACTIVITIES.map(a=>a.unit).join() === "100,110,200,210,300");
   check("registry tank heats labels/targets (peak then down)",
     tank.heats.map(h=>`${h.heat}:${h.peakTarget}->${h.target}:${h.duration}`).join() === "1:57->49:75,2:83->75:65,3:93->85:65" &&
     tank.heats[1].label === "Round 2 · to 83%, then down to 75%",
@@ -333,16 +334,21 @@ check("advance negative/zero dt no-op",
     b.fields.every(f=>reportFields.includes(f)));
   b.fields.push("MUTATED");
   check("boardConfigFor deep copy", !boardConfigFor("tank-level").fields.includes("MUTATED"));
-  // Unit 200 (contract §14): UNLOCKED v3.3.0 (user go
-  // 2026-12-28); Unit 300 remains a bare placeholder.
-  check("110+200 available w/ pages; 300 placeholder",
+  // Unit 200 UNLOCKED v3.3.0 (user go 2026-12-28); Units 210+300
+  // UNLOCKED v3.4.0 (muse_moeterm_u300_deploy_20261229_r1). The
+  // legacy "cascade-reactor" placeholder id is gone.
+  check("110+200+210+300 available w/ pages; no placeholder",
     ACTIVITIES.filter(a=>a.id==="pi-tuning")
       .every(a=>a.available && a.page==="pi-tuning.html") &&
     ACTIVITIES.filter(a=>a.id==="disturbance-rejection")
       .every(a=>a.available && a.page==="unit110.html" &&
         a.heats.length===3 && a.board) &&
-    ACTIVITIES.filter(a=>a.id==="cascade-reactor")
-      .every(a=>!a.available && !a.page && !a.board && !a.heats.length));
+    ACTIVITIES.filter(a=>a.id==="blending")
+      .every(a=>a.available && a.page==="unit210.html" &&
+        a.heats.length===3 && a.board) &&
+    ACTIVITIES.filter(a=>a.id==="distillation")
+      .every(a=>a.available && a.page==="unit300.html" && a.board) &&
+    !activityById("cascade-reactor"));
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);

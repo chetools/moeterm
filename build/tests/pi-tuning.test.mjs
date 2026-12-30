@@ -122,11 +122,13 @@ check("board sorts by submitted, hides tuning/scores",
     ["kc","tauI","bestScore","scoreStep","scoreDist"].includes(f)));
 check("tank-level registry unchanged", activityById("tank-level").available &&
   activityById("tank-level").heats.length === 3);
-check("110 wired, 300 placeholder unchanged",
+check("110 wired, 210+300 unlocked v3.4.0, placeholder gone",
   activityById("disturbance-rejection").available &&
   activityById("disturbance-rejection").heats.length === 3 &&
-  ACTIVITIES.filter((a) => a.id === "cascade-reactor")
-    .every((a) => !a.available && !a.board && !a.heats.length));
+  activityById("blending").available &&
+  activityById("distillation").available &&
+  activityById("distillation").page === "unit300.html" &&
+  !ACTIVITIES.some((a) => a.id === "cascade-reactor"));
 
 // Rules: new states/fields accepted, bounds present, old states intact
 const rules = readFileSync(new URL("../firebase/database.rules.json",

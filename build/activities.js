@@ -166,10 +166,11 @@ export const ACTIVITIES = [
     unit: 210,
     title: "Blending Tank — Interacting Loops",
     subtitle: "Level + temperature together · Manual, then paired vs ratio AUTO · Trip 35/70 °C",
-    // Wired locally 2026-12-28, LOCKED until separate deploy go
-    // (UNIT210-LIVE-TEST.md). Spec: moeterm-unit210/UNIT210-SPEC.md.
+    // Wired locally 2026-12-28; UNLOCKED v3.4.0 (Unit 210 + 300
+    // deploy, muse_moeterm_u300_deploy_20261229_r1).
+    // Spec: moeterm-unit210/UNIT210-SPEC.md.
     page: "unit210.html",
-    available: false,
+    available: true,
     heats: [
       { heat: 1, label: "Round 1 · MANUAL — you are both controllers",
         target: 62, peakTarget: 68, tempTarget: 50, finalStepT: 92, peakStepT: 36,
@@ -217,18 +218,129 @@ export const ACTIVITIES = [
     awardMetrics: ["bothLoops", "settleTime", "overshoot", "valveTravel", "peakLevel"],
   },
   {
-    // Placeholder for Unit 300 (not wired): id kept as the legacy
-    // "cascade-reactor" because build/tests reference it; the
-    // student-facing title/subtitle name the actual unit.
-    id: "cascade-reactor",
+    // Unit 300 distillation, UNLOCKED v3.4.0
+    // (muse_moeterm_u300_deploy_20261229_r1). Spec:
+    // moeterm-unit300/UNIT300-SPEC.md. Board/report field names are
+    // the spec §7 frozen field dictionary (pvTop/pvBot, spTop/spBot,
+    // loadPct, demR/demS, stemR/stemS, tripCause, survivedS,
+    // softIaeTop/softIaeBot, subTop/subBot/total, travelPct,
+    // settleS, kc301/ti301/kc302/ti302) — the unit300 reporter and
+    // roster snapshot/awards must emit/consume exactly these names.
+    // Derived award fields (not in the §7 dictionary, defined here):
+    // bothEnds = min(subTop, subBot); bestRecovery = peak amber
+    // excursion ratio capped at 1.0 (§6); matrixError = relative
+    // Frobenius error of the entered gain matrix (§6 Closest Matrix).
+    id: "distillation",
     unit: 300,
     title: "Distillation Column — Interacting Loops",
     subtitle: "TIC-301 top · TIC-302 bottom · interacting loops",
-    page: null,
-    available: false,
-    heats: [],
-    board: null,
-    awardMetrics: [],
+    page: "unit300.html",
+    available: true,
+    // Three scored rounds on identical targets (spec §2: 130 s,
+    // purity step 76/104 -> 74/106 °C at nominal 10 s, reverse at
+    // 68 s, extra move 75/105 °C at 98 s; instants jitter ±4 s)
+    // plus the unscored step-test stage between Rounds 2 and 3
+    // (spec §3), modelled as heat 2.5 so arm/start ordering is the
+    // array order and config.heat stays numeric; scored:false and
+    // stage:"steptest" mark it (spec heatId "steptest"). Generic
+    // target/peakTarget/finalStepT/peakStepT mirror the TOP end for
+    // roster code written against the single-PV units; top*/bot*
+    // fields are authoritative. No h0: there is no level PV.
+    heats: [
+      { heat: 1, label: "Round 1 · MANUAL — you are both controllers",
+        target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
+        duration: 130, mode: "MANUAL", scored: true,
+        startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
+        topTarget: 75, botTarget: 105,
+        schedule: "76/104 °C → purity 74/106 °C ~10 s → back 76/104 °C ~68 s → 75/105 °C ~98 s (steps jitter ±4 s; valves locked until the first step)" },
+      { heat: 2, label: "Round 2 · AUTO paired PI — the loops fight",
+        target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
+        duration: 130, mode: "AUTO PAIRED", scored: true,
+        startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
+        topTarget: 75, botTarget: 105,
+        schedule: "identical targets to Round 1: TIC-301 reflux→top, TIC-302 steam→bottom, single-loop tuning — detune live" },
+      { heat: 2.5, label: "Step test · measure the gain matrix (unscored)",
+        target: 76, peakTarget: 76, finalStepT: 90, peakStepT: 0,
+        duration: 360, mode: "STEP TEST", scored: false,
+        stage: "steptest",
+        startTop: 76, startBot: 104, topTarget: 76, botTarget: 104,
+        schedule: "two +20-point step tests (reflux, then steam) from 35/38% valves at 76/104 °C; record each settled end; ~4 min, 6 min timeout, no score" },
+      { heat: 3, label: "Round 3 · AUTO decoupled — your measured matrix",
+        target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
+        duration: 130, mode: "AUTO DECOUPLED", scored: true,
+        startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
+        topTarget: 75, botTarget: 105,
+        schedule: "identical targets/instants redrawn: decoupler from your own measured matrix (fallback labelled if you did not measure)" },
+    ],
+    // Step-test stage model (spec §3): fixed order reflux then
+    // steam, +20-point demand step, other valve held at start,
+    // Record from 45 s, hard timeout 90 s per test, 6-minute
+    // activity timeout; matrix order [reflux→top, steam→top,
+    // reflux→bottom, steam→bottom].
+    stepTest: {
+      stage: "steptest", afterHeat: 2, beforeHeat: 3, scored: false,
+      duration: 360, budgetS: 240, stepPoints: 20,
+      startValves: { reflux: 35, steam: 38 },
+      startTop: 76, startBot: 104,
+      tests: [
+        { id: "reflux", label: "Test 1 · reflux FV-301 +20 (35% → 55%)",
+          valve: "reflux", from: 35, to: 55, recordFromS: 45, timeoutS: 90 },
+        { id: "steam", label: "Test 2 · steam FV-302 +20 (38% → 58%)",
+          valve: "steam", from: 38, to: 58, recordFromS: 45, timeoutS: 90 },
+      ],
+      matrixOrder: ["refluxTop", "steamTop", "refluxBot", "steamBot"],
+      entryTolerance: 0.03, magnitudeClamp: [0.05, 0.45],
+      fallbackMatrix: [-0.15, 0.05, -0.05, 0.15],
+    },
+    board: {
+      sortBy: "rank", sortDir: "desc", plot: "dual",
+      sparkKey: "pvTop", sparkKey2: "pvBot",
+      sparkMin: 65, sparkMax: 115,
+      fields: ["status", "tripCause", "pvTop", "pvBot", "loadPct",
+        "survivedS", "total"],
+      labels: {
+        rank: "Rank", status: "Status", tripCause: "Trip cause",
+        pvTop: "Top temp", pvBot: "Bottom temp",
+        spTop: "Top SP", spBot: "Bottom SP",
+        loadPct: "Column load", total: "Score",
+        subTop: "Top score", subBot: "Bottom score",
+        softIaeTop: "Top error area", softIaeBot: "Bottom error area",
+        rawIaeSum: "Raw error area (both ends)",
+        travelPct: "Valve travel", settleS: "Settle time",
+        survivedS: "Survived",
+        demR: "Reflux demand", demS: "Steam demand",
+        stemR: "Reflux valve (actual)", stemS: "Steam valve (actual)",
+        peakTop: "Peak top", peakBot: "Peak bottom", minBot: "Low bottom",
+        peakLoadPct: "Peak load", minLoadPct: "Low load",
+        bothEnds: "Both Ends", bestRecovery: "Best Recovery",
+        matrixError: "Closest Matrix (error)",
+        kc301: "TIC-301 Kc", ti301: "TIC-301 τI",
+        kc302: "TIC-302 Kc", ti302: "TIC-302 τI",
+      },
+      units: { pvTop: "°C", pvBot: "°C", spTop: "°C", spBot: "°C",
+        loadPct: "% flood", softIaeTop: "°C·s", softIaeBot: "°C·s",
+        rawIaeSum: "°C·s", travelPct: "%", settleS: "s", survivedS: "s",
+        demR: "%", demS: "%", stemR: "%", stemS: "%",
+        peakTop: "°C", peakBot: "°C", minBot: "°C",
+        peakLoadPct: "% flood", minLoadPct: "% flood",
+        ti301: "s", ti302: "s" },
+      precisions: { rank: "0", pvTop: "1", pvBot: "1", spTop: "0",
+        spBot: "0", loadPct: "0", total: "0", subTop: "0", subBot: "0",
+        softIaeTop: "0", softIaeBot: "0", rawIaeSum: "0",
+        travelPct: "0", settleS: "1", survivedS: "1",
+        demR: "0", demS: "0", stemR: "0", stemS: "0",
+        peakTop: "1", peakBot: "1", minBot: "1",
+        peakLoadPct: "0", minLoadPct: "0",
+        bothEnds: "0", bestRecovery: "2", matrixError: "3",
+        kc301: "2", ti301: "0", kc302: "2", ti302: "0" },
+    },
+    // Spec §6 awards as metric fields: Both Ends (bothEnds),
+    // Smoothest Valves (travelPct, Round 1), Fastest Settle
+    // (settleS), Best Recovery (bestRecovery), Closest Matrix
+    // (matrixError, step test), Best Decoupler (total, Round 3
+    // measured-matrix finishers).
+    awardMetrics: ["bothEnds", "travelPct", "settleS", "bestRecovery",
+      "matrixError", "total"],
   },
 ];
 

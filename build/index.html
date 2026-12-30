@@ -535,6 +535,34 @@
               neglected tank; over 10 s late loses awards.</li>
           </ul>
         </details>
+        <details class="howto">
+          <summary><h3>Unit 300 — how to play</h3></summary>
+          <ul>
+            <li><b>Both ends at once.</b> Reflux (FV-301) and steam
+              (FV-302) each move <em>both</em> temperatures: more
+              reflux cools both ends, more steam warms both. Hold
+              the top and bottom targets together for 130 s.</li>
+            <li><b>Trips end your round:</b> top over 82&nbsp;°C,
+              bottom under 98&nbsp;°C or over 112&nbsp;°C, or the
+              column load outside 30–100% of flood for 5 s
+              (flooding / weeping). A tripped round shows no total.</li>
+            <li><b>Score:</b> 500 points per end. Inside &plusmn;0.5&nbsp;°C
+              of target is free; outside you lose 3.2 points per
+              °C beyond the band, per second, at that end.</li>
+            <li><b>Rounds:</b> Round 1 manual valves, Round 2 paired
+              PI (the loops fight), then an unscored step test where
+              you measure how each valve moves each end, then
+              Round 3 decoupled AUTO built from your own measured
+              matrix. Skipping the step test leaves a labelled
+              fallback matrix.</li>
+            <li><b>Awards:</b> Round Winner, Both Ends (your weaker
+              end), Fastest Settle, Best Recovery, Smoothest Valves
+              (Round 1), Closest Matrix (step test) and Best
+              Decoupler (Round 3, measured matrix only). Entering
+              more than 10 s late loses awards and standings points
+              unless the console saw you present early.</li>
+          </ul>
+        </details>
       </div>
       <div class="identity-notes">
         <p class="lede">Keep this tab open. When your name is read aloud,
@@ -769,7 +797,7 @@ function laterPartialNote(activityId, record) {
   const partial = records.slice(0, recordIndex)
     .find((candidate) => candidate.partial || candidate.practice);
   if (!partial) return "";
-  const heat = partial.heat != null ? ` Round ${partial.heat}` : "";
+  const heat = partial.heat != null ? ` ${heatLabelText(partial.heat)}` : "";
   return partial.practice
     ? `Later practice re-run${heat} was not counted — ` +
       "this complete result still counts."
@@ -820,13 +848,37 @@ function activityState(activity) {
   return "locked";
 }
 
+// Unit 300 heat 2.5 is the unscored step test, never "Round 2.5".
+function heatLabelText(heat) {
+  if (heat == null || heat === "") return "";
+  return +heat === 2.5 ? "Step test" : `Round ${heat}`;
+}
 function sortedStudents(record) {
   const students = (record && record.students) || {};
-  return Object.entries(students)
-    .map(([studentUid, s]) => ({ uid: studentUid, ...(s || {}) }))
-    // Same ordering as projector awards (roster.html): rank desc,
-    // tie-break raw IAE asc (spec A1) — not score.
-    .sort((a, b) => ((+b.rank || 0) - (+a.rank || 0)) ||
+  const rows = Object.entries(students)
+    .map(([studentUid, s]) => ({ uid: studentUid, ...(s || {}) }));
+  if (record && record.activity === "distillation") {
+    // Tuple order (Unit 300 spec S4): step test by matrix error;
+    // scored heats finishers by total desc, raw IAE sum asc, then
+    // failures by survival desc, soft IAE sum asc.
+    const soft = (r) => (+r.softIaeTop || 0) + (+r.softIaeBot || 0);
+    const pri = (r) => r.status === "FINISHED" ? 0
+      : r.status === "FAILED" ? 1 : 2;
+    return rows.sort((a, b) => +record.heat === 2.5
+      ? ((Number.isFinite(+a.matrixError) && a.matrixError != null
+            ? +a.matrixError : Infinity) -
+         (Number.isFinite(+b.matrixError) && b.matrixError != null
+            ? +b.matrixError : Infinity))
+      : (pri(a) - pri(b)) ||
+        (pri(a) === 0
+          ? ((+b.total || +b.score || 0) - (+a.total || +a.score || 0)) ||
+            ((+a.rawIaeSum || +a.iae || 0) - (+b.rawIaeSum || +b.iae || 0))
+          : ((+b.survivedS || +b.survived || 0) -
+             (+a.survivedS || +a.survived || 0)) || (soft(a) - soft(b))));
+  }
+  // Same ordering as projector awards (roster.html): rank desc,
+  // tie-break raw IAE asc (spec A1) — not score.
+  return rows.sort((a, b) => ((+b.rank || 0) - (+a.rank || 0)) ||
                     ((+a.iae || 0) - (+b.iae || 0)));
 }
 
@@ -853,18 +905,28 @@ function ownResultText(record) {
       : `#${place}`);
   }
   // Snapshot field is `survived` (spec §6); `overflowAt` is legacy.
-  const survived = mine.survived != null ? Number(mine.survived)
+  // Unit 300 reports survivedS (snapshot also aliases `survived`).
+  const survived = mine.survivedS != null ? Number(mine.survivedS)
+    : mine.survived != null ? Number(mine.survived)
     : mine.overflowAt != null ? Number(mine.overflowAt) : null;
-  if (mine.status === "FAILED") {
-    bits.push(`${mine.cause || "failed"} at ${Math.round(survived || 0)} s`);
-    // Unit 210 trip/failure has no total (unit210.html: "No total
-    // for a failed round"); never show the frozen numeric total
-    // here — it contradicts the activity screen. Subscores at
-    // trip are diagnostic only, as on that screen.
+  if (record.activity === "distillation" && +record.heat === 2.5) {
+    bits.push("step test — unscored");
+    if (mine.matrixError != null)
+      bits.push(`matrix error ${(100 * Number(mine.matrixError)).toFixed(1)}%`);
+    if (mine.matrixSource)
+      bits.push(`matrix: ${String(mine.matrixSource).toLowerCase()}`);
+  } else if (mine.status === "FAILED") {
+    bits.push(`${mine.tripCause || mine.cause || "failed"} at ${Math.round(survived || 0)} s`);
+    // Unit 210/300 trip/failure has no total; never show the frozen
+    // numeric total here — it contradicts the activity screen.
+    // Subscores at trip are diagnostic only, as on that screen.
     bits.push("No total — failed round");
     if (mine.scoreL != null && mine.scoreT != null)
       bits.push(`level ${Math.round(Number(mine.scoreL))}/500 · ` +
         `temp ${Math.round(Number(mine.scoreT))}/500 at trip (diagnostic only)`);
+    if (mine.subTop != null && mine.subBot != null)
+      bits.push(`top ${Math.round(Number(mine.subTop))}/500 · ` +
+        `bottom ${Math.round(Number(mine.subBot))}/500 at trip (diagnostic only)`);
   } else if (mine.status === "OVERFLOW" || (mine.status == null && survived != null)) {
     bits.push(survived != null && Number.isFinite(survived)
       ? `overflow at ${Math.round(survived)} s` : "overflow");
@@ -883,8 +945,11 @@ function ownResultText(record) {
     if (mine.score != null) {
       bits.push(`last reported score ${Math.round(Number(mine.score))}`);
     }
-  } else if (mine.score != null) {
-    bits.push(`score ${Math.round(Number(mine.score))}`);
+  } else if (mine.total != null || mine.score != null) {
+    bits.push(`score ${Math.round(Number(mine.total ?? mine.score))}`);
+    if (mine.subTop != null && mine.subBot != null)
+      bits.push(`top ${Math.round(Number(mine.subTop))}/500 · ` +
+        `bottom ${Math.round(Number(mine.subBot))}/500`);
   }
   if (presentEarly && Number(mine.joinedElapsed) > 10) {
     bits.push("entered late but seen present early — still eligible " +
@@ -910,10 +975,15 @@ function heatsRemainingText(activity) {
   if (activity.id === "pi-tuning")
     return latestResults[activity.id]
       ? "Competition complete" : "Experiment competition";
-  const total = Array.isArray(activity.heats) ? activity.heats.length : 0;
+  // Scored rounds only: Unit 300 heat 2.5 (step test, scored:false)
+  // is a stage between Rounds 2 and 3, not a fourth scored round.
+  const scoredHeats = (Array.isArray(activity.heats) ? activity.heats : [])
+    .filter((h) => h && h.scored !== false);
+  const total = scoredHeats.length;
   if (!total) return "";
+  const scoredNos = new Set(scoredHeats.map((h) => +(h.heat ?? h.n)));
   const done = new Set((resultsByActivity[activity.id] || [])
-    .filter((r) => !r.partial && !r.practice)
+    .filter((r) => !r.partial && !r.practice && scoredNos.has(+r.heat))
     .map((r) => r.heat).filter((h) => h != null));
   const remaining = Math.max(0, total - done.size);
   if (remaining === 0) return "All rounds complete";
@@ -943,8 +1013,9 @@ function winnerValueText(award, record) {
       Number.isFinite(Number(row.bestScore))) {
     return `Combined ${Math.round(Number(row.bestScore))} / 2000`;
   }
-  if (row && row.score != null && Number.isFinite(Number(row.score))) {
-    return `Score ${Math.round(Number(row.score))}${frozen}`;
+  if (row && (row.total ?? row.score) != null &&
+      Number.isFinite(Number(row.total ?? row.score))) {
+    return `Score ${Math.round(Number(row.total ?? row.score))}${frozen}`;
   }
   const v = award ? Number(award.value) : NaN;
   if (!Number.isFinite(v)) return "";
@@ -954,11 +1025,18 @@ function winnerValueText(award, record) {
 const AWARD_DEFS = [
   ["winner", "Round winner", (v, record, award) => winnerValueText(award, record)],
   ["bothLoops", "Both Loops", (v) => v != null ? `Weaker loop ${Math.round(Number(v))} / 500` : ""],
+  ["bothEnds", "Both Ends", (v) => v != null ? `Weaker end ${Math.round(Number(v))} / 500` : ""],
+  ["closestMatrix", "Closest Matrix", (v) => v != null ? `Matrix error ${(100 * Number(v)).toFixed(1)}%` : ""],
+  ["bestDecoupler", "Best Decoupler", (v) => v != null ? `Score ${Math.round(Number(v))} / 1000` : ""],
   ["smoothestValves", "Smoothest Valves", (v) => v != null ? `Valve travel ${Math.round(Number(v))}%` : ""],
   ["fastestSettle", "Fastest settle", (v) => v != null ? `Settled in ${Number(v).toFixed(1)} s` : ""],
   ["leastOvershoot", "Least overshoot", (v) => v != null ? `Overshoot ${Number(v).toFixed(1)}%` : ""],
   ["smoothestValve", "Smoothest valve", (v) => v != null ? `Valve travel ${Math.round(Number(v))}%` : ""],
-  ["bestRecovery", "Best recovery", (v) => v != null ? `Peak survived ${Number(v).toFixed(1)}%` : ""],
+  ["bestRecovery", "Best recovery", (v, record) => v == null ? ""
+    : record && (record.activity === "blending" ||
+        record.activity === "distillation")
+      ? `Amber excursion ${Number(v).toFixed(2)}`
+      : `Peak survived ${Number(v).toFixed(1)}%`],
 ];
 
 function openAwards(activity, trigger) {
@@ -996,7 +1074,7 @@ function openAwards(activity, trigger) {
   const partialNote = laterPartialNote(activity.id, record);
   sub.textContent = (record.activity === "pi-tuning"
       ? "Experiment competition"
-      : record.heat != null ? `Round ${record.heat}` : "Latest round") +
+      : record.heat != null ? heatLabelText(record.heat) : "Latest round") +
     (record.partial ? " · Partial — ended early, no awards" : "") +
     (record.practice ? " · Practice re-run — not counted" : "") +
     (partialNote ? ` · ${partialNote}` : "");
@@ -1013,7 +1091,7 @@ function openAwards(activity, trigger) {
       // A re-run heat repeats its number: disambiguate by end time.
       const dup = records.filter((r) => r.heat === rec.heat).length > 1;
       btn.textContent = (rec.activity === "pi-tuning" ? "Competition"
-        : rec.heat != null ? `Round ${rec.heat}` : "Round") +
+        : rec.heat != null ? heatLabelText(rec.heat) : "Round") +
         (rec.partial ? " · Partial" : rec.practice ? " · Practice" : "") +
         (dup && rec.endedAt
           ? ` · ${new Date(Number(rec.endedAt)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
@@ -1042,11 +1120,23 @@ function openAwards(activity, trigger) {
   const is110 = record.activity === "disturbance-rejection";
   const isPi = record.activity === "pi-tuning";
   const is210 = record.activity === "blending";
+  const is300 = record.activity === "distillation";
+  // Unit 300 awards per spec S6: step test = Closest Matrix only;
+  // Smoothest Valves Round 1 only; Best Decoupler Round 3 only;
+  // Closest Matrix also shown on Round 3 if that record carries it.
+  const keys300 = +record.heat === 2.5 ? ["closestMatrix"]
+    : ["winner", "bothEnds", "fastestSettle", "bestRecovery",
+       ...(+record.heat === 1 ? ["smoothestValves"] : []),
+       ...(+record.heat === 3 ? ["bestDecoupler",
+         ...(record.awards?.closestMatrix ? ["closestMatrix"] : [])] : [])];
   for (const [key, label0, format] of (record.partial || record.practice) ? [] :
       AWARD_DEFS.filter(([k]) => isPi ? k === "winner"
-        : is210 ? k !== "smoothestValve"
+        : is300 ? keys300.includes(k)
+        : is210 ? !["smoothestValve", "bothEnds", "closestMatrix",
+            "bestDecoupler"].includes(k)
         : !(is110 && k === "bestRecovery") &&
-          k !== "bothLoops" && k !== "smoothestValves")) {
+          !["bothLoops", "smoothestValves", "bothEnds",
+            "closestMatrix", "bestDecoupler"].includes(k))) {
     const label = isPi ? "Competition winner"
       : is110 && key === "fastestSettle"
       ? "Fastest recovery" : label0;
@@ -1094,7 +1184,23 @@ function openAwards(activity, trigger) {
   }
   const eligibility = document.createElement("p");
   eligibility.className = "eligibility-note";
-  eligibility.textContent = record.activity === "blending"
+  eligibility.textContent = record.activity === "distillation"
+    ? "Award eligibility: entering more than 10 s after the start " +
+      "makes a student ineligible for awards and standings, unless " +
+      "the instructor console saw them present early. Winner is by " +
+      "total score (top + bottom, 500 each); finishers rank above " +
+      "trips, trips by survival time. Both Ends is the weaker of " +
+      "the two subscores. Smoothest Valves (Round 1) needs a " +
+      "finisher settled at 75/105 °C with total at least 700 and " +
+      "weaker end at least 320. Fastest Settle and Best Recovery " +
+      "are measured in the purity phase before the reverse step; " +
+      "Best Recovery also entered an amber zone and returned. " +
+      "Closest Matrix is the step-test award (measured matrix " +
+      "only, fallback ineligible); Best Decoupler (Round 3) needs " +
+      "your own measured matrix. The step test itself is unscored " +
+      "and earns no standings points. Exact ties break on lower " +
+      "raw error area."
+    : record.activity === "blending"
     ? "Award eligibility: entering more than 10 s after the start " +
       "makes a student ineligible for awards and standings, unless " +
       "the instructor console saw them present early. Winner is by " +
@@ -1199,7 +1305,7 @@ function renderPinned() {
   const heatNo = (state === "complete" || state === "partial") &&
       record && record.heat != null ? record.heat : roundConfig.heat;
   const isPi = activity.id === "pi-tuning";
-  const heatLabel = isPi ? "" : heatNo != null ? `Round ${heatNo} · ` : "";
+  const heatLabel = isPi ? "" : heatNo != null ? `${heatLabelText(heatNo)} · ` : "";
   const kicker = document.createElement("div");
   kicker.className = "pinned-kicker";
   kicker.textContent = state === "running" ? "Activity in progress"
@@ -1361,7 +1467,7 @@ function renderHub() {
     if (state === "voided" || state === "aborted") {
       const line = document.createElement("div");
       line.className = "result-line";
-      const heatLabel = roundConfig.heat > 0 ? `Round ${roundConfig.heat} · ` : "";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
       line.textContent = state === "voided"
         ? `${heatLabel}Round voided by your instructor — results were ` +
           "discarded, so no awards or standings points. Wait here for " +
@@ -1373,14 +1479,14 @@ function renderHub() {
     } else if (state === "pending") {
       const line = document.createElement("div");
       line.className = "result-line";
-      const heatLabel = roundConfig.heat > 0 ? `Round ${roundConfig.heat} · ` : "";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
       line.textContent = `${heatLabel}Round ended — results pending. ` +
         "Stay on this tab; awards will appear here when they are ready.";
       main.append(line);
     } else if (state === "partial" && record) {
       const line = document.createElement("div");
       line.className = "result-line";
-      const heatLabel = record.heat > 0 ? `Round ${record.heat} · ` : "";
+      const heatLabel = record.heat > 0 ? `${heatLabelText(record.heat)} · ` : "";
       const remaining = heatsRemainingText(activity);
       line.textContent =
         `${heatLabel}Partial — ended early, no awards · ` +
@@ -1390,7 +1496,7 @@ function renderHub() {
       const line = document.createElement("div");
       line.className = "result-line";
       const winner = winnerName(record);
-      const heatLabel = record.heat > 0 ? `Round ${record.heat} · ` : "";
+      const heatLabel = record.heat > 0 ? `${heatLabelText(record.heat)} · ` : "";
       const remaining = heatsRemainingText(activity);
       const partialNote = laterPartialNote(activity.id, record);
       line.textContent =
@@ -1401,7 +1507,7 @@ function renderHub() {
     } else if (state === "ready" || state === "running") {
       const line = document.createElement("div");
       line.className = "result-line";
-      const heatLabel = roundConfig.heat > 0 ? `Round ${roundConfig.heat} · ` : "";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
       if (!activity.page) {
         line.textContent = `${heatLabel}Armed by your instructor`;
       } else if (state === "running") {
@@ -1442,15 +1548,15 @@ function renderHub() {
       pill.textContent = state === "ready" ? "Ready"
         : state === "running" ? "Running"
         : state === "complete"
-          ? (record && record.heat > 0 ? `Complete · Round ${record.heat}` : "Complete")
+          ? (record && record.heat > 0 ? `Complete · ${heatLabelText(record.heat)}` : "Complete")
         : state === "partial"
-          ? (record && record.heat > 0 ? `Partial · Round ${record.heat}` : "Partial")
+          ? (record && record.heat > 0 ? `Partial · ${heatLabelText(record.heat)}` : "Partial")
           : state === "pending"
-            ? (roundConfig.heat > 0 ? `Ended · Round ${roundConfig.heat} · Results pending` : "Ended · Results pending")
+            ? (roundConfig.heat > 0 ? `Ended · ${heatLabelText(roundConfig.heat)} · Results pending` : "Ended · Results pending")
           : state === "voided"
-            ? (roundConfig.heat > 0 ? `Voided · Round ${roundConfig.heat}` : "Voided")
+            ? (roundConfig.heat > 0 ? `Voided · ${heatLabelText(roundConfig.heat)}` : "Voided")
           : state === "aborted"
-            ? (roundConfig.heat > 0 ? `Aborted · Round ${roundConfig.heat}` : "Aborted")
+            ? (roundConfig.heat > 0 ? `Aborted · ${heatLabelText(roundConfig.heat)}` : "Aborted")
           : state === "later" ? "Coming later"
           : "Locked";
       side.append(pill);
