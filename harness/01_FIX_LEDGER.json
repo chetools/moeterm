@@ -8,7 +8,7 @@
   "sync",
   "domain"
  ],
- "iteration": 2,
+ "iteration": 3,
  "seeds": [
   {
    "defect_class": "gating",
@@ -216,6 +216,14 @@
    "status": "CLOSED",
    "refs": [],
    "note": "Inline Spectator notice above disabled controls."
+  },
+  {
+   "id": "UX-011R2",
+   "surface_id": "stage_gating_submit",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Watch MPC native disabled muted in Rematch."
   }
  ],
  "surface_ids": [
@@ -229,7 +237,7 @@
   "reveal_mpc_replay"
  ],
  "touch_counts": {
-  "stage_gating_submit::gating": 3,
+  "stage_gating_submit::gating": 4,
   "score_benchmark_card::gating": 1,
   "hint_coaching_banner::copy": 2,
   "header_chrome::layout": 1,
@@ -245,5 +253,6 @@
   "teacher_control_panel::copy": 1,
   "teacher_control_panel::layout": 1,
   "stage_gating_submit::sync": 1
- }
+ },
+ "exit_gate": "0 P0 / 0 P1"
 }

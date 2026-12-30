@@ -276,6 +276,12 @@ def readiness_ok(surface, r):
 
 def click_sweep(page, surface, state, scope_sel):
     controls = page.evaluate(CONTROLS_JS, scope_sel)
+    if surface == "student" and state == "standby":
+        # Sweep active Standby tuning controls before any nav pill
+        # can leave Standby, so changed=True is recorded on them.
+        prio = {"kc": 0, "kcPlus": 1, "kcMinus": 2, "ti": 3,
+                "tiPlus": 4, "tiMinus": 5, "autotuneBtn": 6}
+        controls.sort(key=lambda c: prio.get(c["id"], 50))
     diffs = []
     for c in controls:
         label = (c["text"] or "").lower()

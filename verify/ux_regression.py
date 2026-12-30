@@ -467,6 +467,47 @@ def main():
         check("UX-015R stale lock text cleared",
               "still in progress" not in ae, ae[:100])
         ctx.close()
+
+        # --- Ship: UX-011R2 + standby sweep changed=True ---
+        for vw, vh in [(1280, 720), (1440, 900)]:
+            ctx = browser.new_context(viewport={"width": vw, "height": vh})
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
+            pg.on("dialog", lambda d: d.accept())
+            pg.goto(base + "/pi-tuning.html?test=1&phase=rematch&stage=4",
+                    wait_until="load"); pg.wait_for_timeout(900)
+            d = ev(pg, """() => {const b=document.querySelector(
+                '#phaseNav button[data-view="12"]');
+              const cs=getComputedStyle(b);
+              return {disabled:b.disabled,
+                aria:b.getAttribute('aria-disabled'),
+                opacity:cs.opacity, color:cs.color,
+                border:cs.borderTopColor}}""")
+            check(f"UX-011R2 Watch MPC disabled muted {vw}x{vh}",
+                  d["disabled"] and d["aria"] == "true"
+                  and float(d["opacity"]) < 1
+                  and d["border"] != "rgb(0, 0, 0)", str(d))
+            ctx.close()
+        ctx, pg = page("/pi-tuning.html?test=1&phase=locked")
+        sweep = {}
+        for cid in ["kcPlus", "tiPlus", "autotuneBtn"]:
+            before = ev(pg, """() => document.body.innerText.length +
+              '|' + document.getElementById('kc').value + '|' +
+              document.getElementById('ti').value + '|' +
+              document.getElementById('phasePill').innerText""")
+            ev(pg, f"() => document.getElementById('{cid}').click()")
+            pg.wait_for_timeout(500)
+            after = ev(pg, """() => document.body.innerText.length +
+              '|' + document.getElementById('kc').value + '|' +
+              document.getElementById('ti').value + '|' +
+              document.getElementById('phasePill').innerText""")
+            sweep[cid] = before != after
+            if cid == "autotuneBtn":
+                ev(pg, "() => document.getElementById('atBackStandby').click()")
+                pg.wait_for_timeout(400)
+        check("UX-011R2 standby sweep changed=True all",
+              all(sweep.values()), str(sweep))
+        ctx.close()
         browser.close()
     httpd.shutdown()
     check("console_errors==0", not errors, errors[:3])
