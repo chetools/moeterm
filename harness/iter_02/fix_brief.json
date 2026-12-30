@@ -1,0 +1,18 @@
+{
+ "iteration": 2,
+ "base_sha": "2b93fbb3c53c40c2eac107958dbe322823832988",
+ "locks": [
+  "LOCK-004",
+  "LOCK-005"
+ ],
+ "fix_ids": [
+  "UX-010R",
+  "UX-011R",
+  "UX-012R",
+  "UX-015R",
+  "UX-016",
+  "UX-017",
+  "UX-018",
+  "UX-019"
+ ]
+}

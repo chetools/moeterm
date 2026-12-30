@@ -1,0 +1,1928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm — Join the Workshop</title>
+<link rel="stylesheet" href="moeterm.css">
+<script src="version.js"></script>
+<style>
+  .join-wrap { max-width: 640px; margin: 2rem auto; }
+  .join-form { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+  /* min-width:0 + capped basis: at 320px the input's intrinsic size
+     otherwise forces the row 8px past the viewport (audit round 18). */
+  .join-form input {
+    flex: 1 1 min(260px, 100%); min-width: 0; max-width: 100%;
+    font-size: 1.25rem; font-weight: 700;
+  }
+  .join-form button { max-width: 100%; }
+  .join-form button { font-size: 1.05rem; padding: .65rem 1.4rem; }
+  .identity { text-align: center; padding: 1rem 0 .4rem; }
+  .identity .name {
+    font-size: clamp(2.4rem, 8vw, 4rem); font-weight: 900; color: var(--ink);
+    text-transform: uppercase; letter-spacing: .02em; line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .identity .code {
+    display: inline-block; margin-top: .7rem; font-size: 1.3rem; font-weight: 900;
+    letter-spacing: .12em; color: var(--white); background: var(--red);
+    padding: .3rem .9rem; border-radius: 4px;
+  }
+  .identity .code-note {
+    color: var(--muted); font-size: .92rem; margin: .6rem auto 0;
+    max-width: 34rem;
+  }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-top: 1.4rem; }
+  .step { border-top: 4px solid var(--ink); padding-top: .6rem; }
+  .step b { display: block; color: var(--ink); text-transform: uppercase; font-size: .85rem; letter-spacing: .08em; }
+  .step span { color: var(--muted); font-size: .95rem; }
+  #message { min-height: 1.5em; margin-top: 1rem; font-weight: 700; }
+  /* Fixed slot: Checking…/open/admitting/closed same geometry. */
+  #joinStatus { display: inline-block; width: 26ch; max-width: 100%;
+    text-align: center; white-space: nowrap; overflow: hidden;
+    font-variant-numeric: tabular-nums; }
+  /* Load/sign-in/config timeout recovery (audit round 16): explicit
+     fg/bg pair, real 44px target, shown only on failure. */
+  .join-reload {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem;
+    border-radius: 3px; min-height: 44px; min-width: 44px; margin-top: .6rem;
+  }
+  .join-reload:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .not-me { text-align: center; margin-top: .8rem; }
+  .not-me button {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem;
+    border-radius: 3px; min-height: 44px; min-width: 44px;
+  }
+  .not-me button:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .not-me button:disabled { background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a; }
+  .not-me .not-me-note { color: var(--muted); font-size: .9rem; margin: .45rem auto 0; max-width: 34rem; }
+
+  /* Student activity hub (spec §2). Every pill/button carries an
+     explicit foreground/background pair: no invisible labels. */
+  .hub { margin-top: 1.6rem; text-align: left; }
+  .hub h2 { margin-bottom: .3rem; }
+  .hub .hub-note { color: var(--muted); margin: 0 0 1rem; }
+  /* Unit 100 instructions, readable on the hub before arming so the
+     5 s countdown is never the first chance to learn the rules. */
+  .howto {
+    border: 1px solid var(--line); border-top: 5px solid var(--ink);
+    background: var(--white); color: var(--ink-soft);
+    padding: .9rem 1rem; margin: 0 0 1rem; text-align: left;
+  }
+  .howto h3 { margin: 0 0 .5rem; }
+  .howto ul { margin: 0; padding-left: 1.2rem; }
+  .howto li { margin: .3rem 0; }
+  .howto ul ul { margin: .25rem 0 .4rem; padding-left: 1.1rem; }
+  .howto b { color: var(--ink); }
+  .activity-list { border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); }
+  /* Layout stability (2026-12-28): fixed side slot + reserved
+     row height, so LOCKED -> READY -> COMPLETE (pill text,
+     result line, Details/Open button appearing) never moves the
+     rows below or rewraps the title column. Pinned-card
+     appearance and awards-panel opening are intentional signals
+     (documented in roster verify/PREMORTEM.md); the pinned
+     status text itself reserves 3 lines so the late-entry
+     warning growing at 10 s does not shove the list down.
+     verify/layout_stability_check.py pins the geometry. */
+  .activity-row {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) 13.5rem;
+    gap: .8rem; min-height: 6.6rem;
+    align-items: center; padding: .85rem .9rem;
+    border-top: 1px solid var(--line); border-left: 6px solid #d0d0d0;
+    background: var(--white); color: var(--ink-soft); width: 100%;
+    text-align: left; font: inherit;
+  }
+  .activity-row:first-child { border-top: none; }
+  .activity-row .unit { font-weight: 900; color: var(--ink); text-transform: uppercase; }
+  .activity-row .title { font-size: 1.05rem; font-weight: 900; color: var(--ink); text-transform: uppercase; }
+  .activity-row .subtitle { font-size: .92rem; color: var(--muted); margin-top: .15rem; }
+  .activity-row .result-line { font-size: .92rem; color: var(--ink-soft); margin-top: .25rem; font-weight: 700; }
+  /* Locked must read as locked without dropping text below 4.5:1
+     (audit round 1: opacity .52 failed). Grey ground + dark text:
+     #333 on #f3f3f3 = 11.4:1, #4d5156 on #f3f3f3 = 7.2:1,
+     pill #3d3d3d on #e8e8e8 = 8.9:1. */
+  .activity-row.locked { background: #f3f3f3; color: #333333; border-left-color: #9a9a9a; }
+  .activity-row.locked .unit,
+  .activity-row.locked .title { color: #333333; }
+  .activity-row.locked .subtitle { color: #4d5156; }
+  .activity-row.locked .activity-pill {
+    background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  }
+  .activity-row.ready { border-left-color: var(--ok); }
+  /* Future units are not "locked for now" like Unit 100 before arming:
+     they are not part of today's session at all. Dashed edge + distinct
+     pill wording; text contrast unchanged from locked (>=7:1). */
+  .activity-row.later {
+    background: #f3f3f3; color: #333333;
+    border-left: 6px dashed #9a9a9a;
+  }
+  .activity-row.later .unit,
+  .activity-row.later .title { color: #333333; }
+  .activity-row.later .subtitle { color: #4d5156; }
+  .activity-row.later .activity-pill {
+    background: #ffffff; color: #3d3d3d; border: 1px dashed #9a9a9a;
+  }
+  .activity-row.complete { border-left-color: var(--ink); cursor: pointer; }
+  .activity-row.complete:hover { background: var(--grey); color: var(--ink-soft); }
+  /* Partial (early-End) record: visibly not Complete (spec A2). */
+  .activity-row.partial { border-left-color: #8a6d00; cursor: pointer; background: #fffdf0; color: #333333; }
+  .activity-row.partial:hover { background: #f7f0d0; color: #333333; }
+  .awards-panel .eligibility-note { color: var(--muted); font-size: .9rem; margin: .9rem 0 0; }
+  .activity-pill {
+    display: inline-block; padding: .28rem .65rem; border-radius: 2px;
+    font-size: .8rem; font-weight: 900; letter-spacing: .06em;
+    text-transform: uppercase; white-space: normal; line-height: 1.3;
+    text-align: center; overflow-wrap: break-word;
+    background: #efefef; color: #555555; border: 1px solid #bbbbbb;
+  }
+  .activity-pill.ready { background: #eef4ef; color: var(--ok); border-color: #9db8a4; }
+  .activity-pill.running { background: var(--red); color: var(--white); border-color: var(--red); }
+  .activity-pill.complete { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .activity-pill.partial { background: #fff3b0; color: #5c4a00; border-color: #8a6d00; }
+  /* Ended, snapshot not yet visible: distinct from Locked/Complete. */
+  .activity-row.pending { border-left-color: #8a6d00; background: #fffdf0; color: #333333; }
+  .activity-pill.pending { background: #fff3b0; color: #5c4a00; border-color: #8a6d00; }
+  .hub-results-error { color: var(--red-dark); font-weight: 800; }
+  /* Voided/aborted heat: no record is coming (spec A7 round 8).
+     Neutral grey, explicit pairs (#333 on #f3f3f3, pill #3d3d3d on
+     #e8e8e8, both >= 8.9:1) — never the amber pending treatment. */
+  .activity-row.voided, .activity-row.aborted {
+    background: #f3f3f3; color: #333333; border-left-color: #9a9a9a;
+  }
+  .activity-row.voided .unit, .activity-row.voided .title,
+  .activity-row.aborted .unit, .activity-row.aborted .title { color: #333333; }
+  .activity-row.voided .subtitle, .activity-row.aborted .subtitle { color: #4d5156; }
+  .activity-pill.voided, .activity-pill.aborted {
+    background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  }
+  .activity-open {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  /* Explicit pair: #ffffff on #111111 = 18.9:1. */
+  .activity-open:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  /* Completed/partial row: real Details button carries keyboard/SR
+     access; the row itself is not role=button, so its contents
+     (winner, own result, pill) stay readable by screen readers
+     (audit round 11, same pattern as roster board cards). */
+  .activity-side { display: flex; flex-direction: column; gap: .45rem;
+    align-items: stretch; width: 13.5rem; }
+  .activity-side .activity-pill, .activity-side .activity-open,
+  .activity-side .activity-details { width: 100%; box-sizing: border-box; }
+  .activity-row .result-line { min-height: 1.32em; }
+  .activity-details {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .4rem .8rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .activity-details:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .hub-status {
+    display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    margin-top: .8rem; font-size: .8rem; font-weight: 800;
+    letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+    /* Reserve 2 lines: the offline wording is longer and its
+       seconds tick — neither may push the how-to down. */
+    min-height: 2.9em; font-variant-numeric: tabular-nums;
+  }
+  #hubConnection { flex: 1 1 30rem; min-width: 0; }
+  .awards-panel {
+    margin-top: 1rem; border: 1px solid var(--line); border-top: 5px solid var(--ink);
+    background: var(--white); color: var(--ink-soft); padding: 1rem;
+  }
+  .awards-panel h3 { margin: 0 0 .2rem; }
+  .awards-panel .awards-sub { color: var(--muted); margin: 0 0 .8rem; font-weight: 700; }
+  .award-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .7rem; }
+  .award-card { border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); padding: .7rem .8rem; }
+  .award-card .award-label { font-size: .75rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .award-card .award-name { font-size: 1.3rem; font-weight: 900; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
+  .award-card .award-value { font-size: .92rem; color: var(--muted); font-weight: 700; }
+  .awards-panel .own-result { margin-top: .9rem; font-weight: 800; color: var(--ink); }
+  .awards-close {
+    margin-top: .9rem; background: var(--white); color: var(--ink);
+    border: 2px solid var(--ink); font-weight: 900;
+    text-transform: uppercase; padding: .5rem .9rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .awards-close:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .awards-heats { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 .8rem; }
+  .awards-heat-btn {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .4rem .8rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .awards-heat-btn:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .awards-heat-btn[aria-pressed="true"] {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .awards-heat-btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  @media (max-width: 420px) {
+    /* Identity name floor (2.4rem) wraps ordinary names mid-word at
+       320px; shrink so they fit on one line. */
+    .identity .name { font-size: 2rem; }
+  }
+  @media (max-width: 560px) {
+    /* Single column: the long results-pending pill gets its own
+       full-width line and wraps, instead of crushing the title
+       column beside it (audit round 7). */
+    .activity-row { grid-template-columns: 1fr; }
+    .activity-row .unit { grid-column: 1 / -1; }
+    .activity-side { grid-column: 1 / -1; width: auto; }
+    .activity-side .activity-pill {
+      display: block; width: 100%; box-sizing: border-box;
+    }
+    .activity-side .activity-open { width: 100%; }
+  }
+
+  /* Hub above the fold (audit round 27): identity was a full screen
+     of name/code/notes and the how-to another ~2,400px, so at
+     1366x768 the pinned completed card sat at y=821 and the locked
+     activity list at y=3253. Compact identity bar + wider hub +
+     how-to collapsed below the list put the pinned result and all
+     four activity rows above the fold; join panel unchanged. */
+  .join-wrap:has(> #identityPanel:not([hidden])) {
+    max-width: 1020px; margin-top: 0;
+  }
+  #identityPanel { padding: .85rem 1.2rem; }
+  .identity-bar {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); padding-bottom: .55rem;
+  }
+  .identity-bar h1 { font-size: 1.05rem; margin: 0; white-space: nowrap; }
+  .identity-bar .identity {
+    display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    padding: 0; text-align: left; flex: 1 1 auto; min-width: 0;
+  }
+  .identity-bar .identity .name { font-size: 1.9rem; }
+  .identity-bar .identity .code { margin-top: 0; font-size: 1.05rem; }
+  .identity-bar .not-me { margin-top: 0; text-align: right; }
+  .hub { margin-top: .65rem; }
+  .hub-head {
+    display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+    margin-bottom: .5rem;
+  }
+  .hub-head h2 { margin: 0; white-space: nowrap; }
+  .hub .hub-note { margin: 0; flex: 1 1 20rem; }
+  /* Pinned card: text left, action right, instead of a full-width
+     button stacked under the text. Explicit pairs unchanged from
+     moeterm.css (white on red, hover white on dark red). */
+  .pinned-activity {
+    display: grid; grid-template-columns: 1fr auto;
+    column-gap: 1rem; align-items: center;
+    padding: .55rem .9rem; margin-bottom: .55rem;
+  }
+  .pinned-activity[hidden] { display: none; }
+  .pinned-activity > * { grid-column: 1; min-width: 0; }
+  .pinned-activity .pinned-title { font-size: 1.1rem; margin-top: .1rem; }
+  .pinned-activity .pinned-status { margin-top: .15rem;
+    min-height: 5.85em; font-variant-numeric: tabular-nums; }
+  .pinned-activity button.pinned-open { width: 13.5rem; }
+  .pinned-activity .pinned-open {
+    grid-column: 2; grid-row: 1 / span 3;
+    width: auto; margin-top: 0; align-self: center;
+    font-size: 1.05rem; padding: .7rem 1.1rem; min-height: 52px;
+    white-space: nowrap;
+  }
+  /* Round-complete pinned card is a slim summary only (F15): the
+     full result lives in the activity card directly below, so no
+     duplicated result text and no 3-line status reserve — that
+     reserve exists for the live late-entry warning growing, and
+     live (ready/running) cards keep it and stay prominent. */
+  .pinned-activity.pinned-complete { padding: .45rem .9rem; }
+  .pinned-activity.pinned-complete .pinned-title { font-size: 1rem; }
+  .pinned-activity.pinned-complete .pinned-status { min-height: 0; }
+  .pinned-activity.pinned-complete .pinned-open {
+    font-size: .95rem; padding: .45rem 1rem; min-height: 44px;
+  }
+  .activity-row { padding: .5rem .8rem; line-height: 1.32; }
+  .activity-row .subtitle,
+  .activity-row .result-line { font-size: .9rem; margin-top: .1rem; }
+  .howto { margin: .8rem 0 0; padding: 0 1rem; }
+  .howto summary {
+    display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    min-height: 48px; padding: .5rem 0; cursor: pointer;
+    color: var(--ink); background: var(--white);
+  }
+  /* flex summary drops the native disclosure marker; restore it. */
+  .howto summary::before { content: "▸"; font-weight: 900; color: var(--ink); }
+  .howto[open] summary::before { content: "▾"; }
+  .howto summary h3 { display: inline; margin: 0; font-size: 1rem; }
+  .howto .howto-hint { color: var(--muted); font-size: .92rem; font-weight: 700; }
+  .howto summary:focus-visible {
+    outline: 3px solid var(--ink); outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--red);
+  }
+  .howto[open] { padding-bottom: .9rem; }
+  .howto[open] summary { margin-bottom: .5rem; }
+  .identity-notes {
+    margin-top: 1rem; border-top: 1px solid var(--line);
+    padding-top: .8rem; color: var(--muted);
+  }
+  .identity-notes .lede { font-size: 1rem; margin: 0 0 .6rem; }
+  .identity-notes .code-note,
+  .identity-notes .not-me-note { margin: 0 0 .6rem; font-size: .92rem; }
+  @media (max-width: 560px) {
+    .identity-bar .identity .name { font-size: 1.6rem; }
+    .pinned-activity { grid-template-columns: 1fr; }
+    .pinned-activity .pinned-open {
+      grid-column: 1; grid-row: auto; width: 100%;
+      margin-top: .6rem; white-space: normal;
+    }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <svg class="motif" width="92" height="54" viewBox="0 0 92 54" role="img" aria-label="Process flow motif">
+      <rect x="4" y="10" width="26" height="34" rx="4" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M4 30 Q11 24 17 30 T30 30" fill="none" stroke="#e00122" stroke-width="3"/>
+      <path d="M30 27 H48" stroke="#fff" stroke-width="3"/>
+      <circle cx="58" cy="27" r="10" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M52 27 L64 20 L64 34 Z" fill="#e00122"/>
+      <path d="M68 27 H88" stroke="#fff" stroke-width="3"/>
+      <path d="M6 50 L26 42 L44 47 L64 38 L88 43" fill="none" stroke="#e00122" stroke-width="2.5"/>
+    </svg>
+    <div>
+      <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span></div>
+      <div class="tagline">Chemical Engineering Workshop</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="room-chip" id="roomChip"></div>
+  </div>
+</header>
+
+<main>
+  <div class="join-wrap">
+    <section class="panel" id="joinPanel">
+      <h1>Join the workshop</h1>
+      <p class="lede">Choose the name that will appear on your screen and on the
+        class board for every activity today. Pick something you are happy to
+        hear read aloud — names are unique, and yours stays yours all session.</p>
+      <p><span class="status-pill closed" id="joinStatus" tabindex="-1">Checking…</span></p>
+      <form class="join-form" id="joinForm">
+        <input id="nameInput" type="text" maxlength="24" autocomplete="off"
+               placeholder="Your workshop name" aria-label="Your workshop name" disabled>
+        <button class="primary" id="joinBtn" type="submit" disabled>Join</button>
+      </form>
+      <div id="message" role="status"></div>
+      <button type="button" class="join-reload" id="joinReloadBtn" hidden>Reload page</button>
+      <div class="steps">
+        <div class="step"><b>1 · Choose</b><span>Enter a name while joining is open.</span></div>
+        <div class="step"><b>2 · Roll call</b><span>Raise your hand when your name is read from the board.</span></div>
+        <div class="step"><b>3 · Run the plant</b><span>Your name follows you into every activity.</span></div>
+      </div>
+    </section>
+
+    <section class="panel" id="identityPanel" hidden>
+      <!-- Compact identity bar (audit round 27): name + code + switch
+           on one row, so the pinned result and the activity list are
+           above the fold at 1366x768. The explanatory notes sit below
+           the hub, after the how-to. -->
+      <div class="identity-bar">
+        <h1 id="identityHeading" tabindex="-1">You are in</h1>
+        <div class="identity">
+          <div class="name" id="identityName">—</div>
+          <div class="code" id="identityCode">—</div>
+        </div>
+        <div class="not-me">
+          <button type="button" id="notMeBtn" aria-describedby="notMeNote">Not you? Switch identity</button>
+        </div>
+      </div>
+      <div class="hub" id="hub">
+        <div class="hub-head">
+          <h2>Workshop activities</h2>
+          <p class="hub-note">Locked activities open when your instructor arms them —
+            read the how-to below while you wait.</p>
+        </div>
+        <!-- Pinned armed/running/completed activity (audit rounds
+             5/8/27): first in the hub, above the list and the how-to,
+             so a student landing back here sees the way back in — or
+             their result — without scrolling. -->
+        <div class="pinned-activity" id="pinnedActivity" hidden></div>
+        <div class="activity-list" id="activityList"></div>
+        <div class="awards-panel" id="awardsPanel" hidden></div>
+        <div class="hub-status">
+          <span id="hubConnection">Connecting to class board…</span>
+          <span class="hub-results-error" id="hubResultsError" role="alert" hidden></span>
+          <span>Do not close this tab</span>
+        </div>
+        <!-- How-to below the list, collapsed (audit round 27): the
+             full rules stay one tap away on the hub, but ~1,200 words
+             of instructions no longer bury the activities/result. -->
+        <details class="howto" id="unit100Howto">
+          <summary><h3>Unit 100 — how to play</h3>
+            <span class="howto-hint">Read before your instructor arms it — the countdown is only 5 seconds</span></summary>
+          <ul>
+            <li><b>Objective:</b> follow the red target (SP) with the
+              level (PV). Round 1 (45 s, manual, instant valve):
+              30% &rarr; 55% &rarr; 35% &rarr; 60% &rarr; down to
+              42%. Rounds 2–3 (60 s, set-and-run auto, real lagged
+              valve): 30% &rarr; 55% &rarr; down to 42% at 34 s —
+              long holds so offset and ringing are easy to see.
+              Round 4 (45 s) is manual again on a bolder schedule:
+              40% &rarr; 68% &rarr; 48% &rarr; 75% &rarr; down to
+              55%. First step lands 3–6 s in.</li>
+            <li><b>Valve % is not level %.</b> The valve sets inflow;
+              the drain grows as the level rises. Holding steady
+              takes less valve than the level number, and a higher
+              level needs the valve left higher.</li>
+            <li><b>Find the holding setting yourself.</b> No marker
+              shows it — that's part of the skill. Open well past
+              where you think it settles, brake back as you near the
+              target, then trim: still creeping up means too far
+              open, drifting down means not open enough.</li>
+            <li><b>Rush, then brake.</b> Moving early is allowed, but
+              only just early — the last few seconds before a step.
+              Earlier just costs points. <b>Closing move:</b> when the
+              target drops, close below the holding setting, let the
+              drain pull the level down, then reopen to brake.</li>
+            <li><b>Overflow ends your round.</b> No spare room: touching
+              100% and you're done (everyone else keeps playing).
+              Finishers rank above overflowed players; among those,
+              surviving longer ranks higher.</li>
+            <li><b>Score:</b> start at 1000. Inside &plusmn;2% of target
+              is free. Outside, you lose points for each % beyond
+              the band, for each second — score = 1000 &minus;
+              (round charge) &times; error area, never below 0.
+              The charge is set per round so a good run lands in
+              the same range every round. Fast <em>and</em>
+              careful wins.</li>
+            <li><b>Rounds 2–3: set-and-run auto.</b> You set the
+              controller (Round 2: K<sub>c</sub> only; Round 3:
+              K<sub>c</sub> + &tau;<sub>I</sub>), press Run, and
+              watch — no mid-run tweaking. Iterate, then submit
+              your best. P-only parks off target (steady-state
+              offset); integral action in Round 3 erases it. The
+              valve is instant in Round 1 only — from Round 2 the
+              real stem lags the demand (actuator lag).</li>
+            <li><b>Round 4: manual with the lagging valve.</b> The
+              stem takes seconds to catch your slider, S-curve
+              style; the screen shows demand and actual stem.
+              Brake much earlier — you can't stop at the last
+              instant.</li>
+            <li><b>Enter on time.</b> Join a round late and you're
+              charged as if your level sat at the start while the
+              target moved — waiting outside can't beat playing from
+              the start. The charge shows on your tank screen. Enter
+              more than 10 s late and you also lose awards and
+              standings points for that round — unless the console saw
+              you present early (standby, countdown, or the first
+              10 s), so a crash or reload keeps you eligible. The
+              charge still applies. Reloading a run you started
+              resumes it, no new charge.</li>
+            <li><b>Awards:</b> five ways to be named, not just first.
+              Tap the completed Unit 100 row here, or watch the
+              projector.
+              <ul>
+                <li><b>Round Winner:</b> top eligible player. Finishers
+                  above overflowed; among finishers, highest score.
+                  If everyone overflows, the longest survivor wins.
+                  Nobody eligible, no winner.</li>
+                <li><b>Fastest Settle:</b> from the final step, first
+                  into the &plusmn;2% band and staying 5 s. Finish in
+                  the band, score at least 300.</li>
+                <li><b>Least Overshoot:</b> smallest excess past the
+                  target in the step's direction, in the 20 s after
+                  each step; your worst step counts. Down-step:
+                  draining below target counts. Finish settled, score
+                  at least 300. Zero is possible.</li>
+                <li><b>Smoothest Valve:</b> least total valve movement
+                  — every swing counts, so fiddling costs. You must
+                  also score 500+, be settled at least 5 s before the
+                  end, finish in the band, and finish at a setting
+                  that holds the level steady.</li>
+              <li><b>Best Recovery:</b> from the peak step,
+                cross upward through 5 points above the peak target
+                (65% in Round 1, 60% in Rounds 2–3, 80% in Round 4), then get back into the band and
+                  finish there, no overflow. Highest peak survived
+                  wins; score at least 300. Taking this forfeits
+                  Fastest Settle and Least Overshoot.</li>
+              </ul>
+              <b>Ties</b> go to the lower raw error area — total gap
+              to target over the round, including inside the free
+              band.</li>
+            <li><b>Standings:</b> each round earns place points, winner
+              30 down to 30 &divide; number of eligible players
+              (30 players: 30, 29, 28 … 1; ties share the better
+              place). Points add up across rounds. A round ended early
+              earns none — unless everyone had already finished or
+              overflowed. Re-run a round and only the latest run
+              counts. One bad round doesn't end your workshop.</li>
+            <li><b>Stay until your result is recorded.</b> Keep the tab
+              open and connected past the buzzer. If no final report
+              arrives by the deadline (tab closed, laptop asleep,
+              connection lost), you're <b>INCOMPLETE</b> — below every
+              finisher and overflowed player, no awards, no points,
+              whatever your score was.</li>
+          </ul>
+        </details>
+        <details class="howto">
+          <summary><h3>Unit 110 — how to play</h3></summary>
+          <ul>
+            <li><b>Hold 60%.</b> The target never moves — the drain
+              does. Drain opens: open the valve. Drain restricts:
+              close it. Ignore a restricted drain and you overflow.</li>
+            <li><b>Actuator lag:</b> the stem travels after your
+              slider — starts slowly, gathers speed, eases in. Move
+              early; you cannot brake at the last instant.</li>
+            <li><b>Round 1 · Measured Drain (45 s)</b> the amber
+              HV-102 box names the drain, and the chart plots the
+              reference drain flow q<sub>ref</sub>(t).
+              <b>Round 2 · Unmeasured Drain (45 s)</b> HV-102 is
+              not named — listen to the drips and watch them fall:
+              faster and louder means the drain is more open. Both
+              rounds: calm drain, a surge at about 12 s, then a
+              restricted drain from about 28 s.</li>
+            <li><b>Score</b> = 1000 &minus; 4.5 &times; error area
+              (beyond &plusmn;2%) &minus; 0.20 &times; valve travel.
+              Smooth trims beat slamming.</li>
+            <li><b>Awards:</b> Round Winner, Fastest Recovery (back
+              in band after the last drain change), Least Overshoot,
+              Smoothest Valve. Late entry is charged for the
+              neglected tank; over 10 s late loses awards.</li>
+          </ul>
+        </details>
+        <details class="howto">
+          <summary><h3>Unit 200 — how to play</h3></summary>
+          <ul>
+            <li><b>Four stages, armed by your instructor.</b>
+              Stage 1: Lagged P-only — one knob (K<sub>c</sub>).
+              Crank it up: the offset shrinks, then the actuator
+              lag makes the level ring. Find K<sub>u</sub>, where
+              the ringing never settles. Stage 2: Manual PI — add
+              integral action (&tau;<sub>I</sub>) to kill the
+              offset. Stage 3: IMC starting values, a model-based
+              first guess to fine-tune. Stage 4: the Showdown.</li>
+            <li><b>Submit your best</b> K<sub>c</sub> +
+              &tau;<sub>I</sub> pair. It is scored on a setpoint-step
+              test and a drain-disturbance test (1000 points each).
+              Overflow scores zero on that test.</li>
+            <li><b>Stage 4 · Showdown:</b> the room's top submitted
+              tuning races Autotuned PI — then, only when your
+              instructor unleashes it, the <b>Final Boss: MPC</b>
+              joins the race. The MPC plans ahead with a model of
+              the tank; it sees only the current target, never
+              future steps or the hidden drain. The Rematch MPC
+              benchmark unlocks the same way.</li>
+            <li><b>Math &amp; Optimization</b> panel on the Unit 200
+              page explains the PI equation, the IMC starting
+              values, and how MPC optimizes — open it any time.</li>
+          </ul>
+        </details>
+        <details class="howto">
+          <summary><h3>Unit 300 — how to play</h3></summary>
+          <ul>
+            <li><b>Both ends at once.</b> Reflux (FV-301) and steam
+              (FV-302) each move <em>both</em> temperatures: more
+              reflux cools both ends, more steam warms both. Hold
+              the top and bottom targets together for 130 s.</li>
+            <li><b>Trips end your round:</b> top over 82&nbsp;°C,
+              bottom under 98&nbsp;°C or over 112&nbsp;°C, or the
+              column load outside 30–100% of flood for 5 s
+              (flooding / weeping). A tripped round shows no total.</li>
+            <li><b>Score:</b> 500 points per end. Inside &plusmn;0.5&nbsp;°C
+              of target is free; outside you lose 3.2 points per
+              °C beyond the band, per second, at that end.</li>
+            <li><b>Rounds:</b> Round 1 manual valves, Round 2 paired
+              PI (the loops fight), then an unscored step test where
+              you measure how each valve moves each end, then
+              Round 3 decoupled AUTO built from your own measured
+              matrix. Skipping the step test leaves a labelled
+              fallback matrix.</li>
+            <li><b>Awards:</b> Round Winner, Both Ends (your weaker
+              end), Fastest Settle, Best Recovery, Smoothest Valves
+              (Round 1), Closest Matrix (step test) and Best
+              Decoupler (Round 3, measured matrix only). Entering
+              more than 10 s late loses awards and standings points
+              unless the console saw you present early.</li>
+          </ul>
+        </details>
+      </div>
+      <div class="identity-notes">
+        <p class="lede">Keep this tab open. When your name is read aloud,
+          raise your hand. Activities unlock when your instructor
+          starts them.</p>
+        <p class="code-note">The red code is your identity code. Change
+          laptop, or lose your name? Show your name and code to your
+          instructor — don't register a second name.</p>
+        <p class="not-me-note" id="notMeNote">Someone else's name on this
+          laptop? Use “Not you? Switch identity” above before the next
+          round.</p>
+      </div>
+      <div id="identityMessage" role="status" style="text-align:center"></div>
+    </section>
+  </div>
+</main>
+<footer>MoeTerm · A hands-on introduction to process control<span class="version-stamp" data-moeterm-version title="MoeTerm version"></span></footer>
+
+<script>
+// Join load watchdog (audit round 16): if the module/CDN imports,
+// anonymous sign-in, identity load, or the first room-config snapshot
+// hangs or fails, the join screen would otherwise sit disabled on
+// "Checking…" forever, indistinguishable from joining being closed.
+// This classic script runs even when the module below never does; the
+// module clears the timer once the first config snapshot arrives
+// (joining state known). If it fires, say so and offer reload +
+// instructor. A late success clears the error again (module side).
+(function () {
+  var reloadBtn = document.getElementById("joinReloadBtn");
+  if (reloadBtn) {
+    reloadBtn.addEventListener("click", function () { location.reload(); });
+  }
+  window.__moetermJoinTimer = setTimeout(function () {
+    if (window.__moetermJoinReady) return;
+    var status = document.getElementById("joinStatus");
+    var message = document.getElementById("message");
+    if (status) {
+      status.textContent = "Connection problem";
+      status.className = "status-pill closed";
+    }
+    if (message) {
+      message.dataset.keep = "load-timeout";
+      message.className = "error";
+      message.textContent =
+        "Still checking after 10 seconds — this is not just joining " +
+        "being closed. The page could not reach the class board " +
+        "(page load, sign-in, or room setup). Check your connection " +
+        "and reload this page. If it keeps happening, tell your " +
+        "instructor and show them this screen.";
+    }
+    if (reloadBtn) reloadBtn.hidden = false;
+    // Already-identified student: join panel is hidden and the hub is
+    // the visible screen, so flag the stuck connection there too.
+    var joinPanel = document.getElementById("joinPanel");
+    var hubConnection = document.getElementById("hubConnection");
+    if (joinPanel && joinPanel.hidden && hubConnection) {
+      hubConnection.textContent =
+        "Status · Connection problem — still connecting after " +
+        "10 seconds. Reload this page; tell your instructor if " +
+        "it keeps happening.";
+    }
+  }, 10000);
+})();
+</script>
+<script type="module">
+import { ref, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { signInStudent, loadIdentity, claimName, validName, cleanName }
+  from "./firebase-reporter.js";
+import { DEFAULT_ROOM } from "./firebase-config.js";
+
+const params = new URLSearchParams(location.search);
+const room = params.get("room") || DEFAULT_ROOM;
+document.getElementById("roomChip").textContent = `Room · ${room}`;
+
+const $ = (id) => document.getElementById(id);
+let db, uid, auth, identity = null, joining = { mode: "closed", admitSlots: 0 };
+
+// Activity registry (track A). Loaded defensively: if activities.js is
+// missing or malformed, joining/identity must keep working and the hub
+// simply shows no activities rather than breaking the whole page.
+let ACTIVITIES = [];
+try {
+  const registry = await import("./activities.js");
+  if (Array.isArray(registry.ACTIVITIES)) ACTIVITIES = registry.ACTIVITIES;
+} catch { ACTIVITIES = []; }
+
+let roundConfig = {};        // flat config keys: activeActivity, armId, roundId, roundState, heat, startAt, endKind
+let latestResults = {};      // activityId -> preferred counting record
+let resultsByActivity = {};  // activityId -> records, newest first
+let awardsSelection = {};    // activityId -> selected results key
+let configSeen = false;
+let boardConnected = null;   // .info/connected: true/false/null unknown
+let boardDisconnectedAt = 0;
+let resultsError = null;     // results listener error, shown in hub
+let serverOffsetMs = null;   // .info/serverTimeOffset; null until known
+// Results are readable only by roster members (rules), so the results
+// listener must follow identity, not page load: attached at boot it
+// dies with permission-denied for an unregistered student and Firebase
+// cancels it permanently — claiming a name afterwards (or re-claiming
+// after a delete) never revived it, and awards never appeared until a
+// reload (audit round 24). showIdentity attaches on claim/load and
+// detaches on removal; the generation guards callbacks from a
+// listener that has since been detached or replaced.
+let resultsListening = false;
+let resultsUnsubscribe = null;
+let resultsListenerGen = 0;
+
+function attachResultsListener() {
+  if (!db || resultsListening) return;
+  resultsListening = true;
+  const gen = ++resultsListenerGen;
+  const unsubscribe = onValue(ref(db, `rooms/${room}/results`), (snap) => {
+    if (gen !== resultsListenerGen) return;
+    const all = snap.val() || {};
+    const grouped = {};
+    for (const [key, record] of Object.entries(all)) {
+      if (!record || !record.activity) continue;
+      (grouped[record.activity] ||= []).push({ ...record, _key: key });
+    }
+    const latest = {};
+    for (const [activityId, records] of Object.entries(grouped)) {
+      records.sort((a, b) =>
+        (Number(b.endedAt) || 0) - (Number(a.endedAt) || 0));
+      latest[activityId] = preferredResult(records);
+    }
+    resultsByActivity = grouped;
+    latestResults = latest;
+    resultsError = null;
+    renderHub();
+  }, (err) => {
+    if (gen !== resultsListenerGen) return;
+    // The listener is cancelled after an error; mark it detached so
+    // the next identity event (claim / re-claim) re-attaches instead
+    // of leaving a dead listener in place. Visible, not silent:
+    // joining/hub stay usable, but a student whose awards never
+    // appear must be able to see (and report) why.
+    resultsListening = false;
+    resultsUnsubscribe = null;
+    resultsError = err || new Error("results unavailable");
+    renderHub();
+  });
+  if (gen === resultsListenerGen && resultsListening) {
+    resultsUnsubscribe = unsubscribe;
+  } else if (unsubscribe) {
+    // Error delivered synchronously: do not keep the dead handle.
+    unsubscribe();
+  }
+}
+
+function detachResultsListener() {
+  resultsListenerGen++;
+  resultsListening = false;
+  if (resultsUnsubscribe) {
+    try { resultsUnsubscribe(); } catch { /* already cancelled */ }
+    resultsUnsubscribe = null;
+  }
+  latestResults = {};
+  resultsByActivity = {};
+  resultsError = null;
+}
+
+// Seconds since the running heat started, on the server clock (local
+// clock until the offset arrives). Null when no start is known.
+function heatElapsedS() {
+  const startAt = Number(roundConfig.startAt);
+  if (!Number.isFinite(startAt) || startAt <= 0) return null;
+  return (Date.now() + (serverOffsetMs || 0) - startAt) / 1000;
+}
+
+// First room-config snapshot arrived (or a definite load error was
+// shown): retire the classic-script join watchdog and clear any
+// timeout error it already displayed, so a slow-but-successful load
+// recovers to the normal joining state instead of staying alarmed.
+function clearJoinLoadWatchdog() {
+  window.__moetermJoinReady = true;
+  clearTimeout(window.__moetermJoinTimer);
+  const reloadBtn = $("joinReloadBtn");
+  if (reloadBtn) reloadBtn.hidden = true;
+  if ($("message").dataset.keep === "load-timeout") {
+    delete $("message").dataset.keep;
+    $("message").textContent = "";
+    $("message").className = "";
+  }
+}
+
+function unitLabel(activity) {
+  const unit = activity && activity.unit;
+  if (unit === undefined || unit === null || unit === "") return "";
+  const text = String(unit);
+  return /^\d+$/.test(text) ? `Unit ${text}` : text;
+}
+
+// Hub rebuilds (config/results listeners) must not drop keyboard focus
+// to <body> while a student is tabbing. Controls carry data-focus-key;
+// capture before a rebuild, restore to the same key after.
+function captureFocus(container) {
+  const el = document.activeElement;
+  if (!el || !container.contains(el) || !el.dataset.focusKey) return null;
+  return el.dataset.focusKey;
+}
+function restoreFocus(container, key) {
+  if (!key) return false;
+  const el = container.querySelector(
+    `[data-focus-key="${CSS.escape(key)}"]`);
+  if (el) { el.focus({ preventScroll: true }); return true; }
+  return false;
+}
+// Focus key of the control that opened the awards panel, so closing
+// returns focus there instead of dropping it to <body> when the
+// focused Close button is hidden (audit round 9/10).
+let awardsReturnFocusKey = null;
+
+// A partial re-run records no awards/standings and must not hide the
+// latest complete result that still counts (audit round 21). Records
+// arrive newest-first, so the counting result is the first non-partial
+// record; a partial is shown as the result only when no complete
+// record exists. Any partial newer than the counting record is noted
+// wherever that result is displayed, and remains selectable in the
+// awards panel's heat switcher.
+function preferredResult(records) {
+  if (!Array.isArray(records) || !records.length) return null;
+  // Practice re-runs never count (Unit 210 spec S7), like partials.
+  return records.find((record) => !record.partial && !record.practice) ||
+    records.find((record) => !record.practice) || records[0];
+}
+
+function laterPartialNote(activityId, record) {
+  if (!record || record.partial) return "";
+  const records = resultsByActivity[activityId] || [];
+  const recordIndex = records.indexOf(record);
+  if (recordIndex <= 0) return "";
+  const partial = records.slice(0, recordIndex)
+    .find((candidate) => candidate.partial || candidate.practice);
+  if (!partial) return "";
+  const heat = partial.heat != null ? ` ${heatLabelText(partial.heat)}` : "";
+  return partial.practice
+    ? `Later practice re-run${heat} was not counted — ` +
+      "this complete result still counts."
+    : `Later partial${heat} ended early, no awards — ` +
+      "this complete result still counts.";
+}
+
+function activityState(activity) {
+  // Future units (registry available:false / no page) are not locked
+  // pending arming like Unit 100; they are not in today's session.
+  if (activity.available === false || !activity.page) return "later";
+  const active = roundConfig.activeActivity === activity.id;
+  const state = roundConfig.roundState;
+  if (active && (state === "armed" || state === "countdown")) return "ready";
+  if (active && state === "running") return "running";
+  // PI experiment phases (contract §14): live activity, openable.
+  if (active && ["experiment","submit","reveal","rematch"].includes(state))
+    return "running";
+  if (active && state === "ended" &&
+      (roundConfig.endKind === "voided" ||
+       roundConfig.endKind === "aborted")) {
+    // Console discarded this round: no snapshot record is coming, so
+    // never sit in "results pending" waiting for one (audit round 7).
+    // Checked before the roundId/pending branch because a voided
+    // pending snapshot may leave roundId set in config.
+    return roundConfig.endKind;
+  }
+  if (active && state === "ended" && roundConfig.roundId) {
+    // Heat ended but this round's snapshot is not visible yet: that is
+    // "results pending", never Locked and never last heat's Complete.
+    // (Ended with roundId null and no endKind: no record is coming, so
+    // fall through to the previous result / Locked below.)
+    const records = resultsByActivity[activity.id] ||
+      (latestResults[activity.id] ? [latestResults[activity.id]] : []);
+    const current = records.find((rec) =>
+      rec._key === roundConfig.roundId ||
+      rec.roundId === roundConfig.roundId);
+    if (!current) return "pending";
+    // The just-ended round may be a partial re-run while an earlier
+    // complete result still counts; display that counting result (with
+    // the partial noted), matching standings.
+    const preferred = latestResults[activity.id] || preferredResult(records);
+    return preferred && preferred.partial ? "partial" : "complete";
+  }
+  if (latestResults[activity.id]) {
+    return latestResults[activity.id].partial ? "partial" : "complete";
+  }
+  return "locked";
+}
+
+// Unit 300 heat 2.5 is the unscored step test, never "Round 2.5".
+function heatLabelText(heat) {
+  if (heat == null || heat === "") return "";
+  return +heat === 2.5 ? "Step test" : `Round ${heat}`;
+}
+function sortedStudents(record) {
+  const students = (record && record.students) || {};
+  const rows = Object.entries(students)
+    .map(([studentUid, s]) => ({ uid: studentUid, ...(s || {}) }));
+  if (record && record.activity === "distillation") {
+    // Tuple order (Unit 300 spec S4): step test by matrix error;
+    // scored heats finishers by total desc, raw IAE sum asc, then
+    // failures by survival desc, soft IAE sum asc.
+    const soft = (r) => (+r.softIaeTop || 0) + (+r.softIaeBot || 0);
+    const pri = (r) => r.status === "FINISHED" ? 0
+      : r.status === "FAILED" ? 1 : 2;
+    return rows.sort((a, b) => +record.heat === 2.5
+      ? ((Number.isFinite(+a.matrixError) && a.matrixError != null
+            ? +a.matrixError : Infinity) -
+         (Number.isFinite(+b.matrixError) && b.matrixError != null
+            ? +b.matrixError : Infinity))
+      : (pri(a) - pri(b)) ||
+        (pri(a) === 0
+          ? ((+b.total || +b.score || 0) - (+a.total || +a.score || 0)) ||
+            ((+a.rawIaeSum || +a.iae || 0) - (+b.rawIaeSum || +b.iae || 0))
+          : ((+b.survivedS || +b.survived || 0) -
+             (+a.survivedS || +a.survived || 0)) || (soft(a) - soft(b))));
+  }
+  // Same ordering as projector awards (roster.html): rank desc,
+  // tie-break raw IAE asc (spec A1) — not score.
+  return rows.sort((a, b) => ((+b.rank || 0) - (+a.rank || 0)) ||
+                    ((+a.iae || 0) - (+b.iae || 0)));
+}
+
+function ownResultText(record) {
+  if (!record || !uid || !record.students || !record.students[uid]) {
+    return "No result recorded for you in this round.";
+  }
+  const mine = record.students[uid];
+  const place = sortedStudents(record).findIndex((s) => s.uid === uid) + 1;
+  // Late entry (>10 s, spec A1): mark the place itself ineligible, not
+  // just a trailing note — an unmarked "#1 · score 920" above the named
+  // Heat Winner reads as a scoring error and preserves a glory incentive
+  // for entering late (audit round 17).
+  // Console-witnessed presence (presentEarly, round 26) preserves
+  // eligibility despite a late joinedElapsed — mirror roster.html
+  // computeAwards/standings: joinedElapsed <= 10 || presentEarly >= 1.
+  const presentEarly = Number(mine.presentEarly) >= 1;
+  const lateIneligible = Number.isFinite(Number(mine.joinedElapsed)) &&
+    Number(mine.joinedElapsed) > 10 && !presentEarly;
+  const bits = [];
+  if (place > 0) {
+    bits.push(lateIneligible
+      ? `#${place} (ineligible — entered late, no awards or standings points this round)`
+      : `#${place}`);
+  }
+  // Snapshot field is `survived` (spec §6); `overflowAt` is legacy.
+  // Unit 300 reports survivedS (snapshot also aliases `survived`).
+  const survived = mine.survivedS != null ? Number(mine.survivedS)
+    : mine.survived != null ? Number(mine.survived)
+    : mine.overflowAt != null ? Number(mine.overflowAt) : null;
+  if (record.activity === "distillation" && +record.heat === 2.5) {
+    bits.push("step test — unscored");
+    if (mine.matrixError != null)
+      bits.push(`matrix error ${(100 * Number(mine.matrixError)).toFixed(1)}%`);
+    if (mine.matrixSource)
+      bits.push(`matrix: ${String(mine.matrixSource).toLowerCase()}`);
+  } else if (mine.status === "FAILED") {
+    bits.push(`${mine.tripCause || mine.cause || "failed"} at ${Math.round(survived || 0)} s`);
+    // Unit 210/300 trip/failure has no total; never show the frozen
+    // numeric total here — it contradicts the activity screen.
+    // Subscores at trip are diagnostic only, as on that screen.
+    bits.push("No total — failed round");
+    if (mine.scoreL != null && mine.scoreT != null)
+      bits.push(`level ${Math.round(Number(mine.scoreL))}/500 · ` +
+        `temp ${Math.round(Number(mine.scoreT))}/500 at trip (diagnostic only)`);
+    if (mine.subTop != null && mine.subBot != null)
+      bits.push(`top ${Math.round(Number(mine.subTop))}/500 · ` +
+        `bottom ${Math.round(Number(mine.subBot))}/500 at trip (diagnostic only)`);
+  } else if (mine.status === "OVERFLOW" || (mine.status == null && survived != null)) {
+    bits.push(survived != null && Number.isFinite(survived)
+      ? `overflow at ${Math.round(survived)} s` : "overflow");
+    // The score stops accumulating at overflow, unlike a finisher's
+    // full-heat score — label it so the two are not compared directly
+    // (overflowed ranking is by survival time, spec §5).
+    if (mine.score != null) {
+      bits.push(`score ${Math.round(Number(mine.score))} (frozen at overflow)`);
+    }
+  } else if (mine.status === "INCOMPLETE") {
+    // Stale RUNNING at snapshot (spec A4): not a finisher, earns no
+    // awards/standings. Label it where the student reads their own
+    // result — an unlabelled "#N · score X" reads as a finish.
+    bits.push("incomplete — no final report received, so no awards " +
+      "or standings points this round");
+    if (mine.score != null) {
+      bits.push(`last reported score ${Math.round(Number(mine.score))}`);
+    }
+  } else if (mine.total != null || mine.score != null) {
+    bits.push(`score ${Math.round(Number(mine.total ?? mine.score))}`);
+    if (mine.subTop != null && mine.subBot != null)
+      bits.push(`top ${Math.round(Number(mine.subTop))}/500 · ` +
+        `bottom ${Math.round(Number(mine.subBot))}/500`);
+  }
+  if (presentEarly && Number(mine.joinedElapsed) > 10) {
+    bits.push("entered late but seen present early — still eligible " +
+      "for awards and standings points");
+  }
+  // Fallback if no place was computed: still say so where the student
+  // reads their own result, including standings.
+  if (lateIneligible && place <= 0) {
+    bits.push("entered late — no awards or standings points this round");
+  }
+  return `Your result: ${bits.join(" · ")}`;
+}
+
+// No fallback crown (spec A2): if no eligible winner was recorded,
+// say so — never promote the top-ranked row (who may be an ineligible
+// late entrant or an overflow) into a winner.
+function winnerName(record) {
+  const winner = record && record.awards && record.awards.winner;
+  return winner && winner.name ? winner.name : null;
+}
+
+function heatsRemainingText(activity) {
+  if (activity.id === "pi-tuning")
+    return latestResults[activity.id]
+      ? "Competition complete" : "Experiment competition";
+  // Scored rounds only: Unit 300 heat 2.5 (step test, scored:false)
+  // is a stage between Rounds 2 and 3, not a fourth scored round.
+  const scoredHeats = (Array.isArray(activity.heats) ? activity.heats : [])
+    .filter((h) => h && h.scored !== false);
+  const total = scoredHeats.length;
+  if (!total) return "";
+  const scoredNos = new Set(scoredHeats.map((h) => +(h.heat ?? h.n)));
+  const done = new Set((resultsByActivity[activity.id] || [])
+    .filter((r) => !r.partial && !r.practice && scoredNos.has(+r.heat))
+    .map((r) => r.heat).filter((h) => h != null));
+  const remaining = Math.max(0, total - done.size);
+  if (remaining === 0) return "All rounds complete";
+  return remaining === 1 ? "1 round remaining" : `${remaining} rounds remaining`;
+}
+
+// Winner value must be the score, never the board rank encoding
+// (1000 + score). Prefer the winner's own students record; only fall
+// back to the award value, and never label a >1000 value "Score".
+// An overflowed winner (everyone overflowed; winner by survival time,
+// spec §5) stopped accumulating score at the overflow instant, unlike
+// a finisher's full-heat score — label it frozen, as ownResultText and
+// the roster winner card already do (audit round 19 minor). A FAILED
+// winner (Unit 210 trip; everyone failed) has no total at all —
+// unit210.html says so, so never show its frozen numeric total.
+function winnerValueText(award, record) {
+  const students = (record && record.students) || {};
+  const row = (award && award.uid && students[award.uid]) ||
+    Object.values(students).find((s) => s && award && s.name === award.name);
+  if (row && row.status === "FAILED") return "No total — failed round";
+  // Snapshot field is `survived` (spec §6); `overflowAt` is legacy.
+  const overflowed = !!row &&
+    (/overflow/i.test(String(row.status || "")) ||
+     (row.status == null && (row.survived != null || row.overflowAt != null)));
+  const frozen = overflowed ? " (frozen at overflow)" : "";
+  if (record && record.activity === "pi-tuning" && row &&
+      Number.isFinite(Number(row.bestScore))) {
+    return `Combined ${Math.round(Number(row.bestScore))} / 2000`;
+  }
+  if (row && (row.total ?? row.score) != null &&
+      Number.isFinite(Number(row.total ?? row.score))) {
+    return `Score ${Math.round(Number(row.total ?? row.score))}${frozen}`;
+  }
+  const v = award ? Number(award.value) : NaN;
+  if (!Number.isFinite(v)) return "";
+  return v <= 1000 ? `Score ${Math.round(v)}${frozen}` : `${Math.round(v)}`;
+}
+
+const AWARD_DEFS = [
+  ["winner", "Round winner", (v, record, award) => winnerValueText(award, record)],
+  ["bothLoops", "Both Loops", (v) => v != null ? `Weaker loop ${Math.round(Number(v))} / 500` : ""],
+  ["bothEnds", "Both Ends", (v) => v != null ? `Weaker end ${Math.round(Number(v))} / 500` : ""],
+  ["closestMatrix", "Closest Matrix", (v) => v != null ? `Matrix error ${(100 * Number(v)).toFixed(1)}%` : ""],
+  ["bestDecoupler", "Best Decoupler", (v) => v != null ? `Score ${Math.round(Number(v))} / 1000` : ""],
+  ["smoothestValves", "Smoothest Valves", (v) => v != null ? `Valve travel ${Math.round(Number(v))}%` : ""],
+  ["fastestSettle", "Fastest settle", (v) => v != null ? `Settled in ${Number(v).toFixed(1)} s` : ""],
+  ["leastOvershoot", "Least overshoot", (v) => v != null ? `Overshoot ${Number(v).toFixed(1)}%` : ""],
+  ["smoothestValve", "Smoothest valve", (v) => v != null ? `Valve travel ${Math.round(Number(v))}%` : ""],
+  ["bestRecovery", "Best recovery", (v, record) => v == null ? ""
+    : record && (record.activity === "blending" ||
+        record.activity === "distillation")
+      ? `Amber excursion ${Number(v).toFixed(2)}`
+      : `Peak survived ${Number(v).toFixed(1)}%`],
+];
+
+function openAwards(activity, trigger) {
+  // Opening from a row/pinned button: remember it for Close, and move
+  // focus into the panel. Re-opening from inside the panel (heat
+  // switch) keeps the existing return target and in-panel focus.
+  const panelEl = $("awardsPanel");
+  const fromInside = trigger && panelEl.contains(trigger);
+  if (!fromInside) {
+    awardsReturnFocusKey =
+      (trigger && trigger.dataset && trigger.dataset.focusKey) ||
+      (document.activeElement && document.activeElement.dataset &&
+       document.activeElement.dataset.focusKey) || null;
+  }
+  const records = resultsByActivity[activity.id] ||
+    (latestResults[activity.id] ? [latestResults[activity.id]] : []);
+  // Opening the panel defaults to the counting (latest non-partial)
+  // result even if a partial was viewed last time; an explicit heat
+  // switch inside the panel is honoured. The partial stays selectable
+  // in the heat switcher below.
+  const selected = fromInside
+    ? records.find((r) => r._key === awardsSelection[activity.id])
+    : null;
+  const record = selected || preferredResult(records);
+  const panel = $("awardsPanel");
+  const focusKey = captureFocus(panel);
+  panel.replaceChildren();
+  if (!record) { panel.hidden = true; return; }
+  awardsSelection[activity.id] = record._key;
+  const heading = document.createElement("h3");
+  heading.tabIndex = -1;
+  heading.textContent = `${unitLabel(activity)} — ${activity.title || activity.id} · Awards`;
+  const sub = document.createElement("p");
+  sub.className = "awards-sub";
+  const partialNote = laterPartialNote(activity.id, record);
+  sub.textContent = (record.activity === "pi-tuning"
+      ? "Experiment competition"
+      : record.heat != null ? heatLabelText(record.heat) : "Latest round") +
+    (record.partial ? " · Partial — ended early, no awards" : "") +
+    (record.practice ? " · Practice re-run — not counted" : "") +
+    (partialNote ? ` · ${partialNote}` : "");
+  let heatBar = null;
+  if (records.length > 1) {
+    heatBar = document.createElement("div");
+    heatBar.className = "awards-heats";
+    heatBar.setAttribute("role", "group");
+    heatBar.setAttribute("aria-label", "Choose round");
+    for (const rec of records) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "awards-heat-btn";
+      // A re-run heat repeats its number: disambiguate by end time.
+      const dup = records.filter((r) => r.heat === rec.heat).length > 1;
+      btn.textContent = (rec.activity === "pi-tuning" ? "Competition"
+        : rec.heat != null ? heatLabelText(rec.heat) : "Round") +
+        (rec.partial ? " · Partial" : rec.practice ? " · Practice" : "") +
+        (dup && rec.endedAt
+          ? ` · ${new Date(Number(rec.endedAt)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+          : "");
+      btn.setAttribute("aria-pressed", String(rec === record));
+      btn.dataset.focusKey = `awards-heat:${activity.id}:${rec._key}`;
+      btn.addEventListener("click", () => {
+        awardsSelection[activity.id] = rec._key;
+        openAwards(activity, btn);
+      });
+      heatBar.append(btn);
+    }
+  }
+  const grid = document.createElement("div");
+  grid.className = "award-grid";
+  if (record.partial || record.practice) {
+    const note = document.createElement("p");
+    note.className = "awards-sub";
+    note.textContent = record.practice
+      ? "Practice re-run — results shown for learning; no awards " +
+        "and no standings points were recorded for it."
+      : "Partial record — this round was ended early. " +
+        "No awards and no standings points were recorded for it.";
+    grid.append(note);
+  }
+  const is110 = record.activity === "disturbance-rejection";
+  const isPi = record.activity === "pi-tuning";
+  const is210 = record.activity === "blending";
+  const is300 = record.activity === "distillation";
+  // Unit 300 awards per spec S6: step test = Closest Matrix only;
+  // Smoothest Valves Round 1 only; Best Decoupler Round 3 only;
+  // Closest Matrix also shown on Round 3 if that record carries it.
+  const keys300 = +record.heat === 2.5 ? ["closestMatrix"]
+    : ["winner", "bothEnds", "fastestSettle", "bestRecovery",
+       ...(+record.heat === 1 ? ["smoothestValves"] : []),
+       ...(+record.heat === 3 ? ["bestDecoupler",
+         ...(record.awards?.closestMatrix ? ["closestMatrix"] : [])] : [])];
+  for (const [key, label0, format] of (record.partial || record.practice) ? [] :
+      AWARD_DEFS.filter(([k]) => isPi ? k === "winner"
+        : is300 ? keys300.includes(k)
+        : is210 ? !["smoothestValve", "bothEnds", "closestMatrix",
+            "bestDecoupler"].includes(k)
+        : !(is110 && k === "bestRecovery") &&
+          !["bothLoops", "smoothestValves", "bothEnds",
+            "closestMatrix", "bestDecoupler"].includes(k))) {
+    const label = isPi ? "Competition winner"
+      : is110 && key === "fastestSettle"
+      ? "Fastest recovery" : label0;
+    const award = record.awards && record.awards[key];
+    if (!award || !award.name) {
+      // No award card is silently absent and none is backfilled from
+      // the ranking: every award shows, with a no-qualifier card when
+      // nobody qualified — same presentation as the projector awards
+      // (roster.html awardCard: "—" / "No qualifier this heat"), with
+      // the winner keeping its explicit no-eligible-winner wording.
+      const card = document.createElement("div");
+      card.className = "award-card";
+      const labelEl = document.createElement("div");
+      labelEl.className = "award-label"; labelEl.textContent = label;
+      const nameEl = document.createElement("div");
+      nameEl.className = "award-name";
+      nameEl.textContent = key === "winner" ? "No eligible winner" : "—";
+      const valueEl = document.createElement("div");
+      valueEl.className = "award-value";
+      valueEl.textContent = key === "winner"
+        ? "No eligible player finished or overflowed this round, " +
+          "so there is no winner."
+        : "No qualifier this round";
+      card.append(labelEl, nameEl, valueEl);
+      grid.append(card);
+      continue;
+    }
+    const card = document.createElement("div");
+    card.className = "award-card";
+    const labelEl = document.createElement("div");
+    labelEl.className = "award-label"; labelEl.textContent = label;
+    const nameEl = document.createElement("div");
+    nameEl.className = "award-name"; nameEl.textContent = award.name;
+    const valueEl = document.createElement("div");
+    valueEl.className = "award-value";
+    valueEl.textContent = format(award.value, record, award);
+    card.append(labelEl, nameEl, valueEl);
+    grid.append(card);
+  }
+  if (!grid.children.length) {
+    const none = document.createElement("p");
+    none.className = "awards-sub";
+    none.textContent = "No awards recorded for this round.";
+    grid.append(none);
+  }
+  const eligibility = document.createElement("p");
+  eligibility.className = "eligibility-note";
+  eligibility.textContent = record.activity === "distillation"
+    ? "Award eligibility: entering more than 10 s after the start " +
+      "makes a student ineligible for awards and standings, unless " +
+      "the instructor console saw them present early. Winner is by " +
+      "total score (top + bottom, 500 each); finishers rank above " +
+      "trips, trips by survival time. Both Ends is the weaker of " +
+      "the two subscores. Smoothest Valves (Round 1) needs a " +
+      "finisher settled at 75/105 °C with total at least 700 and " +
+      "weaker end at least 320. Fastest Settle and Best Recovery " +
+      "are measured in the purity phase before the reverse step; " +
+      "Best Recovery also entered an amber zone and returned. " +
+      "Closest Matrix is the step-test award (measured matrix " +
+      "only, fallback ineligible); Best Decoupler (Round 3) needs " +
+      "your own measured matrix. The step test itself is unscored " +
+      "and earns no standings points. Exact ties break on lower " +
+      "raw error area."
+    : record.activity === "blending"
+    ? "Award eligibility: entering more than 10 s after the start " +
+      "makes a student ineligible for awards and standings, unless " +
+      "the instructor console saw them present early. Winner is by " +
+      "total score (level + temperature − travel); finishers rank " +
+      "above failures, failures by survival time. Both Loops is the " +
+      "weaker of the two subscores. Smoothest Valves, Fastest Settle, " +
+      "Least Overshoot and Best Recovery need a finisher settled in " +
+      "both bands at the rebound target (Best Recovery also entered " +
+      "an amber zone and returned). Exact ties break on lower raw " +
+      "error area."
+    : "Award eligibility: entering more than 10 s " +
+    "after the start makes a student ineligible for awards and standings, " +
+    "unless the instructor console saw them present early (standby, " +
+    "countdown, or the first 10 s). " +
+    "Fastest Settle and Least Overshoot require a finisher " +
+    "who settled at the target with a score of at least 300. " +
+    "Smoothest Valve requires a settled finisher with a quality " +
+    "floor — score at least 500, settled at least 5 s " +
+    "before the round ends, and final valve at a setting that " +
+    "holds the recorded level steady. " +
+    "Best Recovery requires a finisher whose " +
+    "level crossed upward through 5 points above the peak target " +
+    "(peak target + 5) from the peak step — already being " +
+    "above that line when the step lands does not count — and returned " +
+    "to the band, finishing within \u00b12% of the closing target, " +
+    "with a quality floor of " +
+    "score at least 300. A recovery excursion " +
+    "forfeits Fastest Settle and Least Overshoot for that round. " +
+    "Exact ties on any award's measure break on lower " +
+    "raw error area (total level-to-target gap over the round, " +
+    "including inside the free \u00b12% band).";
+  const own = document.createElement("p");
+  own.className = "own-result";
+  own.textContent = ownResultText(record);
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "awards-close";
+  close.textContent = "Close awards";
+  close.dataset.focusKey = `awards-close:${activity.id}`;
+  close.addEventListener("click", () => {
+    panel.hidden = true;
+    // Return focus to the row/pinned button that opened the panel;
+    // fall back to the pinned awards button, then the activity row.
+    if (!restoreFocus(document, awardsReturnFocusKey) &&
+        !restoreFocus(document, `pinned-awards:${activity.id}`)) {
+      restoreFocus(document, `row:${activity.id}`);
+    }
+    awardsReturnFocusKey = null;
+  });
+  panel.append(heading, sub, ...(heatBar ? [heatBar] : []), grid, eligibility, own, close);
+  panel.hidden = false;
+  // Heat-switch rebuild: restore the in-panel control. Fresh open:
+  // land on the heading so keyboard/SR users start at the awards.
+  if (!restoreFocus(panel, focusKey)) heading.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "nearest" });
+}
+
+function activityUrl(activity) {
+  return `${activity.page}?room=${encodeURIComponent(room)}`;
+}
+
+// One auto-navigation per arm (armId changes every Arm, so Heat 2+
+// navigates even if roundId is reused); fall back to roundId, then
+// activity id, for older console writes.
+function navGuardKey(activity) {
+  const token = roundConfig.armId || roundConfig.roundId || activity.id;
+  return `moeterm-hub-nav:${room}:${token}`;
+}
+function navAlreadyDone(activity) {
+  try { return !!sessionStorage.getItem(navGuardKey(activity)); }
+  catch { return false; }
+}
+
+// Pinned armed/running activity at the top of the hub, above the
+// how-to (audit round 5): a student who presses Back, reloads, or is
+// admitted mid-heat must see one prominent way back in, not have to
+// scroll past instructions to find the row's Open button.
+function renderPinned() {
+  const box = $("pinnedActivity");
+  if (!box) return;
+  const focusKey = captureFocus(box);
+  // Live states first; otherwise a just-ended heat (complete /
+  // partial / pending / aborted / voided) stays pinned above the
+  // how-to on return to the hub, so the result is the first thing
+  // seen — not buried under instructions (audit round 8).
+  const activity = ACTIVITIES.find((a) => a && a.id && a.page &&
+    ["ready", "running"].includes(activityState(a))) ||
+    ACTIVITIES.find((a) => a && a.id && a.page &&
+    ["complete", "partial", "pending", "aborted", "voided"]
+      .includes(activityState(a)));
+  box.replaceChildren();
+  if (!activity) {
+    box.className = "pinned-activity";
+    box.hidden = true;
+    return;
+  }
+  const state = activityState(activity);
+  // State class lets CSS compact only the round-complete card
+  // (pinned-complete); live cards keep the prominent layout.
+  box.className = `pinned-activity pinned-${state}`;
+  const record = latestResults[activity.id];
+  const heatNo = (state === "complete" || state === "partial") &&
+      record && record.heat != null ? record.heat : roundConfig.heat;
+  const isPi = activity.id === "pi-tuning";
+  const heatLabel = isPi ? "" : heatNo != null ? `${heatLabelText(heatNo)} · ` : "";
+  const kicker = document.createElement("div");
+  kicker.className = "pinned-kicker";
+  kicker.textContent = state === "running" ? "Activity in progress"
+    : state === "ready"
+      ? (roundConfig.roundState === "countdown" ? "Activity starting"
+        : "Activity armed")
+    : state === "complete" ? "Round complete"
+    : state === "partial" ? "Round ended early"
+    : state === "pending" ? "Round ended"
+    : state === "aborted" ? "Round aborted"
+    : "Round voided";
+  const title = document.createElement("div");
+  title.className = "pinned-title";
+  title.textContent = `${unitLabel(activity)} — ${activity.title || activity.id}`;
+  const status = document.createElement("div");
+  status.className = "pinned-status";
+  // Late-entry warning with live elapsed (audit round 14): a student
+  // landing on the hub mid-heat must see, before entering, that first
+  // entry now is charged for the time already gone — and past 10 s
+  // costs awards/standings eligibility. Conditional wording: a
+  // returning student resumes their saved run with no new charge.
+  const elapsed = state === "running" && !isPi ? heatElapsedS() : null;
+  const lateWarning = state !== "running" || isPi ? ""
+    : elapsed != null && elapsed > 10
+      ? ` It has been running ${Math.floor(elapsed)} s: if this is ` +
+        "your first entry, a retroactive error charge applies for " +
+        "the time before you joined, and entering after 10 s makes " +
+        "you ineligible for this round's awards and standings points " +
+        "(unless the console already saw you present early)."
+      : elapsed != null && elapsed > 0.5
+        ? ` It has been running ${Math.floor(elapsed)} s: if this is ` +
+          "your first entry, a retroactive error charge applies for " +
+          "the time before you joined — enter within 10 s of the " +
+          "start to stay eligible for awards and standings."
+        : " If this is your first entry after the start, a " +
+          "retroactive error charge applies for the time before you " +
+          "joined.";
+  status.textContent = state === "running"
+    ? isPi
+      ? `The experiment competition is ${roundConfig.roundState}. Open Unit 200 — your tuning and submission are saved on this laptop.`
+      : `${heatLabel}The round is running. Return now — your tank and score are waiting.${lateWarning}`
+    : state === "ready"
+      ? (roundConfig.roundState === "countdown"
+        ? `${heatLabel}The countdown is running. Open the activity now.`
+        : `${heatLabel}Standby is open. Open the activity and wait for the countdown.`)
+    : state === "complete" && record
+      // Slim summary only (F15): winner + own result are in the
+      // activity card directly below — do not duplicate them here.
+      ? `${heatLabel}Your result is in the activity card below.`
+    : state === "partial" && record
+      ? `${heatLabel}Partial — ended early, no awards · ${ownResultText(record)}`
+    : state === "pending"
+      ? `${heatLabel}Results pending. Stay on this tab; awards will appear here.`
+    : state === "aborted"
+      ? `${heatLabel}Aborted by your instructor — nothing recorded, ` +
+        "no awards or standings points. Wait here for the next round."
+      : `${heatLabel}Voided by your instructor — results discarded, ` +
+        "no awards or standings points. Wait here for the next round.";
+  box.append(kicker, title, status);
+  if (state === "ready" || state === "running") {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "pinned-open";
+    open.textContent = state === "running" ? "Return to activity" : "Open activity";
+    open.dataset.focusKey = `pinned-open:${activity.id}`;
+    open.addEventListener("click", () => { location.href = activityUrl(activity); });
+    box.append(open);
+  } else if (state === "complete" || state === "partial") {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "pinned-open";
+    open.textContent = state === "complete" ? "View awards" : "View result";
+    open.dataset.focusKey = `pinned-awards:${activity.id}`;
+    open.addEventListener("click", () => openAwards(activity, open));
+    box.append(open);
+  }
+  box.hidden = false;
+  restoreFocus(box, focusKey);
+}
+
+function renderHub() {
+  const list = $("activityList");
+  if (!list) return;
+  renderPinned();
+  const focusKey = captureFocus(list);
+  list.replaceChildren();
+  // Staleness comes from .info/connected, not config-snapshot age:
+  // config legitimately stays unchanged for minutes while waiting.
+  const downS = boardConnected === false && boardDisconnectedAt
+    ? Math.floor((Date.now() - boardDisconnectedAt) / 1000) : 0;
+  $("hubConnection").textContent = !configSeen && boardConnected !== false
+    ? "Connecting to class board…"
+    : boardConnected === false
+      ? `Status · Connection lost${downS >= 5 ? ` ${downS} s ago` : ""} — ` +
+        "this screen may be stale. Keep the tab open; it reconnects " +
+        "automatically. Tell your instructor if it does not clear."
+      : "Status · Connected to class board";
+  const resultsErrEl = $("hubResultsError");
+  if (resultsErrEl) {
+    resultsErrEl.hidden = !resultsError;
+    resultsErrEl.textContent = resultsError
+      ? "Results could not be loaded — awards may not show here yet. " +
+        "Your round result is still recorded; tell your instructor if this persists."
+      : "";
+  }
+  if (!ACTIVITIES.length) {
+    const row = document.createElement("div");
+    row.className = "activity-row locked";
+    const cell = document.createElement("div");
+    cell.className = "subtitle";
+    cell.textContent = "Activities will appear here when your instructor is ready.";
+    row.append(cell);
+    list.append(row);
+    restoreFocus(list, focusKey);
+    return;
+  }
+  // Armed/running activity pinned to the top of the list as well as
+  // the banner above the how-to; registry order otherwise (stable).
+  const pinnedState = (a) => ["ready", "running", "complete",
+    "partial", "pending", "aborted", "voided"].includes(activityState(a));
+  const ordered = ACTIVITIES.filter((a) => a && a.id).sort((a, b) =>
+    (pinnedState(b) ? 1 : 0) - (pinnedState(a) ? 1 : 0));
+  for (const activity of ordered) {
+    if (!activity || !activity.id) continue;
+    const state = activityState(activity);
+    const record = latestResults[activity.id];
+    const row = document.createElement("div");
+    row.className = `activity-row ${state}`;
+    // Completed/partial rows are NOT role=button: that plus an
+    // aria-label suppressed the row contents (winner, own result,
+    // pill) for screen readers. Keyboard/SR access is a real
+    // Details button in the side cell; mouse click anywhere on
+    // the row still opens the awards panel (audit round 11).
+    if (state === "locked" || state === "later" ||
+        state === "voided" || state === "aborted") {
+      row.setAttribute("aria-disabled", "true");
+    }
+
+    const unit = document.createElement("div");
+    unit.className = "unit";
+    unit.textContent = unitLabel(activity);
+    const main = document.createElement("div");
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = activity.title || activity.id;
+    main.append(title);
+    if (activity.subtitle) {
+      const subtitle = document.createElement("div");
+      subtitle.className = "subtitle";
+      subtitle.textContent = activity.subtitle;
+      main.append(subtitle);
+    }
+    if (state === "later") {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      line.textContent = "Coming later in the workshop — not today.";
+      main.append(line);
+    }
+    if (state === "voided" || state === "aborted") {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
+      line.textContent = state === "voided"
+        ? `${heatLabel}Round voided by your instructor — results were ` +
+          "discarded, so no awards or standings points. Wait here for " +
+          "the next round."
+        : `${heatLabel}Round aborted by your instructor — nothing was ` +
+          "recorded, so no awards or standings points. Wait here for " +
+          "the next round.";
+      main.append(line);
+    } else if (state === "pending") {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
+      line.textContent = `${heatLabel}Round ended — results pending. ` +
+        "Stay on this tab; awards will appear here when they are ready.";
+      main.append(line);
+    } else if (state === "partial" && record) {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      const heatLabel = record.heat > 0 ? `${heatLabelText(record.heat)} · ` : "";
+      const remaining = heatsRemainingText(activity);
+      line.textContent =
+        `${heatLabel}Partial — ended early, no awards · ` +
+        `${ownResultText(record)}${remaining ? ` · ${remaining}` : ""} · Tap for details`;
+      main.append(line);
+    } else if (state === "complete" && record) {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      const winner = winnerName(record);
+      const heatLabel = record.heat > 0 ? `${heatLabelText(record.heat)} · ` : "";
+      const remaining = heatsRemainingText(activity);
+      const partialNote = laterPartialNote(activity.id, record);
+      line.textContent =
+        `${heatLabel}${winner ? `Winner ${winner}` : "No eligible winner"} · ` +
+        `${ownResultText(record)}${partialNote ? ` · ${partialNote}` : ""}` +
+        `${remaining ? ` · ${remaining}` : ""} · Tap for awards`;
+      main.append(line);
+    } else if (state === "ready" || state === "running") {
+      const line = document.createElement("div");
+      line.className = "result-line";
+      const heatLabel = roundConfig.heat > 0 ? `${heatLabelText(roundConfig.heat)} · ` : "";
+      if (!activity.page) {
+        line.textContent = `${heatLabel}Armed by your instructor`;
+      } else if (state === "running") {
+        line.textContent = navAlreadyDone(activity)
+          ? `${heatLabel}In progress — tap Open activity to return`
+          : `${heatLabel}In progress — opening…`;
+      } else if (roundConfig.roundState === "countdown") {
+        line.textContent = navAlreadyDone(activity)
+          ? `${heatLabel}Starting — tap Open to return`
+          : `${heatLabel}Starting — opening…`;
+      } else {
+        line.textContent = navAlreadyDone(activity)
+          ? `${heatLabel}Standby open — tap Open to return`
+          : `${heatLabel}Opening standby…`;
+      }
+      main.append(line);
+    }
+
+    if (!main.querySelector(".result-line")) {
+      const reserve = document.createElement("div");
+      reserve.className = "result-line";
+      reserve.setAttribute("aria-hidden", "true");
+      main.append(reserve);
+    }
+    const side = document.createElement("div");
+    side.className = "activity-side";
+    if ((state === "running" || state === "ready") && activity.page) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "activity-open";
+      open.textContent = state === "running" ? "Open activity" : "Open";
+      open.dataset.focusKey = `open:${activity.id}`;
+      open.addEventListener("click", () => { location.href = activityUrl(activity); });
+      side.append(open);
+    } else {
+      const pill = document.createElement("span");
+      pill.className = `activity-pill ${state}`;
+      pill.textContent = state === "ready" ? "Ready"
+        : state === "running" ? "Running"
+        : state === "complete"
+          ? (record && record.heat > 0 ? `Complete · ${heatLabelText(record.heat)}` : "Complete")
+        : state === "partial"
+          ? (record && record.heat > 0 ? `Partial · ${heatLabelText(record.heat)}` : "Partial")
+          : state === "pending"
+            ? (roundConfig.heat > 0 ? `Ended · ${heatLabelText(roundConfig.heat)} · Results pending` : "Ended · Results pending")
+          : state === "voided"
+            ? (roundConfig.heat > 0 ? `Voided · ${heatLabelText(roundConfig.heat)}` : "Voided")
+          : state === "aborted"
+            ? (roundConfig.heat > 0 ? `Aborted · ${heatLabelText(roundConfig.heat)}` : "Aborted")
+          : state === "later" ? "Coming later"
+          : "Locked";
+      side.append(pill);
+      if (state === "complete" || state === "partial") {
+        const details = document.createElement("button");
+        details.type = "button";
+        details.className = "activity-details";
+        details.textContent = "Details";
+        details.setAttribute("aria-label", state === "partial"
+          ? `View partial result for ${activity.title || activity.id} — no awards`
+          : `View awards for ${activity.title || activity.id}`);
+        // Same focus key the row used to carry, so awards Close
+        // returns focus here across re-renders.
+        details.dataset.focusKey = `row:${activity.id}`;
+        details.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openAwards(activity, details);
+        });
+        side.append(details);
+      }
+    }
+    row.append(unit, main, side);
+    if (state === "complete" || state === "partial") {
+      // Mouse convenience only; keyboard/SR go through Details.
+      row.addEventListener("click", () => openAwards(activity, row));
+    }
+    list.append(row);
+  }
+  restoreFocus(list, focusKey);
+}
+
+// Arm navigates every joined student into the activity standby screen
+// (spec §2); a student who arrives at the hub mid-countdown or
+// mid-running (late admission, reload) is likewise taken in. Once per
+// arm only — the guard key carries armId (falling back to roundId), so
+// arming Heat 2+ navigates again, while a student who presses Back to
+// the hub is not trapped in a navigation loop: the row stays READY /
+// RUNNING with the activity one tap away via Open.
+function maybeNavigate() {
+  if (!identity) return;
+  const state = roundConfig.roundState;
+  // PI experiment phases pull the class in once per arm, same guard.
+  if (!["armed","countdown","running","experiment","submit","reveal","rematch"]
+      .includes(state)) return;
+  const activity = ACTIVITIES.find((a) => a && a.id === roundConfig.activeActivity);
+  if (!activity || !activity.page) return;
+  const key = navGuardKey(activity);
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch { /* storage unavailable: navigate anyway */ }
+  location.href = activityUrl(activity);
+}
+
+function renderJoinState() {
+  const pill = $("joinStatus");
+  const open = joining.mode === "open" ||
+    (joining.mode === "admit-one" && joining.admitSlots > 0);
+  pill.className = "status-pill " +
+    (joining.mode === "open" ? "open" : open ? "admit" : "closed");
+  pill.textContent = joining.mode === "open" ? "Joining is open"
+    : open ? (joining.admitSlots === 1 ? "Admitting one student"
+              : `Admitting ${joining.admitSlots} students`)
+      : "Joining is closed";
+  // Disabling the focused input/button drops focus to <body>; park it
+  // on the status pill and restore it to the name input on reopen.
+  const active = document.activeElement;
+  const joinFocusParked = !open &&
+    (active === $("nameInput") || active === $("joinBtn"));
+  $("nameInput").disabled = !open;
+  $("joinBtn").disabled = !open;
+  if (joinFocusParked) {
+    $("joinStatus").dataset.restoreJoinFocus = "1";
+    $("joinStatus").focus({ preventScroll: true });
+  } else if (open && $("joinStatus").dataset.restoreJoinFocus &&
+             document.activeElement === $("joinStatus")) {
+    delete $("joinStatus").dataset.restoreJoinFocus;
+    $("nameInput").focus({ preventScroll: true });
+  }
+  if (!open && !identity && !$("message").dataset.keep) {
+    $("message").textContent =
+      "Waiting for your instructor to open joining. This page will update automatically.";
+    $("message").className = "muted";
+  } else if (open && !$("message").dataset.keep) {
+    $("message").textContent = "";
+  }
+}
+
+function showIdentity(next) {
+  const hadIdentity = !!identity;
+  const focusInJoin = $("joinPanel").contains(document.activeElement);
+  const focusInIdentity = $("identityPanel").contains(document.activeElement);
+  identity = next;
+  $("joinPanel").hidden = !!next;
+  $("identityPanel").hidden = !next;
+  // Hiding the panel that holds focus drops it to <body>: land on the
+  // identity heading after joining, back on the join controls (or the
+  // status pill while joining is closed) after a removal. Only when
+  // focus was actually in the panel being hidden — never steal it.
+  if (next && !hadIdentity && focusInJoin) {
+    $("identityHeading").focus({ preventScroll: true });
+  } else if (!next && hadIdentity && focusInIdentity) {
+    if (!$("nameInput").disabled) $("nameInput").focus({ preventScroll: true });
+    else $("joinStatus").focus({ preventScroll: true });
+  }
+  if (next) {
+    $("identityName").textContent = next.name;
+    $("identityCode").textContent =
+      `${next.code.slice(0, 3)}-${next.code.slice(3)}`;
+    $("identityMessage").textContent = "";
+    // Roster membership is what makes results readable: (re)attach
+    // here so a first claim and a re-claim after deletion both get a
+    // live listener. Idempotent while already listening.
+    attachResultsListener();
+  } else {
+    detachResultsListener();
+  }
+  renderHub();
+  maybeNavigate();
+}
+
+try {
+  ({ db, uid, auth } = await signInStudent());
+  showIdentity(await loadIdentity(db, room, uid));
+  onValue(ref(db, `rooms/${room}/config`), (snap) => {
+    clearJoinLoadWatchdog();
+    const config = snap.val() || {};
+    const next = { mode: config.joining || "closed", admitSlots: config.admitSlots || 0 };
+    // A mode change retires any pinned message: it described the old
+    // state ("joining just closed", a removal under a locked roster),
+    // and keeping it pinned would contradict the new state forever.
+    if (next.mode !== joining.mode &&
+        $("message").dataset.keep !== "removal") {
+      delete $("message").dataset.keep;
+    }
+    joining = next;
+    renderJoinState();
+    roundConfig = {
+      activeActivity: config.activeActivity || null,
+      armId: config.armId || null,
+      roundId: config.roundId || null,
+      roundState: config.roundState || "locked",
+      heat: config.heat != null ? config.heat : null,
+      startAt: config.startAt != null ? config.startAt : null,
+      endKind: config.endKind || null,
+    };
+    configSeen = true;
+    renderHub();
+    maybeNavigate();
+  }, (err) => {
+    // Config listener failed (rules/network): joining state is
+    // unknowable, so do not sit on "Checking…" — same recovery path
+    // as the load watchdog, and retire it so it cannot overwrite.
+    if (configSeen) return;
+    clearJoinLoadWatchdog();
+    $("joinStatus").textContent = "Connection problem";
+    $("joinStatus").className = "status-pill closed";
+    $("message").dataset.keep = "load-timeout";
+    $("message").className = "error";
+    $("message").textContent =
+      `Could not load the workshop setup (${err.code || err.message}). ` +
+      "Check your connection and reload this page. If it keeps " +
+      "happening, tell your instructor and show them this screen.";
+    $("joinReloadBtn").hidden = false;
+  });
+  // Results snapshots (spec §7) are attached from showIdentity, not
+  // here: results are roster-readable only, so a boot-time listener
+  // dies before an unregistered student claims a name and never
+  // revives (audit round 24). The latest non-partial record per
+  // activity drives the COMPLETE row and in-hub awards (a later
+  // partial re-run is noted, not substituted).
+  onValue(ref(db, ".info/connected"), (snap) => {
+    const nowConnected = snap.val() === true;
+    if (!nowConnected && boardConnected !== false) {
+      boardDisconnectedAt = Date.now();
+    }
+    boardConnected = nowConnected;
+    renderHub();
+  });
+  onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+    const v = Number(snap.val());
+    if (Number.isFinite(v)) { serverOffsetMs = v; renderPinned(); }
+  });
+  // Re-render periodically so the disconnected-duration counter stays
+  // current even when no new snapshot arrives to trigger a render.
+  setInterval(() => { if (identity && boardConnected === false) renderHub(); }, 5000);
+  // Keep the pinned card's elapsed/late-entry warning current while a
+  // heat runs (focus is captured/restored inside renderPinned).
+  setInterval(() => {
+    if (identity && roundConfig.roundState === "running") renderPinned();
+  }, 1000);
+  onValue(ref(db, `rooms/${room}/roster/${uid}`), (snap) => {
+    const next = snap.val();
+    if (identity && !next) {
+      showIdentity(null);
+      $("message").dataset.keep = "removal";
+      $("message").className = "error";
+      $("message").textContent =
+        "Your registration was removed by the instructor. Please see them before rejoining.";
+    } else if (next) {
+      showIdentity(next);
+    }
+    renderJoinState();
+  });
+} catch (err) {
+  clearJoinLoadWatchdog();
+  $("joinStatus").textContent = "Connection problem";
+  $("joinStatus").className = "status-pill closed";
+  $("message").dataset.keep = "load-timeout";
+  $("message").className = "error";
+  $("message").textContent =
+    `Could not connect (${err.code || err.message}). Check your ` +
+    "connection and reload this page. If it keeps happening, tell " +
+    "your instructor and show them this screen.";
+  $("joinReloadBtn").hidden = false;
+}
+
+
+// Identity switch / "not me" (audit round 14): a shared laptop keeps
+// the previous student's anonymous session and roster identity, so
+// the next student would play — and be recorded — under that name.
+// Switching signs this browser out of the student session and clears
+// the locally stored name/code, then reloads into the join flow with
+// a fresh anonymous identity. The old name stays on the roster (and
+// keeps its recorded results) until the instructor removes it, and
+// claiming a new name still needs joining open or an admit-one slot,
+// so this cannot be used to mint identities mid-session. Blocked
+// while a heat is counting down or running: abandoning an identity
+// mid-heat would strand its run, and re-entry is the instructor's
+// call, not a self-service escape from a bad heat.
+$("notMeBtn").addEventListener("click", async () => {
+  const btn = $("notMeBtn");
+  const note = $("notMeNote");
+  if (roundConfig.roundState === "countdown" ||
+      roundConfig.roundState === "running") {
+    note.textContent = "A round is starting or running — identity " +
+      "switching is locked until it ends. If this is not your name, " +
+      "tell your instructor now.";
+    // The note lives below the hub (round 27 compact bar): bring the
+    // refusal to the student instead of changing text off-screen.
+    note.scrollIntoView({ block: "center" });
+    return;
+  }
+  const name = identity && identity.name ? identity.name : "this identity";
+  const joiningOpen = joining.mode === "open" ||
+    (joining.mode === "admit-one" && joining.admitSlots > 0);
+  const ok = confirm(
+    "Switch identity on this laptop?\n\n" +
+    "This signs this browser out as \u201c" + name + "\u201d and returns " +
+    "to the join screen, where you can register your own name.\n\n" +
+    "\u201c" + name + "\u201d stays on the class roster with any results " +
+    "already recorded under it until your instructor removes it. " +
+    (joiningOpen
+      ? "Joining is open, so you can claim your own name right away."
+      : "Joining is currently closed, so you will need your " +
+        "instructor to open joining or admit you before you can " +
+        "claim a name."));
+  if (!ok) return;
+  btn.disabled = true;
+  btn.textContent = "Switching\u2026";
+  try {
+    // Local identity traces first, so even if sign-out hangs the
+    // stored name/code cannot seed the next registration. Keys match
+    // firebase-reporter.js CODE_KEY/NAME_KEY.
+    try {
+      localStorage.removeItem("moeterm-student-code");
+      localStorage.removeItem("moeterm-student-name");
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith("moeterm-hub-nav:")) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch { /* storage unavailable: sign-out + reload still apply */ }
+    const { signOut } = await import(
+      "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+    if (auth) await signOut(auth);
+  } catch (err) {
+    // Reload anyway: a fresh anonymous uid is what the rejoin flow
+    // needs. If sign-out truly failed the old identity reappears
+    // and the student can retry / see the instructor.
+    console.warn("identity switch sign-out failed", err);
+  }
+  location.reload();
+});
+
+$("joinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = cleanName($("nameInput").value);
+  const message = $("message");
+  message.dataset.keep = "1";
+  if (!validName(name)) {
+    message.className = "error";
+    message.textContent =
+      "Use 2–24 characters: letters, numbers, spaces, periods, hyphens, or apostrophes.";
+    return;
+  }
+  $("joinBtn").disabled = true;
+  message.className = "muted";
+  message.textContent = `Registering “${name}”…`;
+  try {
+    showIdentity(await claimName(db, room, uid, name));
+  } catch (err) {
+    message.className = "error";
+    message.textContent = err.code === "name-taken"
+      ? `“${name}” has been taken. If that is you from another laptop ` +
+        `or seat, do not register a second name — show your name and ` +
+        `identity code to your instructor, and they can re-admit you ` +
+        `under your name. If it is someone else's name, choose another name.`
+      : err.code === "joining-closed"
+        ? "Joining just closed. Please see your instructor."
+        : `Registration failed (${err.code || err.message}). Try again.`;
+    renderJoinState();
+    // The disabled Join button held focus during the attempt; put the
+    // student back in the name field to fix/retry (or on the status
+    // pill if joining has since closed).
+    if (!$("nameInput").disabled) {
+      $("nameInput").focus({ preventScroll: true });
+      $("nameInput").select();
+    } else {
+      $("joinStatus").focus({ preventScroll: true });
+    }
+  }
+});
+</script>
+</body>
+</html>

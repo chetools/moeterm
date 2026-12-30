@@ -1,0 +1,122 @@
+{
+ "heat1_rusher": {
+  "overflow_pct": 0.16666666666666666,
+  "med_score_fin": 765.1913396580878,
+  "p25_score_fin": 707.0559684424694,
+  "med_iae": 384.40008609499046,
+  "med_peak": 70.03822632139904,
+  "med_travel": 639.1485144073717,
+  "settle_pct": 81.63606010016694,
+  "med_overflow_t": 86.19999999999938
+ },
+ "heat1_cautious": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 648.4295757613806,
+  "p25_score_fin": 589.1684897228126,
+  "med_iae": 515.343732786657,
+  "med_peak": 61.33228488706385,
+  "med_travel": 170.48109742347,
+  "settle_pct": 75.83333333333333,
+  "med_overflow_t": NaN
+ },
+ "heat1_typical": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 853.7793108815533,
+  "p25_score_fin": 833.1235234841781,
+  "med_iae": 246.27857188928513,
+  "med_peak": 62.69461159939124,
+  "med_travel": 323.1374103784258,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ },
+ "heat1_skilled": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 833.6377126528571,
+  "p25_score_fin": 820.1819507186002,
+  "med_iae": 265.6098350270606,
+  "med_peak": 62.07680477197559,
+  "med_travel": 448.72255748918235,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ },
+ "heat2_rusher": {
+  "overflow_pct": 1.6666666666666667,
+  "med_score_fin": 685.2764953089405,
+  "p25_score_fin": 631.4619776826689,
+  "med_iae": 449.6237180586081,
+  "med_peak": 85.79160113158301,
+  "med_travel": 485.6363462076546,
+  "settle_pct": 94.57627118644068,
+  "med_overflow_t": 34.800000000000225
+ },
+ "heat2_cautious": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 533.6130846584829,
+  "p25_score_fin": 480.4496502470847,
+  "med_iae": 592.7341775855773,
+  "med_peak": 77.83036197973301,
+  "med_travel": 135.23152608765497,
+  "settle_pct": 90.66666666666667,
+  "med_overflow_t": NaN
+ },
+ "heat2_typical": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 770.6676438885281,
+  "p25_score_fin": 749.1754239670757,
+  "med_iae": 326.3248200857729,
+  "med_peak": 79.02071142947369,
+  "med_travel": 237.73897250381933,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ },
+ "heat2_skilled": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 754.8305679468692,
+  "p25_score_fin": 740.1830692255814,
+  "med_iae": 315.54933199655545,
+  "med_peak": 78.14404262550894,
+  "med_travel": 241.14942328377228,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ },
+ "heat3_rusher": {
+  "overflow_pct": 20.0,
+  "med_score_fin": 754.8858753100774,
+  "p25_score_fin": 718.9028946541973,
+  "med_iae": 368.7629430036627,
+  "med_peak": 97.36060497076994,
+  "med_travel": 467.058805331901,
+  "settle_pct": 94.16666666666667,
+  "med_overflow_t": 28.75000000000014
+ },
+ "heat3_cautious": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 613.1551403692192,
+  "p25_score_fin": 555.7199169357066,
+  "med_iae": 515.0569847571378,
+  "med_peak": 90.03352340130223,
+  "med_travel": 127.98453436838281,
+  "settle_pct": 91.16666666666667,
+  "med_overflow_t": NaN
+ },
+ "heat3_typical": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 813.6713079745792,
+  "p25_score_fin": 799.7229702915511,
+  "med_iae": 277.1795141108406,
+  "med_peak": 90.97734140380979,
+  "med_travel": 228.53704895260518,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ },
+ "heat3_skilled": {
+  "overflow_pct": 0.0,
+  "med_score_fin": 801.220078796815,
+  "p25_score_fin": 789.1610111100076,
+  "med_iae": 267.6414738876878,
+  "med_peak": 90.15765181174578,
+  "med_travel": 233.9425366736919,
+  "settle_pct": 100.0,
+  "med_overflow_t": NaN
+ }
+}

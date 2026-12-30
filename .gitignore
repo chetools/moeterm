@@ -1,8 +1,5 @@
-# Secrets and local state — never commit
-.env
-.env.*
-*.local
-.firebase/
-node_modules/
-home-server/state*.json
-home-server/*.log
+backups/
+play/
+verify/
+__pycache__/
+*.pyc

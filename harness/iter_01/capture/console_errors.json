@@ -1,0 +1,12 @@
+{
+ "count": 1,
+ "errors": [
+  {
+   "surface": "student",
+   "state": "watch_mpc",
+   "viewport": "1280x720",
+   "type": "pageerror",
+   "text": "Cannot read properties of undefined (reading 'h')"
+  }
+ ]
+}

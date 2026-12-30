@@ -1,0 +1,14 @@
+{
+ "iteration": 3,
+ "base_sha": "d89e0cd10e655ccd5e88e4a1495f09dd445a0f90",
+ "exit_gate": "0 P0 / 0 P1",
+ "closed_ux_ids": [
+  "UX-011R2"
+ ],
+ "node_tests_passed": 21,
+ "ux_regression_passed": "69/69",
+ "standby_sweep_changed_true": true,
+ "rematch_watch_mpc_disabled": true,
+ "console_error_count": 0,
+ "capture_png_count": 36
+}

@@ -1,0 +1,53 @@
+{
+ "iteration": 1,
+ "base_sha": "382ff135e6509c364f04f9b1df0ad5a6ea590a37",
+ "locks_appended": [
+  "LOCK-001",
+  "LOCK-002",
+  "LOCK-003"
+ ],
+ "closed_ux_ids": [
+  "UX-001",
+  "UX-002",
+  "UX-003",
+  "UX-004",
+  "UX-005",
+  "UX-007",
+  "UX-008",
+  "UX-009",
+  "UX-010",
+  "UX-011",
+  "UX-012",
+  "UX-013",
+  "UX-014",
+  "UX-015"
+ ],
+ "closed_nonrepro": [
+  "UX-006"
+ ],
+ "node_tests_passed": 21,
+ "node_tests_total": 21,
+ "ux_regression_passed": "45/45",
+ "capture_png_count": 36,
+ "console_error_count": 0,
+ "probes_summary": {
+  "backtrack": "PASS",
+  "rapid_double_click": "PASS",
+  "cross_client_sync": "PASS"
+ },
+ "step0_readiness_pass": true,
+ "touch_counts": {
+  "stage_gating_submit::gating": 2,
+  "score_benchmark_card::gating": 1,
+  "hint_coaching_banner::copy": 2,
+  "header_chrome::layout": 1,
+  "tuning_controls::copy": 1,
+  "reveal_mpc_replay::sync": 1,
+  "trend_chart_tank::layout": 1,
+  "score_benchmark_card::layout": 1,
+  "tuning_controls::gating": 1,
+  "header_chrome::gating": 1,
+  "score_benchmark_card::copy": 1,
+  "teacher_control_panel::gating": 1
+ }
+}
