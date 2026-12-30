@@ -29,9 +29,9 @@ test("shared plant: stepValve is S-lag + 10%/s slew, stepTank exact", () => {
 
 test("autotune parity: benchmark = core AUTOTUNE on aligned plant", () => {
   const a = pi.evaluateTuning(pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI);
-  assert.ok(Math.abs(a.scoreStep - 878) < 0.5, a.scoreStep);
-  assert.ok(Math.abs(a.scoreDist - 985.7) < 0.5, a.scoreDist);
-  assert.ok(Math.abs(auto(REM).score - 890.1) < 0.5);
+  assert.ok(Math.abs(a.scoreStep - 920.1) < 0.5, a.scoreStep);
+  assert.ok(Math.abs(a.scoreDist - 991) < 0.5, a.scoreDist);
+  assert.ok(Math.abs(auto(REM).score - 925.7) < 0.5);
 });
 
 test("MPC >= autotune on T1/T2/Rematch, zero overflow", () => {

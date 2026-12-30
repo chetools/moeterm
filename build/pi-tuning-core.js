@@ -11,9 +11,9 @@ export { oscillationStats };
 // oscillation into hard saturation limit-cycling.
 export const KC_MIN = 0, KC_MAX = 30;          // %OP per %error (slider range)
 export const TAUI_MIN = 1, TAUI_MAX = 180;   // reset time, s (min 1: integral blow-up)
-export const AUTOTUNE = Object.freeze({ kc: 3.9, tauI: 4 });
+export const AUTOTUNE = Object.freeze({ kc: 1.9, tauI: 9 });
 // Re-searched 2026-12-30 under the student objective (tauI >= 3 s
-// submittable floor): Kc 3.9 / tauI 4, combined ~1863.6.
+// submittable floor, pump scale 3.0): Kc 1.9 / tauI 9, ~1911.
 export const TAU_I_FLOOR = 3;
 export function submitGate(best, phase) {
   if (!["experiment", "submit", "reveal", "rematch"].includes(phase))
@@ -23,10 +23,10 @@ export function submitGate(best, phase) {
   return { ok: true, reason: "ok" };
 }
 export function kuCoaching(kc, osc) {
-  if (kc >= 20) return "saturation_limited";
-  if (osc && osc.cycles >= 2 && osc.tailAmp >= 2 && kc >= 10.5)
+  if (kc >= 8) return "overflow_risk";
+  if (osc && osc.cycles >= 2 && osc.tailAmp >= 2 && kc >= 6)
     return "at_past_ku";
-  if (kc >= 8) return "strong_ringing";
+  if (kc >= 4) return "strong_ringing";
   return "watch";
 }
 export const VALVE_SLEW = 10;  // %OP/s max valve slew (user decision 2026-12-27)
@@ -208,14 +208,14 @@ export function stepValve(valve, demand, dt) {
   return valve.op;
 }
 
-// Tank: dh/dt = 10.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100),
+// Tank: dh/dt = 30.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100),
 // h,u in %. SAME plant as Unit 100 (tank-core ALPHA/BETA) — the
 // holistic audit (2026-12-30) found Unit 200 running at half
 // speed (5.0/2.93), which starved the valve: OP pegged at 100%
 // for 12+ s on the old 50->86% step and hid Kc sensitivity.
 // Holding valve is unchanged (same ratio). One explicit Euler
 // step of dt (0.1 s everywhere).
-export const PLANT_ALPHA = 10.0, PLANT_BETA = 5.86;
+export const PLANT_ALPHA = 30.0, PLANT_BETA = 5.86;
 export function stepTank(h, op, drain, dt) {
   return Math.max(0,
     h + (PLANT_ALPHA * op / 100 -
@@ -226,7 +226,7 @@ export function stepTank(h, op, drain, dt) {
 // Used for the PI bias and the MPC trim estimate (never displayed
 // as a numeric steady-state readout to students).
 export const steadyValve = (h, drain = 1) =>
-  58.6 * drain * Math.sqrt(Math.max(h, 0) / 100);
+  (100 * 5.86 / 30) * drain * Math.sqrt(Math.max(h, 0) / 100);
 
 // Soft-IAE scoring increment: error inside the ±2% band is free.
 export const softIaeStep = (e, dt) => Math.max(0, Math.abs(e) - 2) * dt;
@@ -244,9 +244,9 @@ export function schedAt(sched, t, fallback) {
 }
 
 // Deterministic PI simulation of one test. Plant (tank-core):
-// dh/dt = 10.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100), h,u in %.
+// dh/dt = 30.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100), h,u in %.
 // Controller: OP = bias + Kc*(e + (1/tauI)*integral e dt), e = SP-PV,
-// bias = u_ss(sp0) = 58.6*sqrt(sp0/100). Anti-windup: conditional
+// bias = u_ss(sp0) = (100*5.86/30)*sqrt(sp0/100). Anti-windup: conditional
 // integration — integral frozen while OP saturated and error drives
 // it deeper. Fixed dt=0.1 substeps; identical inputs -> identical rows.
 export function simulatePiTest(test, kc, tauI) {
@@ -468,8 +468,8 @@ export function simulateMpcTest(test) {
 // time of the pure-S actuator lag (3 x 0.55 s). Measured on the
 // exact shared plant; pinned by tests.
 export const PLANT_MODEL = Object.freeze({
-  kp: 2.70,    // %PV per %OP (measured +10% OP step test)
-  tau: 29.6,   // s (measured 63.2% rise time, aligned plant)
+  kp: 7.75,    // %PV per %OP (measured +2% OP step, pump x3)
+  tau: 27.8,   // s (measured 63.2% rise time, pump x3)
   theta: 1.65, // s (3 x 0.55 s actuator lags)
 });
 
@@ -477,7 +477,7 @@ export const PLANT_MODEL = Object.freeze({
 //   Kc   = tau / (Kp * (lambda + theta))
 //   tauI = min(tau, 4 * (lambda + theta))
 // lambda = desired closed-loop time constant (s); smaller is
-// faster/more aggressive. Default lambda=5 s gives Kc ~1.65,
+// faster/more aggressive. Default lambda=5 s gives Kc ~0.54,
 // tauI 26.6 s — a strong start students then fine-tune, not the
 // searched optimum (autotune still beats it).
 export function imcInitialTuning(lambda = 5) {

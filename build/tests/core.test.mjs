@@ -19,10 +19,10 @@ for (const level of [30, 35, 42, 55, 60, 40, 48, 68, 75, 50, 58, 65, 85]) {
 }
 // spec §3 u_ss table (rounded), bold-step schedule levels
 check("u_ss table matches spec §3/A39 (holding unchanged)",
-  [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>Math.round(core.uSteady(h))).join() === "32,35,38,43,45,37,41,48,51,41,45,47,54",
+  [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>Math.round(core.uSteady(h))).join() === "11,12,13,14,15,12,14,16,17,14,15,16,18",
   [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>core.uSteady(h).toFixed(1)).join("/"));
 check("dynamics constants (per-round charge, lagged from R2)",
-  core.ALPHA === 10.0 && core.BETA === 5.86 && core.VALVE_TAU === 1.65 &&
+  core.ALPHA === 30.0 && core.BETA === 5.86 && core.VALVE_TAU === 1.65 &&
   core.SCORE_CHARGE === 1.25 && core.scoreChargeFor(2) === 1.4 &&
   core.scoreChargeFor(3) === 1.4 && core.scoreChargeFor(4) === 0.7 &&
   core.valveTau(1) === 0 && core.valveTau(2) === 1.65 &&
@@ -325,9 +325,9 @@ check("advance negative/zero dt no-op",
   check("metrics valve=actual stem, valveCmd=demand",
     near(m.valve, s2.uAct, 0.05) && m.valveCmd === 100,
     `valve=${m.valve} valveCmd=${m.valveCmd}`);
-  const s3 = core.createState(4); core.setValve(s3, 60); core.advance(s3, 15);
+  const s3 = core.createState(4); core.setValve(s3, 20); core.advance(s3, 15);
   check("Round 4 stem converges to demand",
-    near(s3.uAct, 60, 0.1) && s3.overflowT === null,
+    near(s3.uAct, 20, 0.1) && s3.overflowT === null,
     `uAct=${s3.uAct.toFixed(3)} h=${s3.h.toFixed(1)}`);
 }
 
@@ -422,7 +422,7 @@ check("advance negative/zero dt no-op",
 {
   const pOnly = core.simulateIdealValve({ mode: "P" });
   check("ideal P-only: clear proportional offset, no oscillation",
-    pOnly.offset > 4 && pOnly.offset < 9 && pOnly.overshoot === 0 &&
+    pOnly.offset > 1.5 && pOnly.offset < 4 && pOnly.overshoot === 0 &&
     pOnly.crossings === 0 && pOnly.finalLevel < pOnly.finalSp,
     `offset=${pOnly.offset.toFixed(2)} final=${pOnly.finalLevel.toFixed(2)} peak=${pOnly.peak.toFixed(2)}`);
   const pi = core.simulateIdealValve({ mode: "PI" });
@@ -433,7 +433,7 @@ check("advance negative/zero dt no-op",
   const firm = core.simulateIdealValve({ mode: "P", kc: 3.0 });
   check("ideal P-only: larger K_c shrinks (never erases) offset",
     gentle.offset > pOnly.offset && pOnly.offset > firm.offset &&
-    firm.offset > 1.5,
+    firm.offset > 0.5,
     `kc0.4=${gentle.offset.toFixed(2)} kc1.2=${pOnly.offset.toFixed(2)} kc3=${firm.offset.toFixed(2)}`);
   check("ideal bridge hides bias (no bias/steady valve in result)",
     !("bias" in pOnly) && !("bias" in pi) &&
@@ -454,8 +454,8 @@ check("advance negative/zero dt no-op",
     if (r.offset > prevOff + 1e-9) mono = false;
     prevOff = r.offset;
   }
-  check("R2 P-only: offset 1.2-9% below SP, shrinking, K_c in [0.2, 3.0]",
-    minOff >= 1.2 && maxOff <= 9 && mono,
+  check("R2 P-only: offset 0.4-5% below SP, shrinking, K_c in [0.2, 3.0]",
+    minOff >= 0.4 && maxOff <= 5 && mono,
     `offset range ${minOff.toFixed(2)}..${maxOff.toFixed(2)}%`);
   const r2lo = core.simulateAutoRun({ heat: 2, kc: 0.2 });
   const r2hi = core.simulateAutoRun({ heat: 2, kc: 3.0 });
@@ -471,7 +471,7 @@ check("advance negative/zero dt no-op",
   // tuning); integral action is what does it, same K_c in R2
   // still parks ~9% below.
   const r3 = core.simulateAutoRun({ heat: 3 });
-  const r3firm = core.simulateAutoRun({ heat: 3, kc: 6, tauI: 30 });
+  const r3firm = core.simulateAutoRun({ heat: 3, kc: 2, tauI: 30 });
   check("R3 PI: offset 0.0% at defaults and firm tuning",
     Math.abs(r3.offset) < 0.05 && Math.abs(r3firm.offset) < 0.05 &&
     r3.mode === "PI" && r3.tauI === 12 && !("bias" in r3),

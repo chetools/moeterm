@@ -761,6 +761,15 @@
   .awards-tools button.gate-disabled:hover {
     background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
   }
+  #piPanel .activity-controls{flex-wrap:wrap;align-items:center;}
+  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .submitted-count{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .stage-btn{flex:0 1 auto;white-space:nowrap;font-size:.78rem;padding:.3rem .45rem;}
+  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
+  #piPanel .submitted-count{width:auto;flex:0 0 auto;}
+  @media (max-width:1320px){#piPanel .stage-btn{font-size:.7rem;padding:.25rem .3rem;}
+   #piPanel .btn-unleash{font-size:.74rem;padding:.25rem .4rem;}
+   #piPanel .submitted-count{font-size:.8rem;}}
 </style>
 </head>
 <body>
@@ -922,8 +931,8 @@
           <button id="piSubmitBtn">Close experiment → submissions</button>
           <button id="piRevealBtn">Close submissions → reveal</button>
           <button id="piReopenBtn">Reopen experiment</button>
-          <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="3" style="width:5.5rem"></label>
-          <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="8" style="width:5.5rem"></label>
+          <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="1.9" style="width:5.5rem"></label>
+          <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="9" style="width:5.5rem"></label>
           <button id="piRematchBtn">Arm rematch (send competitor tuning)</button>
           <span class="controls-break" aria-hidden="true"></span><button class="danger" id="piEndBtn" style="margin-left:auto;">End / abort competition</button>
         </div>
@@ -1069,7 +1078,7 @@ const rankSubmissions = piCore?.rankSubmissions ??
   (() => ({ ranked: [], excluded: [] }));
 const buildPiSnapshot = piCore?.buildPiSnapshot ?? null;
 const validTuning = piCore?.validTuning ?? (() => false);
-const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 3.9, tauI: 4 };
+const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 1.9, tauI: 9 };
 
 const params = new URLSearchParams(location.search);
 const room = params.get("room") || DEFAULT_ROOM;
@@ -5046,6 +5055,16 @@ if (params.get("test") === "1") {
   };
   window.__piUnleash = async () => { await piUnleash(); return { ...config }; };
   window.__piTestConfig = () => ({ ...config });
+  // E2E: inject a real student report payload (from pi-tuning
+  // __PI.report()) into the real roster counting path.
+  window.__piInjectStudent = (uid, name, data) => {
+    roster.set(uid, { name, normalized: name.toLowerCase(),
+      code: "TEST01", status: "active" });
+    students.set(uid, { code: "TEST01", name, activity: "pi-tuning",
+      schema: 1, seq: Date.now(), t: 0, connected: true, data });
+    updatePiPanel();
+    return document.getElementById("piSubmittedCount")?.textContent;
+  };
 }
 
 const armActivity = (id) => withConsoleAction("Arm", () => armActivityInner(id));

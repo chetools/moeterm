@@ -20,7 +20,7 @@ const segEndErr = (rows, t, sp) =>
 // --- U200 well-tuned headroom + tracking (both tests) ---
 for (const [label, kc, ti] of [["autotune", pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI],
     ["IMC", pi.imcInitialTuning(5).kc, pi.imcInitialTuning(5).tauI],
-    ["manual-good 2.5/8", 2.5, 8]]) {
+    ["manual-good 1.9/9", 1.9, 9]]) {
   const e = pi.evaluateTuning(kc, ti);
   check(`U200 ${label}: sat<5% both tests`,
     satPct(e.step.rows, 10) < 5 && satPct(e.dist.rows, 14) < 5,
@@ -53,7 +53,7 @@ check("U200 every stage horizon covers all labeled steps (90 s)",
   const oKu = pi.oscillationStats(kuR.rows, 10);
   const oMax = pi.oscillationStats(max.rows, 10);
   check("U200 P regimes: sluggish<crisp score, Ku/max >=3 cycles",
-    lo.score < mid.score - 150 && oKu.cycles >= 3 && oMax.cycles >= 3 &&
+    lo.score < mid.score - 100 && oKu.cycles >= 3 && oMax.cycles >= 3 &&
     oKu.tailAmp >= 4 && max.score < mid.score - 150,
     `lo=${lo.score.toFixed(0)} mid=${mid.score.toFixed(0)} kuCycles=${oKu.cycles} maxCycles=${oMax.cycles} max=${max.score.toFixed(0)}`);
   const blow = pi.evaluateTuning(pi.KC_MAX, 1);
@@ -63,12 +63,12 @@ check("U200 every stage horizon covers all labeled steps (90 s)",
 }
 // --- U100 R2/R3 headroom, offset lesson, ringing ---
 {
-  const r2 = tk.simulateAutoRun({ heat: 2, kc: 2 });
-  const r3 = tk.simulateAutoRun({ heat: 3, kc: 2, tauI: 8 });
-  check("U100 R2 Kc2: sat<5%, PV reaches near 55% hold, offset stays",
-    r2.satPct < 5 && r2.peak > 48 && r2.offset > 1.5,
+  const r2 = tk.simulateAutoRun({ heat: 2, kc: 0.8 });
+  const r3 = tk.simulateAutoRun({ heat: 3, kc: 0.8, tauI: 8 });
+  check("U100 R2 Kc0.8: sat<5%, PV reaches near 55% hold, offset stays",
+    r2.satPct < 5 && r2.peak > 48 && r2.offset > 0.5,
     `sat=${r2.satPct.toFixed(1)}% peak=${r2.peak.toFixed(1)} offset=${r2.offset.toFixed(1)}`);
-  check("U100 R3 Kc2/tauI8: sat<5%, offset erased, beats R2",
+  check("U100 R3 Kc0.8/tauI8: sat<5%, offset erased, beats R2",
     r3.satPct < 5 && Math.abs(r3.offset) < 0.05 && r3.score > r2.score,
     `sat=${r3.satPct.toFixed(1)}% score=${r3.score.toFixed(0)} vs R2 ${r2.score.toFixed(0)}`);
   const ring = tk.simulateAutoRun({ heat: 2, kc: 12 });

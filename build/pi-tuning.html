@@ -839,7 +839,7 @@ footer {
         <span class="big" id="arcTop">—</span> <span id="arcTopName">top student</span><br>
         One tuning, scored on both tests.</div>
       <div class="arc-box ghost"><b>3 · AUTOTUNE BENCHMARK</b><br>
-        <span class="big" id="arcAuto">—</span> K<sub>c</sub> 3.9 · τ<sub>I</sub> 4 s<br>
+        <span class="big" id="arcAuto">—</span> K<sub>c</sub> 1.9 · τ<sub>I</sub> 9 s<br>
         Searched offline on the exact model.</div>
       <div class="arc-box boss"><b>4 · FINAL BOSS · MPC</b><br>
         <span class="big" id="arcBoss">???</span> <span id="arcBossNote">not yet unleashed</span><br>
@@ -886,7 +886,7 @@ footer {
       <h3>Manual vs autotuned PI — same tank, same schedule (Unit 100 Round 4, 45 s lagged: SP 40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s)</h3>
       <canvas id="raceCv" style="width:100%;height:calc(100% - 96px);display:block;"></canvas>
       <p><b>Black:</b> simulated manual valve run (score <b id="raceManualScore">—</b>) ·
-      <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 3.9, τ<sub>I</sub> 4 s (score <b id="raceAutoScore">—</b>) ·
+      <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 1.9, τ<sub>I</sub> 9 s (score <b id="raceAutoScore">—</b>) ·
       <b>Red:</b> setpoint. Same plant, same step, same scoring.
       The controller never gets distracted, never brakes late, and
       repeats its best move every second. Manual trace is a simulation, not a recorded student.</p>
@@ -1049,7 +1049,7 @@ footer {
     <p class="eq">K<sub>c</sub> = τ / (K<sub>p</sub>(λ+θ)),&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ))</p>
     <p id="imcNumeric" hidden>From the step-test model K<sub>p</sub> = 2.70 %/%, τ = 29.6 s,
     θ = 1.65 s (the actuator lag), with closed-loop speed λ = 5 s:
-    K<sub>c</sub> ≈ 1.65, τ<sub>I</sub> ≈ 26.6 s. A model-based
+    K<sub>c</sub> ≈ 0.54, τ<sub>I</sub> ≈ 26.6 s. A model-based
     <i>start</i> for fine-tuning — not the searched optimum.</p>
     <p id="imcNumericHint">Numeric IMC values appear here after you
     load them in Stage 3.</p>
@@ -1442,7 +1442,7 @@ function setHeat(n){
        'Fair: same actuator lag, slew and scoring as your PI; it sees only the current SP and estimates the drain online — no peeking at future moves. '+
        'Its final score is '+Math.round(mpcScores().s1)+' (autotune PI: '+Math.round(autotuneScores().s1)+').'
      : 'Watch autotune run Test 1 on the same screen you played: SP 50% → 72% at 10 s, down to 60% at 52 s, '+
-     'K<sub>c</sub> 3.9, τ<sub>I</sub> 4 s. Its final score is '+Math.round(autotuneScores().s1)+'.';
+     'K<sub>c</sub> 1.9, τ<sub>I</sub> 9 s. Its final score is '+Math.round(autotuneScores().s1)+'.';
  }
  if(STATE.kind==='experiment'){
    var ab=autotuneScores();
@@ -1696,7 +1696,7 @@ function renderReveal(){
      sp.textContent=v; d.appendChild(sp);});
    return d;}
  rowsEl.textContent='';
- rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 3.9, τI 4 s, re-searched under τI ≥ 3 s student floor, exact model)',
+ rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 1.9, τI 9 s, re-searched under τI ≥ 3 s student floor, exact model)',
    auto.s1,auto.s2,auto.combined,true));
  var mpc=mpcScores();
  if(BOSS.unleashed)
@@ -1849,8 +1849,8 @@ function drawBoard(top){
  endLbl(autoLbl,'#5b4a8a',yAuto);
  if(topLbl)endLbl(topLbl,'#111',yTop);
  document.getElementById('boardTrendNote').textContent=(top
-   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 3.9, τI 4 s) · Red: SP. Same plant, same step, same scoring.'
-   : 'Purple dashed: autotune PI (Kc 3.9, τI 4 s) · Red: SP. Top-student trace appears with the recorded results.')
+   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 1.9, τI 9 s) · Red: SP. Same plant, same step, same scoring.'
+   : 'Purple dashed: autotune PI (Kc 1.9, τI 9 s) · Red: SP. Top-student trace appears with the recorded results.')
    +(BOSS.unleashed?' Gold dotted: MPC Final Boss — three-way showdown on the identical lagged plant.':'');
 }
 document.getElementById('applyBest').addEventListener('click',function(){
@@ -2178,9 +2178,9 @@ document.getElementById('kuCheck').addEventListener('click',function(){
  var fb=document.getElementById('kuFeedback');
  if(!isFinite(v)||v<=0){fb.textContent='Enter the Kc where ringing just sustains.';return;}
  EXP.kuRecord=v;
- fb.textContent=Math.abs(v-11.5)<=1
+ fb.textContent=Math.abs(v-6.5)<=1
    ?'Close — that is where the ringing sustains. Keep that number for Stage 2.'
-   :v<11.5?'A bit low — crank Kc higher until each swing stops shrinking.'
+   :v<6.5?'A bit low — crank Kc higher until each swing stops shrinking.'
    :'A bit high — back Kc off until the swings just sustain.';
 });
 document.getElementById('expImc').addEventListener('click',function(){
@@ -2203,13 +2203,13 @@ document.getElementById('expImc').addEventListener('click',function(){
         cycles with >=2% tail amplitude still present. */
      var osc=oscillationStats(SIM.rows,STATE.spStep||10);
      var kcNow=Number(kcEl.value);
-     if(kcNow>=20)
+     if(kcNow>=8)
        document.getElementById('expScaffoldLog').innerHTML=
-        'Saturation-limited cycling: at K<sub>c</sub> '+kcNow.toFixed(0)+' the valve demand slams between its limits, so the cycle size is set by saturation, not by K<sub>u</sub>. Scoring is unchanged — the error area still counts every swing.';
-     else if(osc.cycles>=2&&osc.tailAmp>=2&&kcNow>=10.5)
+        'Past K<sub>u</sub> the swings grow until the tank hits 100% OVERFLOW (or empties) — that is genuine divergence from the actuator lag, and overflow scores zero. Back K<sub>c</sub> down toward where the tail just sustains.';
+     else if(osc.cycles>=2&&osc.tailAmp>=2&&kcNow>=6)
        document.getElementById('expScaffoldLog').innerHTML=
         'That ringing is not settling ('+osc.cycles+' full cycles, still ±'+(osc.tailAmp/2).toFixed(1)+'% at the end) — you are at/past K<sub>u</sub>. The lag, not the tank, sets that limit. Note the offset that remains even before it rings: integral action (Stage 2) is what removes it.';
-     else if(kcNow>=8)
+     else if(kcNow>=4)
        document.getElementById('expScaffoldLog').innerHTML=
         'Strong ringing at K<sub>c</sub> '+kcNow.toFixed(1)+' — not yet proof of K<sub>u</sub>. Watch the tail after the final step: if each swing keeps shrinking it is settling; K<sub>u</sub> is where the tail oscillation sustains.';
    }
@@ -2235,7 +2235,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
    var rid=window.__PI.config.roundId; if(!rid)return;
    var b=(window.__EXP&&window.__EXP.best)||window.__PI.submittedBest||null;
    localStorage.setItem(window.__PI._key(rid),JSON.stringify({
-     submitted:submittable,
+     submitted:!!window.__PI.submitted,
      best:b?{kc:b.kc,ti:b.ti,s1:b.s1,s2:b.s2,combined:b.combined}:null,
      submittedBest:window.__PI.submittedBest||null}));
   }catch(e){}
@@ -2260,7 +2260,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   var pv=parseFloat(document.getElementById('roPv').textContent);
   var sp=parseFloat(document.getElementById('roSp').textContent);
   var submittable=!!window.__PI.submitted&&b&&b.ti>=3;
-  return {kc:Math.max(0,Math.min(KC_MAX,kc)),tauI:submittable?Math.min(180,ti):Math.max(3,Math.min(180,ti)),
+  return {kc:Math.max(0,Math.min(30,kc)),tauI:submittable?Math.min(180,ti):Math.max(3,Math.min(180,ti)),
    bestScore:b?Math.max(0,Math.min(2000,b.combined)):0,
    scoreStep:b?Math.max(0,Math.min(1000,b.s1)):0,
    scoreDist:b?Math.max(0,Math.min(1000,b.s2)):0,
@@ -2383,6 +2383,7 @@ if(_submitBtn)_submitBtn.addEventListener('click',function(){
  window.__PI.submittedBest=b;
  window.__PI.ackState='reporting';
  window.__PI.saveLocal();
+ if(window.__PI.reportNow)window.__PI.reportNow();
  if(window.__PI.testMode)setTimeout(function(){
    window.__PI.ackState='confirmed';
    var log=document.getElementById('expLog');

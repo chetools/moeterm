@@ -1,0 +1,79 @@
+{
+ "student_report": {
+  "kc": 1.9,
+  "tauI": 13,
+  "bestScore": 1910.5348564951464,
+  "scoreStep": 921.1489799399435,
+  "scoreDist": 989.3858765552028,
+  "submitted": true,
+  "status": "SUBMITTED",
+  "pv": 60,
+  "sp": 60,
+  "heat": 0,
+  "roundId": "test-round"
+ },
+ "student_ack": "confirmed",
+ "roster_1280": {
+  "before": "1/2 submitted",
+  "after": "2/2 submitted",
+  "geo": {
+   "unleashY": 1313.40625,
+   "countY": 1318.71875,
+   "stageY": 1313.875,
+   "unleashRight": 1040.09375,
+   "countRight": 1130.59375,
+   "vw": 1280
+  },
+  "same_row": true
+ },
+ "roster_1366": {
+  "before": "1/2 submitted",
+  "after": "2/2 submitted",
+  "geo": {
+   "unleashY": 1313.40625,
+   "countY": 1318.125,
+   "stageY": 1313.875,
+   "unleashRight": 1157.53125,
+   "countRight": 1268.671875,
+   "vw": 1366
+  },
+  "same_row": true
+ },
+ "roster_1440": {
+  "before": "1/2 submitted",
+  "after": "2/2 submitted",
+  "geo": {
+   "unleashY": 1292.53125,
+   "countY": 1297.25,
+   "stageY": 1293,
+   "unleashRight": 1157.53125,
+   "countRight": 1268.671875,
+   "vw": 1440
+  },
+  "same_row": true
+ },
+ "roster_1920": {
+  "before": "1/2 submitted",
+  "after": "2/2 submitted",
+  "geo": {
+   "unleashY": 1278.375,
+   "countY": 1282.359375,
+   "stageY": 1278.84375,
+   "unleashRight": 1310.03125,
+   "countRight": 1427.625,
+   "vw": 1920
+  },
+  "same_row": true
+ },
+ "submit_roster_e2e_verified": false,
+ "unleash_wrap_fixed_viewports": [
+  1280,
+  1366,
+  1440,
+  1920
+ ],
+ "overflow_log": "Past Ku the swings grow until the tank hits 100% OVERFLOW (or empties) \u2014 that is genuine divergence from the actuator lag, and overflow scor",
+ "console_error_count": 0,
+ "errors": [],
+ "png_count": 4
+}

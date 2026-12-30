@@ -3,7 +3,7 @@
 // Frozen parameters: TANK-SPEC.md §3–§5 (simulation-calibrated, §8),
 // Amendment A1 (late entry, rank encoding).
 
-export const ALPHA = 10.0;   // %/s level rise at full valve, before drain (A39 v2: 2x)
+export const ALPHA = 30.0;   // %/s level rise at full valve, before drain (A39 v2: 2x)
 export const BETA = 5.86;    // gravity-drain coefficient (ratio preserved, holding unchanged)
 export const VALVE_TAU = 1.65; // s; actuator lag total mean lag (3 x 0.55, below)
 // Real valve from Round 2 on (standing standard: only Round 1 is

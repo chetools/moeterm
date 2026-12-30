@@ -22,7 +22,7 @@ const piMetrics = (r) => {
 
 // --- Unit 200 ---
 const ku = pi.findUltimateGain();
-check("U200 Ku = 11.5 (sustained oscillation onset)", ku.ku === 11.5,
+check("U200 Ku = 6.5 (sustained oscillation onset)", ku.ku === 6.5,
   `ku=${ku.ku} tailAmp=${ku.tailAmp.toFixed(1)}`);
 check("U200 Kc max >= 2.5x Ku", pi.KC_MAX >= 2.5 * ku.ku,
   `KC_MAX=${pi.KC_MAX} Ku=${ku.ku}`);
@@ -54,7 +54,7 @@ check("U100 auto ranges (Kc max 30 ~2.5xKu, tauI min 1)",
   core.AUTO_KC_MAX === 30 && core.AUTO_TAUI_MIN === 1);
 {
   const r = core.simulateAutoRun({ heat: 2, kc: core.AUTO_KC_MAX });
-  const gentle = core.simulateAutoRun({ heat: 2, kc: 2 });
+  const gentle = core.simulateAutoRun({ heat: 2, kc: 0.8 });
   check("U100 R2 P-only at Kc max: bang-bang limit cycle, >=3 cycles",
     r.satPct > 60 && r.cycles >= 3 && gentle.satPct === 0,
     `satMax=${r.satPct.toFixed(0)}% cycles=${r.cycles} satKc2=${gentle.satPct.toFixed(0)}%`);
