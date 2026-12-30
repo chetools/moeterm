@@ -27,9 +27,9 @@ for (const [f, t] of [["locked","submit"],["locked","reveal"],
 // Re-simulation known values (aligned plant: step 50->72@10
 // ->60@52; drain x0.62@14 ->1.0@48 ->x1.25@68)
 const auto = pi.evaluateTuning(pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI);
-check("autotune step ≈875", near(auto.scoreStep, 875, 1), auto.scoreStep.toFixed(1));
-check("autotune dist ≈962", near(auto.scoreDist, 962, 1), auto.scoreDist.toFixed(1));
-check("autotune combined ≈1837", near(auto.combined, 1837, 1), auto.combined.toFixed(1));
+check("autotune step ≈878", near(auto.scoreStep, 878, 1), auto.scoreStep.toFixed(1));
+check("autotune dist ≈986", near(auto.scoreDist, 986, 1), auto.scoreDist.toFixed(1));
+check("autotune combined ≈1864", near(auto.combined, 1864, 1), auto.combined.toFixed(1));
 check("typical 2.5/30 combined ≈1718",
   near(pi.evaluateTuning(2.5, 30).combined, 1718, 2),
   pi.evaluateTuning(2.5, 30).combined.toFixed(1));
@@ -38,10 +38,10 @@ check("test labels disclose second move",
   pi.PI_TESTS[0].label.includes("down to 60%") &&
   pi.PI_TESTS[1].label.includes("×1.25"),
   pi.PI_TESTS.map(t=>t.label).join(" | "));
-check("rematch same two-move shape, autotune ≈879",
+check("rematch same two-move shape, autotune ≈890",
   pi.PI_REMATCH.spSchedule.length === 3 &&
   pi.PI_REMATCH.distSchedule.length === 4 &&
-  near(pi.simulatePiTest(pi.PI_REMATCH, pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).score, 879, 1),
+  near(pi.simulatePiTest(pi.PI_REMATCH, pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).score, 890, 1),
   pi.simulatePiTest(pi.PI_REMATCH, pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).score.toFixed(1));
 check("determinism", pi.evaluateTuning(2.5, 30).combined ===
   pi.evaluateTuning(2.5, 30).combined);

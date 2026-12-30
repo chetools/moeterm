@@ -280,7 +280,7 @@
     font-size: 1.7rem; font-weight: 900; color: var(--ink); text-align: right;
     /* Fixed slot: 1000 -> 87 must not widen/narrow the name column
        and rewrap every card on each report tick. */
-    min-width: 4.3ch; font-variant-numeric: tabular-nums;
+    min-width: 3.9ch; font-variant-numeric: tabular-nums;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .score small { display: block; font-size: .8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
@@ -1069,7 +1069,7 @@ const rankSubmissions = piCore?.rankSubmissions ??
   (() => ({ ranked: [], excluded: [] }));
 const buildPiSnapshot = piCore?.buildPiSnapshot ?? null;
 const validTuning = piCore?.validTuning ?? (() => false);
-const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 3, tauI: 8 };
+const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 3.9, tauI: 4 };
 
 const params = new URLSearchParams(location.search);
 const room = params.get("room") || DEFAULT_ROOM;

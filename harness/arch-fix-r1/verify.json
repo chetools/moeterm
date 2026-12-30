@@ -1,0 +1,62 @@
+{
+ "stage1_kc9": "Strong ringing at Kc 9.0 \u2014 not yet proof of Ku. Watch the tail after the final step: if each swing keeps shrinking it is settling; Ku is where the tail oscillat",
+ "stage1_kc30": "Saturation-limited cycling: at Kc 30 the valve demand slams between its limits, so the cycle size is set by saturation, not by Ku. Scoring is unchanged \u2014 the er",
+ "ku_kc9_false_claim_fixed": true,
+ "kc30_saturation_named": true,
+ "clip_1366": {
+  "barRight": 1351.609375,
+  "submitRight": 650.40625,
+  "vw": 1366,
+  "best": "Best so far (this is what Submit sends, not the current sliders): 1864 (Kc 3.90, \u03c4I 4 s)"
+ },
+ "stage2_clip_1366_pass": true,
+ "submit_ack": {
+  "ack": "confirmed",
+  "log": "Confirmed on class board (test mode ack): best tuning Kc 3.90, \u03c4I 4 s. You can resubmit until the teacher closes submissions.",
+  "submitted": true
+ },
+ "submit_ack_verified": true,
+ "taui_floor": {
+  "submitted": false,
+  "log": "Not submitted \u2014 your best has \u03c4I 1 s, below the 3 s submittable floor. It will not be silently re-simulated at 3 s. Tune with \u03c4I \u2265 3 s and submit that best."
+ },
+ "taui_floor_blocked": true,
+ "clip_1280": {
+  "barRight": 1265.609375,
+  "submitRight": 650.40625,
+  "vw": 1280,
+  "best": "Best so far (this is what Submit sends, not the current sliders): 1864 (Kc 3.90, \u03c4I 4 s)"
+ },
+ "stage2_clip_1280_pass": true,
+ "imc_before": [
+  "1.65",
+  "27 s"
+ ],
+ "imc_after": [
+  "1.65",
+  "27 s"
+ ],
+ "imc_persist_verified": true,
+ "showdown_initial": "hidden",
+ "showdown_shown": [
+  "shown",
+  1
+ ],
+ "showdown_hidden": "hidden",
+ "showdown_replay": [
+  "revealing",
+  0.1467250000089407
+ ],
+ "showdown_test2": [
+  2,
+  "shown"
+ ],
+ "mpc_gated": true,
+ "showdown_toggle_replay_pass": true,
+ "hub": "index.html?room=TESTROOM",
+ "hub_url": "http://127.0.0.1:8978/index.html?room=TESTROOM",
+ "hub_redirect_verified": true,
+ "console_error_count": 0,
+ "errors": [],
+ "png_count": 7
+}

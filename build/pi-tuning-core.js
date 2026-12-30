@@ -11,7 +11,24 @@ export { oscillationStats };
 // oscillation into hard saturation limit-cycling.
 export const KC_MIN = 0, KC_MAX = 30;          // %OP per %error (slider range)
 export const TAUI_MIN = 1, TAUI_MAX = 180;   // reset time, s (min 1: integral blow-up)
-export const AUTOTUNE = Object.freeze({ kc: 3, tauI: 8 }); // constrained search (sat 2.9% step / 0% dist, comb ~1837)
+export const AUTOTUNE = Object.freeze({ kc: 3.9, tauI: 4 });
+// Re-searched 2026-12-30 under the student objective (tauI >= 3 s
+// submittable floor): Kc 3.9 / tauI 4, combined ~1863.6.
+export const TAU_I_FLOOR = 3;
+export function submitGate(best, phase) {
+  if (!["experiment", "submit", "reveal", "rematch"].includes(phase))
+    return { ok: false, reason: "not_live" };
+  if (!best) return { ok: false, reason: "no_best" };
+  if (best.ti < TAU_I_FLOOR) return { ok: false, reason: "taui_floor" };
+  return { ok: true, reason: "ok" };
+}
+export function kuCoaching(kc, osc) {
+  if (kc >= 20) return "saturation_limited";
+  if (osc && osc.cycles >= 2 && osc.tailAmp >= 2 && kc >= 10.5)
+    return "at_past_ku";
+  if (kc >= 8) return "strong_ringing";
+  return "watch";
+}
 export const VALVE_SLEW = 10;  // %OP/s max valve slew (user decision 2026-12-27)
 // Pure S distributed lag (user decision 2026-12-27, workshop-wide):
 // 3 first-order lags in series, no true deadtime. On screen: "actuator lag".
