@@ -3520,11 +3520,15 @@ function buildActivityRows() {
     if (a.id === "blending") {
       const lbl = document.createElement("label");
       lbl.className = "practice-toggle";
-      practiceToggle = document.createElement("input");
-      practiceToggle.type = "checkbox";
-      practiceToggle.dataset.focusKey = "blending-practice";
-      practiceToggle.onchange = () =>
-        practiceRerun.set(a.id, practiceToggle.checked);
+      const practiceInput = document.createElement("input");
+      practiceInput.type = "checkbox";
+      practiceInput.dataset.focusKey = "blending-practice";
+      // Capture the input itself: practiceToggle is reassigned to
+      // the label below, and a closure over it would read
+      // label.checked (undefined) and always arm scored.
+      practiceInput.onchange = () =>
+        practiceRerun.set(a.id, practiceInput.checked);
+      practiceToggle = practiceInput;
       lbl.append(practiceToggle,
         document.createTextNode(
           " Practice re-run (not counted; default when results exist)"));
