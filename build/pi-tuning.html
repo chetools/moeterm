@@ -1,0 +1,1767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your tuned PI controller — MoeTerm Unit 200</title>
+<link rel="stylesheet" href="valve-slider.css">
+<script src="valve-slider.js"></script>
+<style>
+/* MoeTerm shared styling.
+   Palette follows the University of Cincinnati visual identity
+   (UC Red #e00122, UC Dark Red #b8011c, black, white, grey #f3f3f3)
+   without using the UC logo or wordmark. Headings use a Gotham-style
+   geometric sans stack; Gotham itself is not web-licensed here. */
+:root {
+  --red: #e00122;
+  --red-dark: #b8011c;
+  --maroon: #890519;
+  --ink: #111111;
+  --ink-soft: #333333;
+  --muted: #5f6368;
+  --grey: #f3f3f3;
+  --line: #e0dfe3;
+  --white: #ffffff;
+  --ok: #146c2e;
+  --warn: #8a5a00;
+  --font: "Gotham", "Montserrat", "Myriad Pro", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--grey);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+a { color: var(--red-dark); font-weight: 700; }
+button, input { font: inherit; }
+button {
+  cursor: pointer;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: .02em;
+  padding: .55rem 1rem;
+  border-radius: 4px;
+}
+/* Hover pair is explicit (white ground) so a button sitting on the
+   black masthead or a dark panel never becomes dark-red-on-black.
+   #b8011c on #ffffff = 6.9:1. */
+button:hover:not(:disabled) {
+  background: var(--white); color: var(--red-dark); border-color: var(--red);
+}
+/* Disabled: explicit colours, no opacity wash (which dropped labels
+   toward invisible). #3d3d3d on #e8e8e8 = 8.9:1. */
+button:disabled, button.primary:disabled, button.danger:disabled {
+  background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  opacity: 1; cursor: not-allowed;
+}
+/* Strong focus indicator: dark outline + red outer ring, visible on
+   white panels and on the black masthead alike (never a pale wash). */
+button:focus-visible, a:focus-visible, input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--ink); outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--red);
+}
+button.primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+button.primary:hover:not(:disabled) { background: var(--red-dark); border-color: var(--red-dark); color: var(--white); }
+button.danger:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--white); }
+input {
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: .65rem .8rem;
+  background: var(--white);
+  color: var(--ink);
+}
+input:focus { outline: 3px solid var(--ink); outline-offset: 1px; box-shadow: 0 0 0 5px var(--red); border-color: var(--red-dark); }
+
+/* Header: black field, red tape bar, process-flow motif. */
+.masthead {
+  background: var(--ink);
+  color: var(--white);
+  border-bottom: 8px solid var(--red);
+}
+.masthead-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.1rem 1.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+}
+.motif { flex: 0 0 auto; }
+.wordmark {
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  font-weight: 900;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--white);
+}
+.wordmark .term { color: var(--white); }
+.wordmark .moe { color: var(--red); }
+.tagline {
+  margin-top: .35rem;
+  font-size: .95rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #d7d7d7;
+}
+.masthead .spacer { flex: 1; }
+.room-chip {
+  border: 1px solid #555;
+  color: #eee;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+main { max-width: 1280px; margin: 0 auto; padding: 1.5rem; }
+.panel {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--red);
+  border-radius: 6px;
+  padding: 1.4rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+}
+h1, h2, h3 { color: var(--ink); text-transform: uppercase; letter-spacing: .03em; }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 900; margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; font-weight: 900; margin: 0 0 .8rem; }
+.lede { font-size: 1.08rem; color: var(--ink-soft); margin: 0 0 1.2rem; }
+.muted { color: var(--muted); }
+.error { color: var(--red-dark); font-weight: 800; }
+.success { color: var(--ok); font-weight: 800; }
+.status-pill {
+  display: inline-block;
+  padding: .2rem .65rem;
+  border-radius: 999px;
+  font-size: .85rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  background: var(--grey);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+}
+.status-pill.open { background: #e6f4ea; color: var(--ok); border-color: #b7dfc2; }
+.status-pill.admit { background: #fff4d6; color: var(--warn); border-color: #ecd28a; }
+.status-pill.closed { background: #fde8ec; color: var(--maroon); border-color: #f3b8c4; }
+footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem 2rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+/* Responsive: iPhone / iPad / Chromebook / wide monitor.
+   Content is capped and centered, so very wide screens get calm
+   margins instead of stretched lines. */
+@media (max-width: 720px) {
+  .masthead-inner { padding: .9rem 1rem .8rem; gap: .8rem; }
+  .motif { width: 64px; height: auto; }
+  .tagline { font-size: .78rem; letter-spacing: .1em; }
+  .room-chip { font-size: .82rem; }
+  main { padding: 1rem .85rem 1.4rem; }
+  footer { padding: 0 1rem 1.6rem; }
+}
+@media (max-width: 420px) {
+  .motif { display: none; }
+  .wordmark { font-size: 1.75rem; }
+  .panel { padding: 1.1rem 1rem; }
+  button { padding: .55rem .8rem; }
+}
+@media (min-width: 1800px) {
+  body { font-size: 17px; }
+}
+
+</style>
+<style>
+  /* Work screen: whole page is a flex column sized to the viewport so
+     a heat never scrolls on a 1366x768 Chromebook (spec §1). The
+     trend canvas absorbs whatever height remains. */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  .masthead { border-bottom-width: 5px; flex: 0 0 auto; }
+  .masthead-inner { padding: .45rem 1.2rem .4rem; max-width: none; }
+  .wordmark { font-size: 1.45rem; }
+  .tagline { font-size: .65rem; margin-top: .1rem; }
+  .identity-chip { color: #fff; background: #222; border: 1px solid #555;
+    border-radius: 4px; padding: .3rem .65rem; font-weight: 800; }
+  .identity-chip .code { color: #fff; background: var(--red); border-radius: 3px;
+    padding: .05rem .45rem; margin-left: .5rem; letter-spacing: .1em; }
+  main { max-width: none; width: 100%; padding: .55rem .9rem .45rem;
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .unit-bar { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    margin-bottom: .45rem; flex: 0 0 auto; }
+  .unit-bar h1 { font-size: 1.18rem; margin: 0; color: #111; }
+  .unit-bar .sub { color: #3d3d3d; font-weight: 700; font-size: .88rem; }
+  .pill { display: inline-block; padding: .22rem .65rem; border-radius: 3px;
+    font-weight: 900; letter-spacing: .06em; font-size: .85rem;
+    background: #e8e8e8; color: #2b2b2b; border: 1px solid #9a9a9a; }
+  .pill.running { background: #e6f4ea; color: #0f5a26; border-color: #7fa98c; }
+  .pill.alarm { background: #e00122; color: #fff; border-color: #b8011c; }
+  .score-box { margin-left: auto; text-align: right; }
+  .score-box .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .12em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .score-box .val { font-size: 1.55rem; font-weight: 900; color: #111; line-height: 1; }
+
+  /* Phase banner: normal flow above the work area. It never covers
+     the tank/trend preview (standby, countdown) or the final trend
+     (overflow, heat end). */
+  .banner { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-top: 5px solid #b8011c;
+    border-radius: 3px; padding: .55rem .9rem; margin-bottom: .55rem;
+    display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; }
+  .banner[hidden] { display: none; }
+  .banner > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .banner h2 { margin: 0; font-size: 1.15rem; color: #111; }
+  .banner p { margin: .15rem 0 0; color: #333; font-weight: 600;
+    font-size: .92rem; max-width: 110ch; }
+  .banner .details { font-size: .85rem; color: #333; font-weight: 600;
+    border-left: 3px solid #d5d5d5; padding-left: .9rem; }
+  .banner .details b { color: #111; }
+  .count-num { font-size: 3.2rem; font-weight: 900; color: #b8011c;
+    line-height: 1; min-width: 2.2rem; text-align: center; }
+  .hub-link { display: inline-block; padding: .55rem 1.1rem;
+    background: #e00122; color: #fff; border: 2px solid #b8011c; border-radius: 3px;
+    font-weight: 900; text-transform: uppercase; text-decoration: none; }
+  .hub-link:hover { background: #b8011c; color: #fff; }
+  .hub-link[hidden] { display: none; }
+  /* Return column: button + auto-return caption in normal flow
+     with a fixed 10px gap owned by the column (2026-12-28 user
+     screenshot: caption painted under the button — base rule had
+     NO gap, only some media queries added 4-4.8px, so at desktop/
+     phone sizes the caption touched the button and font metrics
+     overlapped it). Gap by construction, never margin overrides. */
+  .banner > div:last-child { display: flex; flex-direction: column;
+    align-items: flex-start; gap: 10px; }
+  .hub-link { flex: 0 0 auto; }
+  #returnNote { font-size: .85rem; font-weight: 800; color: #4d4d4d;
+    line-height: 1.35; margin: 0; }
+  #returnNote:empty { display: none; }
+
+  .work { flex: 1 1 auto; min-height: 0; display: grid;
+    grid-template-columns: 280px 1fr; grid-template-rows: minmax(0, 1fr) auto;
+    gap: .65rem; }
+  .schematic, .trend-card { background: #f7f7f7; border: 1px solid #b5b5b5;
+    border-radius: 3px; padding: .6rem .75rem; min-height: 0; }
+  .schematic { display: flex; flex-direction: column; overflow: hidden; }
+  .schematic svg { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .trend-card { display: flex; flex-direction: column; overflow: hidden; }
+  .card-title { font-size: .72rem; font-weight: 900; letter-spacing: .08em;
+    text-transform: uppercase; color: #4d4d4d; display: flex;
+    justify-content: space-between; gap: 1rem; margin-bottom: .35rem;
+    flex: 0 0 auto; }
+  #trend { width: 100%; flex: 1 1 auto; min-height: 0; display: block;
+    background: #fff; border: 1px solid #c9c9c9; }
+  .readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem;
+    margin-top: .5rem; flex: 0 0 auto; }
+  .readout { background: #fff; border: 1px solid #b5b5b5; border-radius: 3px;
+    padding: .45rem .75rem; }
+  .readout .lbl .rate { text-transform: none; letter-spacing: .02em;
+    margin-left: .35rem; }
+  .readout .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .1em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
+  .readout.sp .val { color: #b8011c; }
+
+  .valve-row { grid-column: 1 / -1; background: #f7f7f7;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .5rem .9rem .45rem; }
+  .valve-head { display: flex; justify-content: space-between; align-items: baseline;
+    flex-wrap: wrap; gap: .5rem; }
+  .valve-head .t { font-weight: 900; text-transform: uppercase; color: #111; }
+  .valve-head .mode { font-size: .75rem; font-weight: 900; letter-spacing: .08em;
+    color: #4d4d4d; }
+  .valve-head .op { font-size: 1.45rem; font-weight: 900; color: #111; }
+  .valve-ctl { display: flex; align-items: center; gap: .7rem; margin-top: .25rem; }
+  .step-btn { width: 64px; height: 46px; font-size: 1.25rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    flex: 0 0 auto; padding: 0; }
+  .step-btn:hover:not(:disabled) { background: #111; color: #fff; border-color: #111; }
+  /* Disabled controls stay legible: explicit colours, no opacity wash
+     (text-bearing grey must hold 4.5:1). */
+  .step-btn:disabled { opacity: 1; background: #ececec; color: #4d4d4d;
+    border-color: #767676; }
+  /* Range geometry: valve-slider.css (single source). */
+  /* Scale labels align with the slider track, not the row edges. */
+  .valve-scale { display: flex; justify-content: space-between; font-size: .72rem;
+    font-weight: 800; color: #4d4d4d; padding: .15rem calc(64px + .7rem) 0; }
+  #connStatus { flex: 0 0 auto; font-size: .8rem; font-weight: 700;
+    color: #4d4d4d; margin: .35rem 0 0; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Proximity warning (round 3): amber >=95%, red pulse >=98%. */
+  .readout.warn { background: #fdf3e0; border-color: #b7791f; }
+  .readout.warn .val { color: #7a4d00; }
+  .readout.danger { background: #fde8ea; border-color: #b8011c;
+    animation: pvPulse .8s ease-in-out infinite; }
+  .readout.danger .val { color: #8f0116; }
+  /* Pulse the background only: text colour/opacity never move, so
+     contrast holds >=4.5:1 at the trough (#8f0116 on #fbd0d5 ~7:1). */
+  @keyframes pvPulse { 50% { background: #fbd0d5; } }
+  @media (prefers-reduced-motion: reduce) {
+    .readout.danger { animation: none; }
+  }
+  .rate { font-size: .78rem; font-weight: 900; color: #4d4d4d; }
+  .rate.rising { color: #b8011c; }
+  #brakeLine { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-left: 5px solid #b8011c;
+    border-radius: 3px; padding: .35rem .8rem; margin-bottom: .55rem;
+    font-weight: 800; font-size: .88rem; }
+  #brakeLine .clockNote { color: #4d4d4d; font-weight: 700; font-size: .8rem; }
+  #lateNote { flex: 0 0 auto; background: #fdf3e0; color: #5c3d00;
+    border: 1px solid #b7791f; border-radius: 3px; padding: .4rem .8rem;
+    font-weight: 800; font-size: .88rem; margin-bottom: .55rem; }
+  #lateNote[hidden] { display: none; }
+  details.howto { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .4rem .9rem;
+    margin-bottom: .55rem; font-size: .9rem; font-weight: 600; }
+  details.howto summary { font-weight: 900; text-transform: uppercase;
+    font-size: .8rem; letter-spacing: .06em; color: #111; cursor: pointer; }
+  details.howto p { margin: .35rem 0; max-width: 95ch; }
+  @media (max-height: 900px) {
+    .masthead-inner { padding: .35rem 1.1rem .3rem; }
+    .wordmark { font-size: 1.25rem; }
+    .tagline { display: none; }
+    main { padding: .45rem .8rem .4rem; }
+    .unit-bar { margin-bottom: .4rem; }
+    .unit-bar h1 { font-size: 1.08rem; }
+    .score-box .val { font-size: 1.35rem; }
+    .banner { padding: .45rem .8rem; margin-bottom: .45rem; }
+    .banner h2 { font-size: 1.05rem; }
+    .banner p { font-size: .88rem; }
+    .banner .details { font-size: .82rem; }
+    details.howto { margin-bottom: .45rem; padding: .32rem .8rem; }
+    #brakeLine { margin-bottom: .45rem; padding: .3rem .75rem; font-size: .85rem; }
+    .readout .val { font-size: 1.2rem; }
+  }
+  /* Short viewport (<700px tall, e.g. small Chromebook window):
+     compact chrome so trend + valve fit without scrolling, standby
+     included. How-to starts collapsed here (JS, renderPhase). */
+  @media (max-height: 700px) {
+    .masthead-inner { padding: .3rem 1rem .25rem; }
+    .wordmark { font-size: 1.15rem; }
+    .tagline { display: none; }
+    main { padding: .4rem .7rem .35rem; }
+    .unit-bar { margin-bottom: .35rem; }
+    .unit-bar h1 { font-size: 1.05rem; }
+    .unit-bar .sub { display: none; }
+    .score-box .val { font-size: 1.25rem; }
+    .banner { padding: .4rem .75rem; margin-bottom: .4rem; }
+    .banner h2 { font-size: 1rem; }
+    .banner p { font-size: .85rem; }
+    .banner .details { font-size: .8rem; }
+    .count-num { font-size: 2.2rem; }
+    details.howto { margin-bottom: .4rem; padding: .3rem .75rem; }
+    .work { gap: .5rem; }
+    #trend { min-height: 140px; }
+    .readouts { margin-top: .35rem; }
+    .readout .val { font-size: 1.12rem; }
+    .valve-row { padding: .35rem .8rem .3rem; }
+    .step-btn { height: 40px; }
+    input[type="range"] { --slider-h: 40px; --valve-h: 40px; }
+    #connStatus { margin-top: .25rem; font-size: .75rem; }
+  }
+  /* Short landscape (844x390 phone sideways): trend, readouts and
+     valve must be co-visible with no occlusion/scrolling. How-to is
+     hidden here (available in standby/portrait); the brake line and
+     connection status stay, compacted to single lines. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .masthead-inner { padding: .2rem .9rem .15rem; }
+    .wordmark { font-size: 1.05rem; }
+    .tagline { display: none; }
+    main { padding: .3rem .6rem .25rem; }
+    .unit-bar { margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap; }
+    .unit-bar h1 { font-size: 1rem; white-space: nowrap; }
+    .unit-bar .sub { display: none; }
+    .pill { font-size: .75rem; padding: .12rem .5rem; white-space: nowrap; }
+    .score-box .val { font-size: 1.1rem; }
+    .score-box .lbl { display: none; }
+    .banner { padding: .3rem .65rem; margin-bottom: .3rem; gap: .7rem; }
+    .banner h2 { font-size: .95rem; }
+    .banner p { font-size: .78rem; }
+    .banner .details { font-size: .72rem; }
+    .count-num { font-size: 1.8rem; }
+    details.howto { display: none; }
+    #brakeLine { margin-bottom: .3rem; padding: .22rem .65rem;
+      font-size: .78rem; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; }
+    #lateNote { flex: 0 0 auto; margin-bottom: .2rem; padding: .18rem .6rem;
+      font-size: .72rem; line-height: 1.3; }
+    .work { grid-template-columns: 132px 1fr; gap: .4rem; min-height: 0; }
+    .schematic, .trend-card { padding: .35rem .45rem; }
+    .card-title { font-size: .6rem; margin-bottom: .2rem; }
+    #trend { min-height: 40px; }
+    .readouts { margin-top: .2rem; gap: .3rem; }
+    .readout { padding: .12rem .45rem; display: flex;
+      align-items: baseline; gap: .4rem; }
+    .readout .lbl { font-size: .54rem; }
+    .readout .val { font-size: .95rem; }
+    .valve-row { padding: .25rem .65rem .2rem; }
+    .valve-head .t { font-size: .85rem; }
+    .valve-head .mode { display: none; }
+    .valve-head .op { font-size: 1.1rem; }
+    .valve-ctl { margin-top: .1rem; gap: .5rem; }
+    .step-btn { width: 52px; height: 34px; font-size: 1rem; }
+    input[type="range"] { --slider-h: 34px; --valve-h: 34px; }
+    .valve-scale { font-size: .62rem; padding: .1rem calc(52px + .5rem) 0; }
+    #connStatus { margin-top: .15rem; font-size: .68rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #drainPill { padding: .25rem .2rem !important; font-size: .62rem !important;
+      margin-top: .25rem !important; }
+  }
+
+  /* Phone: trend first, valve immediately under it (operable without
+     scrolling between them), schematic below and smaller. */
+  @media (max-width: 760px) {
+    body { height: auto; min-height: 100dvh; }
+    main { padding: .45rem .55rem; }
+    .unit-bar h1 { font-size: 1.02rem; }
+    .unit-bar .sub { display: none; }
+    .work { grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto; }
+    .work > *, .trend-card, .schematic, .valve-row { min-width: 0; }
+    .op-strip .eq { white-space: normal; }
+    .board-row { grid-template-columns: 1.6rem 1fr repeat(2,2.8rem) 3.8rem;
+      font-size: .82rem; padding: .35rem .3rem; }
+    .trend-card { order: 1; }
+    #trend { flex: none; height: 32dvh; min-height: 190px; }
+    .valve-row { order: 2; grid-column: auto; }
+    .schematic { order: 3; }
+    .schematic svg { flex: none; height: 290px; }
+    .readouts { grid-template-columns: repeat(2, 1fr); }
+    .readout .val { font-size: 1.1rem; }
+    .banner .details { border-left: none; padding-left: 0; }
+    .card-title { flex-wrap: wrap; gap: .15rem .8rem; font-size: .66rem; }
+    #brakeLine { font-size: .82rem; }
+  }
+  .tune-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; margin-top:.3rem; }
+  .tune-block { min-width:0; }
+  .tune-head { display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; }
+  .tune-head .name { font-weight:900; color:#111; font-size:.92rem; }
+  .tune-head .name .unit { color:#4d4d4d; font-size:.72rem; letter-spacing:.05em; }
+  .tune-head .tval { font-size:1.35rem; font-weight:900; color:#b8011c; white-space:nowrap; }
+  .tune-ctl { display:flex; align-items:center; gap:.55rem; }
+  .tune-ctl .step-btn { width:46px; height:40px; font-size:1.05rem; }
+  .tune-scale { display:flex; justify-content:space-between; font-size:.68rem; font-weight:800;
+    color:#4d4d4d; padding:.1rem calc(46px + .55rem) 0; text-transform:uppercase; letter-spacing:.04em; }
+  .op-strip { display:flex; align-items:center; gap:.7rem; margin-top:.45rem; flex-wrap:wrap;
+    background:#fff; border:1px solid #b5b5b5; border-radius:3px; padding:.32rem .7rem; }
+  .op-strip .eq { font-weight:900; color:#111; font-size:.88rem; white-space:nowrap; }
+  .op-strip .eq .term-p { color:#146c2e; } .op-strip .eq .term-i { color:#8a5a00; }
+  .op-strip .mt-bar { flex:1 1 180px; min-width:140px; }
+  .mt-bar .seg-bias { background:#9db8c4; } .mt-bar .seg-p { background:#146c2e; }
+  .mt-bar span { display:block; text-align:center; font-size:.58rem; font-weight:900;
+    line-height:16px; color:#111; overflow:hidden; }
+  .mt-bar .seg-p span, .mt-bar .seg-i span { color:#fff; }
+  .mt-bar .seg-i { background:#e0a100; } .mt-bar .seg-d { background:#5b4a8a; }
+  .op-strip .stem-legend { font-size:.68rem; font-weight:800; color:#4d4d4d;
+    white-space:nowrap; }
+  .op-strip .stem-legend .sw-gap { color:#d98e00; }
+  .op-strip .eq .term-d { color:#5b4a8a; }
+  #autotune { flex:1 1 auto; min-height:0; display:none; grid-template-columns:1.25fr .85fr 1.1fr;
+    gap:.65rem; margin-bottom:.55rem; }
+  #autotune.on { display:grid; }
+  .at-card { background:#f7f7f7; border:1px solid #b5b5b5; border-radius:3px;
+    padding:.6rem .75rem; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  .at-card h3 { margin:0 0 .35rem; font-size:.85rem; }
+  .at-card p { margin:.25rem 0; font-size:.85rem; font-weight:600; color:#333; }
+  .at-card canvas { width:100%; flex:1 1 auto; min-height:0; background:#fff; border:1px solid #c9c9c9; }
+  .at-num { display:flex; justify-content:space-between; padding:.28rem 0;
+    border-bottom:1px solid #ddd; font-weight:700; font-size:.92rem; color:#333; }
+  .at-num b { color:#111; }
+  .at-best { background:#e6f4ea; border:1px solid #7fa98c; border-radius:3px;
+    padding:.45rem .6rem; font-weight:900; color:#0f5a26; margin-top:.5rem; font-size:.9rem; }
+  @media (max-width:900px){ #autotune.on{grid-template-columns:1fr; overflow:auto;} }
+  #board { flex:1 1 auto; min-height:0; display:none; grid-template-columns:.95fr 1.3fr;
+    gap:.65rem; margin-bottom:.55rem; }
+  #board.on { display:grid; }
+  .board-row { display:grid; grid-template-columns:2.2rem 1fr repeat(2,3.4rem) 4.6rem;
+    gap:.4rem; align-items:center; padding:.42rem .55rem; border-bottom:1px solid #ddd;
+    font-weight:700; color:#333; font-size:.92rem; }
+  .board-row.head { font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:#4d4d4d; }
+  .board-row .tot { font-weight:900; color:#111; text-align:right; }
+  .board-row.ghost { border:2px dashed #5b4a8a; border-radius:3px; background:#f1eef8;
+    color:#3d2f63; margin:.45rem 0; }
+  .board-row.ghost .tot { color:#3d2f63; }
+  .board-verdict { background:#111; color:#fff; border-radius:3px; padding:.6rem .8rem;
+    font-weight:800; margin-top:.55rem; }
+  .board-verdict b { color:#ffd9de; }
+  @media (max-width:900px){ #board.on{grid-template-columns:1fr; overflow:auto;} }
+  #boardRows{overflow-y:auto;min-height:0;flex:1 1 auto;}
+  #board .at-card{min-height:0;}
+  .arc { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:.65rem; }
+  .arc-box { background:#fff; border:1px solid #b5b5b5; border-top:5px solid #111;
+    border-radius:3px; padding:.5rem .7rem; font-weight:700; color:#333; font-size:.86rem; }
+  .arc-box b { color:#111; } .arc-box .big { font-size:1.3rem; font-weight:900; color:#111; }
+  .arc-box.ghost { border-top-color:#5b4a8a; background:#f1eef8; }
+  .arc-box.rematch { border-top-color:#e00122; background:#fde8ec; }
+  @media (max-width:900px){ .arc{grid-template-columns:1fr 1fr;} }
+  .op-strip .sat { font-size:.75rem; font-weight:900; letter-spacing:.05em; color:#4d4d4d; }
+  .op-strip .sat.on { color:#fff; background:#e00122; border-radius:3px; padding:.15rem .5rem; }
+  .auto-pill { background:#e6f4ea; color:#0f5a26; border:1px solid #7fa98c; }
+  .lock-pill { background:#fdf3e0; color:#7a4d00; border:1px solid #b7791f; }
+  @media (max-width:760px){ .tune-grid{grid-template-columns:1fr;gap:.4rem;}
+    #trend{height:26dvh;min-height:170px;} .tune-head .tval{font-size:1.15rem;} }
+  @media (orientation:landscape) and (max-height:540px){
+    #brakeLine{display:none !important;}
+    .tune-grid{gap:1rem;margin-top:.1rem;}
+    .tune-head .name{font-size:.72rem;} .tune-head .tval{font-size:1rem;}
+    .tune-ctl .step-btn{width:40px;height:30px;}
+    .tune-ctl input[type="range"]{--slider-h: 30px; --valve-h: 30px; }
+    .tune-scale{display:none;}
+    .op-strip{margin-top:.25rem;padding:.18rem .55rem;}
+    .op-strip .eq{font-size:.75rem;} .mt-bar{--bar-h:12px;} .mt-bar span{line-height:12px;}
+    .valve-head .t{font-size:.78rem;}
+    .work{grid-template-columns:1fr;}
+    .schematic{display:none;} .readouts{display:none;}
+    .mockbar em{display:none;} .mockbar{flex-wrap:nowrap;overflow:hidden;}
+    .valve-head .t{display:none;}
+    .tune-head .name .unit{display:none;}
+  }
+  .mockbar { flex:0 0 auto; background:#222; color:#fff; display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; padding:.3rem .9rem; font-size:.8rem; font-weight:800; }
+  .mockbar span { color:#ffd9de; letter-spacing:.06em; text-transform:uppercase; }
+  .mockbar button { background:#fff; color:#111; border:2px solid #fff; padding:.2rem .6rem; font-size:.8rem; }
+  .mockbar button[aria-pressed="true"] { background:#e00122; color:#fff; border-color:#e00122; }
+  .mockbar em { color:#d7d7d7; font-weight:600; font-style:normal; }
+  #phaseNav button{padding:.28rem .7rem;font-size:.92rem;}
+  #expBar{padding:.35rem .7rem !important;font-size:.84rem;}
+  #expBar button{padding:.3rem .7rem;}
+  #trend{min-height:140px;}
+  /* Trend dominance at 1366x768 (2026-12-28 render audit: canvas had
+     collapsed under the expBar+brake+nav stack). Compress chrome,
+     never the trend: battery asserts canvas >=180px. */
+  @media (max-height:900px){
+    .masthead-inner{padding:.25rem 1.2rem .2rem;}
+    .wordmark{font-size:1.2rem;} .tagline{display:none;}
+    main{padding:.35rem .9rem .3rem;}
+    .unit-bar{margin-bottom:.3rem;} .unit-bar h1{font-size:1.05rem;}
+    .score-box .val{font-size:1.25rem;}
+    #phaseNav{margin-bottom:.35rem !important;}
+    #expBar{margin-bottom:.35rem !important;gap:.3rem .5rem !important;}
+    #expBar button{min-height:32px !important;}
+    #brakeLine{margin-bottom:.35rem;padding:.28rem .7rem;}
+    .schematic,.trend-card{padding:.45rem .6rem;}
+    .readouts{margin-top:.35rem;gap:.4rem;}
+    .readout{padding:.3rem .6rem;} .readout .val{font-size:1.15rem;}
+    .valve-row{padding:.35rem .9rem .3rem;}
+    .tune-grid{margin-top:.1rem;}
+    .tune-ctl .step-btn{height:36px;}
+    .tune-ctl input[type="range"]{--slider-h:38px;--valve-h:38px;}
+    .op-strip{margin-top:.3rem;padding:.22rem .6rem;}
+    #connStatus{margin-top:.2rem;}
+  }
+  @media (max-width:760px){ #trend{min-height:170px;} }
+  @media (max-width:760px){
+    #connStatus{flex-basis:100%;margin-left:0 !important;white-space:normal;}
+    .op-strip .eq{white-space:normal;}
+    #expBar span,#phaseNav button{white-space:normal;}
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span></div>
+      <div class="tagline">Chemical Engineering Workshop</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="identity-chip"><span id="idName">Student</span><span class="code" id="idCode">—</span></div>
+    <div class="room-chip" id="roomChip">Room · moeterm</div>
+  </div>
+</header>
+<main>
+  <div class="unit-bar">
+    <h1>Unit 200 — PI Controller Tuning</h1>
+    <span class="sub">LIC-101 in AUTO · Overflow scores zero on that test</span>
+    <span class="pill running" id="phasePill">RUNNING</span>
+    <span class="pill" id="clockPill">0:32 LEFT</span>
+    <div class="score-box"><div class="lbl" id="scoreLbl">Score</div><div class="val" id="scoreVal">—</div></div>
+  </div>
+
+  <section class="banner" id="banner" hidden>
+    <div>
+      <h2 id="ovTitle">Standby</h2>
+      <p id="ovText">Waiting for your instructor to open Unit 200. Keep this tab open.</p>
+    </div>
+    <div class="count-num" id="ovCount" hidden>5</div>
+    <div class="details" id="ovDetails" hidden></div>
+    <div>
+      <a class="hub-link" id="hubLink" href="index.html" hidden>Return to activities</a>
+      <div id="returnNote"></div>
+    </div>
+  </section>
+
+  <div id="liveRegion" class="visually-hidden" aria-live="polite"></div>
+  <p id="lateNote" hidden></p>
+  <details class="howto" id="howto">
+    <summary>How to tune LIC-101</summary>
+    <p><b>You no longer move the valve.</b> LIC-101 is in <b>AUTO</b>:
+    it moves LV-101 for you. You set how hard it reacts —
+    <b>K<sub>c</sub></b> (proportional gain: bigger = bigger valve move for the
+    same error) and <b>τ<sub>I</sub></b> (reset time — how long integral action takes to repeat the proportional move; <b>smaller τ<sub>I</sub> = stronger
+    integral</b>, faster removal of offset).</p>
+    <p><b>Anti-windup</b> freezes the integral
+    while OP is saturated at 0/100%, so it cannot wind up and throw
+    the level past SP when the valve comes off the limit.</p>
+    <p>Too gentle and the level creeps, losing error area. Too
+    aggressive and the valve saturates and the level overshoots —
+    touching 100% still ends your round. The strip under the sliders
+    shows what the controller is doing:
+    <b>OP = bias + P + I</b>. <b>Autotune</b> runs a step test,
+    fits a first-order model, starts from IMC tuning, then searches
+    around it.</p>
+  </details>
+
+  <p id="brakeLine"><span id="brakeText">SP steps 50% &rarr; 70%. Tune K<sub>c</sub> and τ<sub>I</sub> live —
+  watch OP, not just PV: a saturated valve cannot react further.</span>
+  <span class="clockNote" id="clockNote" hidden>Round clock keeps running
+  if this tab is hidden or offline.</span></p>
+
+  <section id="autotune" aria-label="Autotune">
+    <div class="at-card">
+      <h3>1 · Step test (MAN)</h3>
+      <p>Hold steady at 50%, step LV-101 demand <b>+10%</b> from its steady holding value (stem follows through actuator lag),
+      record PV until it settles. No SP change, no disturbance.</p>
+      <canvas id="stepCv"></canvas>
+      <p>63.2% of the total rise marks one time constant.</p>
+    </div>
+    <div class="at-card">
+      <h3>2 · First-order model + IMC</h3>
+      <p>Fit <b>Kp·e<sup>&minus;&theta;s</sup> / (&tau;s+1)</b> to the step response:</p>
+      <div class="at-num"><span>Process gain Kp = &Delta;PV/&Delta;OP</span><b id="atKp">—</b></div>
+      <div class="at-num"><span>Time constant &tau;</span><b id="atTau">—</b></div>
+      <div class="at-num"><span>Dead time &theta;</span><b id="atTheta">—</b></div>
+      <p style="margin-top:.6rem">IMC starting point (closed-loop speed &lambda;):</p>
+      <div class="at-num"><span>Kc = &tau; / (Kp(&lambda;+&theta;))</span><b id="atKc">—</b></div>
+      <div class="at-num"><span>τ<sub>I</sub> = &tau;</span><b id="atTi">—</b></div>
+      <div class="tune-ctl" style="margin-top:.5rem">
+        <span style="font-weight:900;font-size:.8rem">&lambda;</span>
+        <input type="range" id="lambda" min="4" max="60" step="1" value="18" aria-label="IMC closed loop time constant lambda">
+        <b id="lambdaVal">18 s</b>
+      </div>
+      <p>Smaller &lambda; = faster, more aggressive. IMC is a starting
+      point, not the optimum for this score.</p>
+    </div>
+    <div class="at-card">
+      <h3>3 · Brute-force search near IMC</h3>
+      <p>Simulate <b>both tests</b> (Test 1 SP 50&rarr;86&rarr;74%; Test 2 drain
+      &times;0.62&rarr;&times;1&rarr;&times;1.25, anti-windup on) over a
+      K<sub>c</sub> &times; τ<sub>I</sub> grid around IMC; colour = combined score
+      (max 2000), &times; = IMC, ring = best found. Overflow scores zero on that test.</p>
+      <canvas id="heatCv"></canvas>
+      <div class="at-best" id="atBest">Searching…</div>
+      <button class="primary" id="applyBest" style="margin-top:.5rem">Apply best tuning</button>
+    </div>
+  </section>
+
+  <section id="board" aria-label="Reveal board">
+    <div class="at-card">
+      <h3>Unit 200 — Reveal</h3>
+      <div class="board-row head"><span>#</span><span>Student</span><span>Test 1</span><span>Test 2</span><span class="tot">Combined</span></div>
+      <div id="boardRows"><div class="board-row"><span>—</span><span>Waiting for the recorded results…</span><span>—</span><span>—</span><span class="tot">—</span></div></div>
+      <div class="board-verdict" id="boardVerdict">Scores are re-simulated by the console from each submitted
+      K<sub>c</sub> + τ<sub>I</sub> — never taken from student laptops. The autotune benchmark is not a
+      ranked student; it was tuned offline on the exact model, and that advantage is disclosed.</div>
+    </div>
+    <div class="at-card">
+      <h3 id="boardTrendTitle">Top student vs autotune — Test 1 trend (SP 50→86→74%)</h3>
+      <canvas id="boardCv"></canvas>
+      <p id="boardTrendNote">Black: top student · Purple dashed: autotune PI · Red: SP.
+      Same plant, same step, same scoring.</p>
+    </div>
+    <div class="arc">
+      <div class="arc-box"><b>1 · MANUAL</b> (Units 100–110)<br>
+        <span class="big" id="arcManual">—</span> simulated manual run on the Unit 100 Round 3 schedule<br>
+        Autotune PI replayed on the same schedule: <b id="arcManualAuto">—</b> — same test, same scoring.</div>
+      <div class="arc-box"><b>2 · YOUR PI</b> (Unit 200)<br>
+        <span class="big" id="arcTop">—</span> <span id="arcTopName">top student</span><br>
+        One tuning, scored on both tests.</div>
+      <div class="arc-box ghost"><b>3 · AUTOTUNE BENCHMARK</b><br>
+        <span class="big" id="arcAuto">—</span> K<sub>c</sub> 8 · τ<sub>I</sub> 8 s<br>
+        Searched offline on the exact model.</div>
+      <div class="arc-box rematch"><b>4 · REMATCH</b><br>
+        <span class="big" id="arcRematch">—</span> unseen step + disturbance<br>
+        <span id="arcRematchNote">Teacher arms it on demand; live retuning allowed.</span></div>
+    </div>
+  </section>
+
+  <div id="replayBar" style="display:none;gap:.6rem;align-items:center;margin-bottom:.55rem;
+    background:#f1eef8;border:1px solid #5b4a8a;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#3d2f63;">
+    <span style="white-space:nowrap;">WATCHING AUTOTUNE RUN TEST 1</span>
+    <button id="rpPlay" type="button" style="min-height:36px;padding:.2rem .8rem;white-space:nowrap;">Pause</button>
+    <button id="rpRestart" type="button" style="min-height:36px;padding:.2rem .8rem;white-space:nowrap;">Restart</button>
+    <button id="rpSpeed" type="button" style="min-height:36px;padding:.2rem .8rem;white-space:nowrap;">Speed 4×</button>
+    <span id="rpClock" style="white-space:nowrap;">t = 0 s / 90 s</span>
+    <span style="font-weight:700;">Same screen you played; sliders locked at autotune's tuning; error area counts up as it runs.</span>
+  </div>
+
+  <div id="orderBar" style="display:none;gap:.6rem;align-items:center;margin-bottom:.55rem;
+    background:#e8f3ec;border:1px solid #1c6b3a;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#123d22;">
+    <span style="white-space:nowrap;">SETPOINT</span>
+    <input id="demandSp" type="range" min="20" max="92" step="1" value="75" style="flex:1;min-width:90px;">
+    <span id="demandVal" style="white-space:nowrap;font-size:1.15rem;">75%</span>
+    <button id="orderBtn" type="button" style="min-height:38px;padding:.2rem .9rem;white-space:nowrap;background:#1c6b3a;color:#fff;border-color:#1c6b3a;">Send to controller</button>
+    <button class="presetSp" data-sp="35" type="button" style="min-height:38px;padding:.2rem .6rem;">35%</button>
+    <button class="presetSp" data-sp="65" type="button" style="min-height:38px;padding:.2rem .6rem;">65%</button>
+    <button class="presetSp" data-sp="88" type="button" style="min-height:38px;padding:.2rem .6rem;">88%</button>
+    <button id="drainBtn" type="button" style="min-height:38px;padding:.2rem .6rem;white-space:nowrap;">Restrict drain</button>
+    <span id="orderLog" style="font-weight:700;">You demand the level. The autotuned controller moves the valve.</span>
+  </div>
+
+  <section id="race" style="display:none;flex:1 1 auto;min-height:0;margin-bottom:.55rem;">
+    <div class="at-card" style="height:100%;">
+      <h3>Manual vs autotuned PI — same tank, same schedule (Unit 100 Round 3: SP 62% → 88% → 93% → down to 85%)</h3>
+      <canvas id="raceCv" style="width:100%;height:calc(100% - 96px);display:block;"></canvas>
+      <p><b>Black:</b> simulated manual valve run (score <b id="raceManualScore">—</b>) ·
+      <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 8, τ<sub>I</sub> 8 s (score <b id="raceAutoScore">—</b>) ·
+      <b>Red:</b> setpoint. Same plant, same step, same scoring.
+      The controller never gets distracted, never brakes late, and
+      repeats its best move every second. Manual trace is a simulation, not a recorded student.</p>
+    </div>
+  </section>
+
+  <nav id="phaseNav" style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.55rem" aria-label="Unit 200 phases">
+<button type="button" data-view="0">Standby</button>
+<button type="button" data-view="5">Autotune</button>
+<button type="button" data-view="11">Experiment</button>
+<button type="button" data-view="6">Reveal</button>
+<button type="button" data-view="8">Watch autotune</button>
+<button type="button" data-view="7">Rematch</button>
+<button type="button" data-view="9">Your tuned PI controller</button>
+<span id="connStatus" style="margin-left:auto;font-weight:800">Connecting…</span>
+</nav>
+<div id="expBar" style="display:none;gap:.45rem .6rem;align-items:center;flex-wrap:wrap;margin-bottom:.55rem;
+    background:#fff7e6;border:1px solid #b97d00;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#4d3400;">
+    <span style="white-space:nowrap;" id="expTitle">EXPERIMENT — unlimited trials</span>
+    <button id="expTest1" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 1 · SP 50→86→74%</button>
+    <button id="expTest2" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 2 · Drain ×0.62→×1→×1.25</button>
+    <span id="expScores" style="white-space:nowrap;">This tuning: — + — = —</span>
+    <span id="expBest" style="white-space:nowrap;">Best so far: —</span>
+    <button id="expSubmit" type="button" style="min-height:38px;padding:.2rem .9rem;white-space:nowrap;background:#b97d00;color:#fff;border-color:#b97d00;">Submit best tuning</button>
+    <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
+  </div>
+
+  <div class="work">
+    <section class="schematic" aria-label="Tank schematic">
+      <div class="card-title"><span>TK-101</span><span id="schemLevel">68.4%</span></div>
+      <svg id="pid" viewBox="0 0 264 412" preserveAspectRatio="xMidYMid meet" role="img" aria-label="P and ID: feed through LV-101 into TK-101, drain through HV-102 out, LT-101 and LIC-101">
+        <!-- Clearance layout (1366x768 render audit): every label keeps
+             >=10 units from lines, symbols and the dashed signal.
+             FEED ends x~48, actuator dome starts x66; OVERFLOW ends
+             x~216, signal vertical at x224; valve bowtie 44x24. -->
+        <!-- controller output signal: routed above the tank to the
+             LV-101 actuator, clear gaps at bubble and actuator -->
+        <path d="M224 146 V16 H84 V20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <polygon points="79,20 89,20 84,31" fill="#666"/>
+        <!-- feed: label above the line, clear of the actuator dome -->
+        <text x="8" y="44" font-size="13" font-weight="800" fill="#333">FEED</text>
+        <path d="M8 60 H116 V96" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon points="111,96 121,96 116,106" fill="#333"/>
+        <!-- LV-101 bowtie on feed line + diaphragm actuator above -->
+        <polygon points="62,48 62,72 84,60" fill="#fff" stroke="#333" stroke-width="2"/>
+        <polygon points="106,48 106,72 84,60" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="84" y1="60" x2="84" y2="44" stroke="#333" stroke-width="2"/>
+        <path d="M66 44 A18 12 0 0 1 102 44 Z" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="84" y="94" font-size="12" font-weight="800" fill="#333" text-anchor="middle">LV-101</text>
+        <!-- vent off the tank roof, label clear of feed drop and signal -->
+        <path d="M132 110 V88" fill="none" stroke="#333" stroke-width="2"/>
+        <polygon points="127,88 137,88 132,78" fill="#333"/>
+        <text x="150" y="84" font-size="12" font-weight="800" fill="#333">VENT</text>
+        <!-- tank: no freeboard, rim (y=110) = 100% = overflow,
+             floor (y=348) = 0% = empty -->
+        <rect x="64" y="110" width="72" height="238" fill="#fff" stroke="#333" stroke-width="2.5"/>
+        <rect id="liquid" x="65" y="270" width="70" height="78" fill="#9db8c4"/>
+        <line x1="58" y1="110" x2="142" y2="110" stroke="#e00122" stroke-width="2.5"/>
+        <text x="148" y="106" font-size="12" font-weight="900" fill="#b8011c">100%</text>
+        <text x="148" y="124" font-size="12" font-weight="900" fill="#b8011c">OVERFLOW</text>
+        <text x="148" y="352" font-size="12" font-weight="800" fill="#4d4d4d">0% EMPTY</text>
+        <text id="tankPct" x="100" y="240" font-size="15" font-weight="900" fill="#1a1a1a" text-anchor="middle">—%</text>
+        <!-- drain: orthogonal route out the bottom, label clear of
+             the LT bubble and inside the viewBox with margin -->
+        <path d="M100 348 V388 H158" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon id="hvL" points="128,380 128,396 140,388" fill="#fff" stroke="#333" stroke-width="2.2"/>
+        <polygon id="hvR" points="152,380 152,396 140,388" fill="#fff" stroke="#333" stroke-width="2.2"/>
+        <polygon points="158,383 158,393 168,388" fill="#333"/>
+        <text id="hvLabel" x="140" y="372" font-size="12" font-weight="900" fill="#333" text-anchor="middle">HV-102</text>
+        <text x="176" y="394" font-size="13" font-weight="800" fill="#333">DRAIN</text>
+        <!-- LT-101: plain circle = field-mounted transmitter (no
+             shared-display line; that is LIC-101 above). Solid
+             process tap from the tank wall to the bubble. -->
+        <path d="M136 308 H204" fill="none" stroke="#333" stroke-width="2"/>
+        <circle cx="224" cy="308" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="224" y="304" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LT</text>
+        <text x="224" y="321" font-size="12" font-weight="900" fill="#111" text-anchor="middle">101</text>
+        <!-- LIC-101 bubble above, signal routed orthogonally -->
+        <path d="M224 282 V210" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <polygon points="219,210 229,210 224,199" fill="#666"/>
+        <circle cx="224" cy="176" r="22" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="202" y1="176" x2="246" y2="176" stroke="#333" stroke-width="1.4"/>
+        <text x="224" y="172" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LIC</text>
+        <text x="224" y="189" font-size="12" font-weight="900" fill="#111" text-anchor="middle">101</text>
+      </svg>
+      <div id="drainPill" style="flex:0 0 auto;margin-top:.5rem;text-align:center;padding:.5rem .4rem;border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;background:#e6f4ea;color:#0f5a26;border:1px solid #7fa98c">LIC-101 · AUTO · PI</div>
+    </section>
+
+    <section class="trend-card" aria-label="Level trend">
+      <div class="card-title"><span>LIC-101 Trend — PV / SP / OP · red = scored error · green = ±2% band</span><span id="iaeVal">Error area 158.0 %·s · Score = 1000 − 158.0</span></div>
+      <canvas id="trend" role="img" aria-label="Trend plot of tank level PV against setpoint SP"></canvas>
+      <div class="readouts">
+        <div class="readout" id="pvBox"><div class="lbl">PV · Level <span class="rate" id="rateVal">▲ 0.4 %/s</span></div><div class="val" id="roPv">68.4%</div></div>
+        <div class="readout sp"><div class="lbl">SP · Target</div><div class="val" id="roSp">60.0%</div></div>
+        <div class="readout"><div class="lbl">ERROR (SP-PV) %</div><div class="val" id="roErr">−8.4</div></div>
+        <div class="readout"><div class="lbl">OP · Valve (AUTO)</div><div class="val" id="roOp">38%</div></div>
+      </div>
+    </section>
+
+    <section class="valve-row" aria-label="Controller tuning">
+      <div class="valve-head">
+        <span class="t">LIC-101 Tuning — you set <span style="text-transform:none;">K<sub>c</sub> &amp; τ<sub>I</sub></span>, the controller sets OP</span>
+        <button id="autotuneBtn" style="padding:.3rem .8rem">Autotune…</button>
+        <span class="pill auto-pill" id="modePill">AUTO · LIVE TUNING</span>
+        <span class="op" id="opVal">OP 67.0%</span>
+      </div>
+      <div class="tune-grid">
+        <div class="tune-block">
+          <div class="tune-head"><span class="name">K<sub>c</sub> · PROPORTIONAL GAIN <span class="unit">%OP per %error</span></span><span class="tval" id="kcVal">1.80</span></div>
+          <div class="tune-ctl">
+            <button class="step-btn" id="kcMinus" aria-label="Decrease Kc">&minus;</button>
+            <input type="range" id="kc" min="0" max="30" step="0.05" value="1.8" aria-label="Proportional gain Kc">
+            <button class="step-btn" id="kcPlus" aria-label="Increase Kc">+</button>
+          </div>
+          <div class="tune-scale"><span>0 · No reaction</span><span>15</span><span>30 · Aggressive</span></div>
+        </div>
+        <div class="tune-block">
+          <div class="tune-head"><span class="name">τ<sub>I</sub> <span class="unit">SECONDS PER REPEAT</span></span><span class="tval" id="tiVal">45 s</span></div>
+          <div class="tune-ctl">
+            <button class="step-btn" id="tiMinus" aria-label="Decrease tau I, stronger integral">&minus;</button>
+            <input type="range" id="ti" min="0" max="1000" step="1" value="675" aria-label="Tau I in seconds per repeat">
+            <button class="step-btn" id="tiPlus" aria-label="Increase tau I, weaker integral">+</button>
+          </div>
+          <div class="tune-scale"><span>3 s · Strong integral</span><span>23</span><span>180 s · Weak</span></div>
+        </div>
+      </div>
+      <div class="op-strip" aria-label="Controller output breakdown">
+        <span class="eq" id="opEq">OP demand = bias <span class="term-p">+ P</span> <span class="term-i">+ I</span> = &mdash; &middot; stem &mdash;</span>
+        <div class="mt-bar" id="opBar"><div class="mt-seg seg-bias" id="segBias"><span>BIAS</span></div><div class="mt-seg seg-p" id="segP"><span>P</span></div><div class="mt-seg seg-i" id="segI"><span>I</span></div><div class="stem-gap"></div><div class="stem-edge"></div></div>
+        <span class="stem-legend"><span class="sw-gap">▨</span> stem catching up</span>
+        <span class="sat" id="satNote">OP NOT SATURATED</span>
+      </div>
+    </section>
+  </div>
+  <p id="connStatus2" role="status">Reporting to the class board.</p>
+</main>
+
+<script>
+(function(){
+var cv=document.getElementById('trend');
+var kcEl=document.getElementById('kc'), tiEl=document.getElementById('ti');
+/* tauI slider is log scale 3..180 s */
+function tiFromSlider(){return Math.round(3*Math.pow(60,Number(tiEl.value)/1000));}
+function tiToSlider(ti){return Math.round(1000*Math.log(ti/3)/Math.log(60));}
+/* Honest PI simulation of the Unit 100 tank for the mock traces:
+   dh/dt = 5*u/100 - 2.93*drain*sqrt(h/100); OP = bias + Kc*e + Kc/Ti*int(e).
+   OP clamped 0-100, integral keeps winding (no anti-windup) so the
+   windup state is real. Changing Kc/Ti redraws the whole response:
+   in the real screen that is the standby preview; during a heat a
+   retune would act from that moment on, not rewrite history. */
+function simulate(st,Kc,Ti){
+ var dt=0.1,h=st.sp0,I=0,bias=58.6*Math.sqrt(st.sp0/100),iae=0,rows=[],ovf=null,op=bias;
+ var lag=[bias,bias,bias]; /* actuator lag: 3 lags tau 0.55 s, pure S */
+ for(var t=0;t<=90.001;t+=dt){
+  var sp=(st.spStep!=null&&t>=st.spStep)?st.sp1:st.sp0;
+  if(st.schedule)st.schedule.forEach(function(o){if(t>=o[0])sp=o[1];});
+  var drain=(st.distT!=null&&t>=st.distT)?st.dist:1;
+  if(st.distSchedule)st.distSchedule.forEach(function(o){if(t>=o[0])drain=o[1];});
+  var e=sp-h, p=Kc*e, i=Kc/Ti*I;
+  var opRaw=bias+p+i;
+  var opDemand=Math.max(0,Math.min(100,opRaw));
+  var lagIn=opDemand;
+  for(var q=0;q<3;q++){lag[q]+=(lagIn-lag[q])*(dt/0.55);lagIn=lag[q];}
+  var rateSat=Math.abs(lagIn-op)>10*dt;
+  op+=Math.max(-10*dt,Math.min(10*dt,lagIn-op)); /* valve slew 10%/s */
+  rows.push({t:t,h:h,sp:sp,op:op,demand:opDemand,p:p,i:i,bias:bias,sat:opRaw!==opDemand});
+  if(ovf===null&&h>=100)ovf=t;
+  if(t<=st.endT&&t>= (st.scoreFrom!=null?st.scoreFrom:(st.schedule?0:(st.spStep!=null?st.spStep:(st.distT||0))))) iae+=Math.max(0,Math.abs(e)-2)*dt;
+  /* Anti-windup (conditional integration): freeze the integral
+     while OP is saturated and the error drives it deeper. */
+  var aw=st.aw!==false;
+  if(!(aw&&((opRaw!==opDemand)||rateSat)&&((opDemand>op&&e>0)||(opDemand<op&&e<0)))) I+=e*dt;
+  h+=(5*op/100-2.93*drain*Math.sqrt(Math.max(h,0)/100))*dt;
+  h=Math.max(0,h);
+ }
+ return {rows:rows,iae:iae,ovf:ovf};
+}
+var SIM=null;
+function draw(){
+ var dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ cv.width=W*dpr;cv.height=H*dpr;
+ var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ var L=W<560?66:104,R=18,T=H<150?18:30,B=H<150?18:28,pw=W-L-R,ph=Math.max(10,H-T-B),dur=90;
+ var tiny=H<70;
+ var X=function(t){return L+t/dur*pw},Y=function(v){return T+(1-v/100)*ph};
+ var rows=SIM.rows,endT=STATE.endT;
+ g.font='11px Montserrat, Arial, sans-serif';
+ /* +-2% band around SP(t) */
+ g.beginPath();
+ rows.forEach(function(r,idx){ if(r.t>endT)return; idx?g.lineTo(X(r.t),Y(r.sp+2)):g.moveTo(X(r.t),Y(r.sp+2)); });
+ for(var k=rows.length-1;k>=0;k--){var r=rows[k]; if(r.t<=endT)g.lineTo(X(r.t),Y(r.sp-2));}
+ g.closePath();g.fillStyle='rgba(20,108,46,.10)';g.fill();
+ [0,25,50,75,100].forEach(function(v){
+  g.strokeStyle=v===100?'#e00122':'#e2e2e2';g.setLineDash(v===100?[6,4]:[]);
+  g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.setLineDash([]);
+  if(!tiny){g.fillStyle=v===100?'#b8011c':'#4d4d4d';g.textAlign='right';
+   g.fillText(v===100?(W<560?'100 OVF':'100 OVERFLOW'):String(v),L-10,Y(v)+4);g.textAlign='left';}
+ });
+ if(!tiny){
+  g.fillStyle='#4d4d4d';g.textAlign='left';g.fillText('0 s',X(0),H-8);
+  g.textAlign='center';g.fillText('45 s',X(45),H-8);
+  g.textAlign='right';g.fillText('90 s',X(90),H-8);g.textAlign='left';
+  var legend=[['PV','#1a1a1a',[]],['SP','#e00122',[]],['OP (valve)','#666666',[6,4]]],lx=L+pw;
+  g.textAlign='right';
+  legend.reverse().forEach(function(it){
+   g.fillStyle='#333';g.fillText(it[0],lx,T-4);
+   var tw=g.measureText(it[0]).width;
+   g.strokeStyle=it[1];g.lineWidth=2;g.setLineDash(it[2]);g.beginPath();
+   g.moveTo(lx-tw-26,T-8);g.lineTo(lx-tw-4,T-8);g.stroke();g.setLineDash([]);g.lineWidth=1;
+   lx-=tw+38;});
+  g.textAlign='left';
+ }
+ /* scored error shading: PV beyond the band */
+ g.beginPath();var started=false;
+ rows.forEach(function(r){ if(r.t>endT)return;
+   var edge=r.sp+Math.sign(r.h-r.sp)*Math.min(2,Math.abs(r.h-r.sp));
+   started?g.lineTo(X(r.t),Y(edge)):g.moveTo(X(r.t),Y(edge)); started=true;});
+ for(var k2=rows.length-1;k2>=0;k2--){var r2=rows[k2]; if(r2.t<=endT)g.lineTo(X(r2.t),Y(Math.min(100,r2.h)));}
+ g.closePath();g.fillStyle='rgba(224,1,34,.16)';g.fill();
+ function trace(key,color,width,dash){
+  g.beginPath();g.setLineDash(dash||[]);
+  rows.forEach(function(r,idx){ if(r.t>endT)return;
+    var v=Math.min(100,r[key]); idx&&r.t>0?g.lineTo(X(r.t),Y(v)):g.moveTo(X(r.t),Y(v));});
+  g.strokeStyle=color;g.lineWidth=width;g.stroke();g.setLineDash([]);g.lineWidth=1;
+ }
+ trace('op','#666666',1.8,[6,4]);
+ trace('sp','#e00122',2,[]);
+ if(STATE.competitorRows){
+  g.beginPath();g.setLineDash([7,4]);
+  STATE.competitorRows.forEach(function(r,idx){ if(r.t>endT)return;
+    var v=Math.min(100,r.h); idx?g.lineTo(X(r.t),Y(v)):g.moveTo(X(r.t),Y(v));});
+  g.strokeStyle='#5b4a8a';g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;
+  g.fillStyle='#5b4a8a';g.fillText('Competitor',X(58),Y(66));}
+ trace('h','#1a1a1a',2.5,[]);
+}
+addEventListener('resize',function(){draw();});
+
+
+/* Every displayed score is computed from simulate() on the current
+   schedules — no hard-coded mock numbers anywhere on this page. */
+function scoreOf(sim){return sim.ovf!==null?0:Math.max(0,1000-sim.iae);}
+function testState(which){
+ return which===1
+  ? {sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,aw:true}
+  : {sp0:60,sp1:60,spStep:null,distT:14,dist:0.62,distSchedule:[[0,1],[14,0.62],[48,1],[68,1.25]],scoreFrom:14,endT:90,aw:true};}
+function combinedOf(kc,ti){
+ var s1=scoreOf(simulate(testState(1),kc,ti));
+ var s2=scoreOf(simulate(testState(2),kc,ti));
+ return {s1:s1,s2:s2,combined:s1+s2};}
+function rematchState(){
+ return {sp0:55,sp1:82,spStep:10,schedule:[[0,55],[10,82],[52,70]],scoreFrom:10,
+  distT:30,dist:0.8,distSchedule:[[0,1],[30,0.8],[62,1],[76,1.15]],endT:90,aw:true};}
+function competitorTuning(){
+ var c=(window.__PI&&window.__PI.competitor)||null;
+ return (c&&isFinite(c.kc)&&isFinite(c.tauI))?c:{kc:8,tauI:8};}
+var AUTOTUNE_SCORES=null;
+function autotuneScores(){
+ if(!AUTOTUNE_SCORES)AUTOTUNE_SCORES=combinedOf(8,8);
+ return AUTOTUNE_SCORES;}
+var STATES={
+ 0:{kind:'standby',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.2,ti:60,phase:'STANDBY · PREVIEW',phaseClass:'pill',clock:'WAITING',
+    mode:'AUTO · PREVIEW — NOT SCORED',locked:false,
+    banner:['Standby — preview your tuning','This is a practice simulation of Test 1 (SP 50% → 86% at 10 s, down to 74% at 52 s). Drag K<sub>c</sub> and τ<sub>I</sub>, or run Autotune (standby only), and watch PV and OP respond. Nothing here is scored.'],
+    brake:'Preview: Test 1 SP steps 50% → 86% at 10 s, down to 74% at 52 s. Find tuning that is fast without saturating OP.',
+    note:'Preview redraws the response.'},
+ 1:{sp0:50,sp1:70,spStep:10,endT:36,kc:1.8,ti:45,clock:'0:54 LEFT',
+    mode:'AUTO · LIVE TUNING',locked:false,
+    brake:'SP steps 50% → 70%. Tune K<sub>c</sub> and τ<sub>I</sub> live — watch OP, not just PV: a saturated valve cannot react further.',
+    note:'Live tuning; dashed = OP.'},
+ 2:{sp0:60,sp1:60,spStep:null,distT:14,dist:0.62,scoreFrom:14,
+    distSchedule:[[0,1],[14,0.62],[48,1],[68,1.25]],endT:58,kc:1.8,ti:45,clock:'0:32 LEFT',
+    mode:'AUTO · LIVE TUNING',locked:false,disturbance:true,
+    brake:'SP stays at 60%. Drain ×0.62 at 14 s, back to normal at 48 s, ×1.25 at 68 s — your PI tuning, not your hand, must reject each move.',
+    note:'Tuning rejects the disturbance.'},
+ 3:{sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:40,kc:2.5,ti:30,clock:'0:50 LEFT',
+    mode:'AUTO · TUNING LOCKED',locked:true,
+    brake:'SP steps 50% → 86% at 10 s, down to 74% at 52 s, and your tuning is locked. Overshoot now is the integral you chose — no rescue.',
+    note:'Committed tuning; sliders locked.'},
+ 4:{sp0:50,sp1:88,spStep:10,endT:26.5,kc:4.5,ti:15,aw:false,clock:'1:04 LEFT',
+    mode:'AUTO · LIVE TUNING',locked:false,
+    brake:'K<sub>c</sub> 4.5, τ<sub>I</sub> 15 s, anti-windup OFF (demo): OP pinned at 100%, integral still winding. With anti-windup on, this same tuning peaks near 88%.',
+    note:'AW off demo: windup visible early.'},
+ 5:{kind:'autotune',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'AUTOTUNE',phaseClass:'pill',clock:'STANDBY',
+    mode:'AUTO · AUTOTUNE',locked:false,
+    brake:'Autotune: step test, first-order fit, IMC start, brute-force search around it.',
+    note:'Step test → FOPDT → IMC → search.'},
+ 6:{kind:'board',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:2.5,ti:30,phase:'FINAL BOARD',phaseClass:'pill',clock:'UNIT 200 COMPLETE',
+    mode:'AUTO · PI',locked:true,
+    brake:'Final board: top student vs the autotune benchmark score.',
+    note:'Autotune benchmark, not ranked.'},
+ 7:{sp0:55,sp1:82,spStep:10,schedule:[[0,55],[10,82],[52,70]],scoreFrom:10,
+    distT:30,dist:0.8,distSchedule:[[0,1],[30,0.8],[62,1],[76,1.15]],
+    endT:90,kc:2.5,ti:30,clock:'90 s TEST',
+    mode:'AUTO · LIVE TUNING · REMATCH',locked:false,disturbance:true,rematch:true,
+    brake:'Rematch.',
+    note:'Rematch: unseen two-move scenario vs the competitor tuning.'},
+ 8:{kind:'replay',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:45,kc:8,ti:8,phase:'REPLAY',phaseClass:'pill',clock:'REPLAY',
+    mode:'AUTOTUNE TUNING · LOCKED',locked:true,
+    brake:'Watch autotune run Test 1.',
+    note:'Watch autotune run: replay on the student screen.'},
+ 9:{kind:'servant',sp0:50,sp1:50,spStep:null,endT:0,kc:8,ti:8,phase:'YOU ARE THE OPERATOR',phaseClass:'pill',clock:'NO CLOCK · NO SCORE',
+    mode:'AUTOTUNE SERVING · YOU DEMAND SP',locked:true,schedule:[[0,50]],distSchedule:[[0,1]],
+    brake:'Demand any level from 20% to 92%. You never touch the valve — the autotuned PI controller (K<sub>c</sub> 8, τ<sub>I</sub> 8 s) is your servant. Try demanding 88%, then restrict the drain.',
+    note:'Your tuned PI controller: student demands setpoints, controller serves.'},
+ 10:{kind:'race',sp0:62,sp1:88,spStep:5,schedule:[[0,62],[5,88],[30,93],[50,85]],scoreFrom:5,endT:65,kc:8,ti:8,phase:'MANUAL vs AUTOTUNE',phaseClass:'pill',clock:'SAME TEST',
+    mode:'AUTOTUNE PI',locked:true,
+    brake:'Manual vs autotuned PI on the Unit 100 Round 3 schedule you played by hand: 62% → 88% → 93% → down to 85%.',
+    note:'Manual vs autotune: same-test head-to-head.'},
+ 11:{kind:'experiment',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'EXPERIMENT',phaseClass:'pill',clock:'TEACHER ENDS THE WINDOW',
+    mode:'AUTO · LIVE TUNING',locked:false,
+    brake:'Experiment freely: Test 1 SP 50% → 86% at 10 s, down to 74% at 52 s; Test 2 drain ×0.62 at 14 s, normal at 48 s, ×1.25 at 68 s. One tuning, scored on both tests.',
+    note:'Experiment: unlimited trials, submit best tuning.'}
+};
+var STATE=STATES[1];
+function fmt(n,d){return n.toFixed(d);}
+function refresh(){
+ var Kc=Number(kcEl.value),Ti=tiFromSlider();
+ document.getElementById('kcVal').textContent=fmt(Kc,2);
+ document.getElementById('tiVal').textContent=Ti+' s';
+ SIM=simulate(STATE,Kc,Ti);
+ var rows=SIM.rows,cur=rows[Math.min(rows.length-1,Math.round(STATE.endT/0.1))];
+ var prev=rows[Math.max(0,Math.round(STATE.endT/0.1)-10)];
+ var rate=(cur.h-prev.h)/1.0;
+ var pv=Math.min(100,cur.h);
+ document.getElementById('schemLevel').textContent=fmt(pv,1)+'%';
+ document.getElementById('tankPct').textContent=fmt(pv,1)+'%';
+ document.getElementById('roPv').textContent=fmt(pv,1)+'%';
+ document.getElementById('rateVal').textContent=(rate>0.05?'\u25b2 ':rate<-0.05?'\u25bc ':'\u2014 ')+fmt(Math.abs(rate),1)+' %/s';
+ document.getElementById('roSp').textContent=fmt(cur.sp,1)+'%';
+ var err=cur.sp-pv;
+ document.getElementById('roErr').textContent=(err<0?'\u2212':err>0?'+':'')+fmt(Math.abs(err),1);
+ document.getElementById('roOp').textContent=Math.round(cur.op)+'%';
+ document.getElementById('opVal').textContent='OP '+fmt(cur.op,1)+'%';
+ var score=SIM.ovf!==null?0:Math.max(0,Math.round(1000-SIM.iae));
+ document.getElementById('scoreVal').textContent=(STATE.kind==='standby'||STATE.kind==='autotune'||STATE.kind==='board'||STATE.kind==='servant'||STATE.kind==='race')?'\u2014':score;
+ document.getElementById('scoreLbl').textContent=STATE.kind==='experiment'?'This test score':STATE.rematch?'Rematch score':'Score';
+ document.getElementById('iaeVal').textContent=(STATE.kind==='standby'?'Preview error area ':'Error area ')+fmt(SIM.iae,1)+' %\u00b7s \u00b7 '+(SIM.ovf!==null?'OVERFLOW \u2014 score 0 on this test':'Score = 1000 \u2212 '+fmt(SIM.iae,1));
+ var rawOp=cur.bias+cur.p+cur.i;
+ /* Bias/P/I values are NOT shown (teacher decision 2026-12-28:
+    bias is explained verbally; showing P and I would reveal it
+    by subtraction). Structure + total + stem only. */
+ document.getElementById('opEq').innerHTML='OP demand = bias'+
+   ' <span class="term-p">+ P</span> <span class="term-i">+ I</span> = '+
+   fmt(rawOp,1)+'%'+(Math.abs(rawOp-cur.demand)>0.05?' → clamped '+fmt(cur.demand,1)+'%':'')+
+   ' · stem '+fmt(cur.op,1)+'%';
+ /* Waterfall on a true 0-100 OP scale: bias, then P, then I,
+    each segment spanning its signed contribution; OP is where
+    the last segment ends. Negative P visibly eats back left. */
+ function seg(id,from,to){var el=document.getElementById(id);
+   var a=Math.max(0,Math.min(100,Math.min(from,to))),b=Math.max(0,Math.min(100,Math.max(from,to)));
+   el.style.setProperty('--seg-a',a);el.style.setProperty('--seg-b',b);}
+ seg('segBias',0,cur.bias);
+ seg('segP',cur.bias,cur.bias+cur.p);
+ seg('segI',cur.bias+cur.p,cur.bias+cur.p+cur.i);
+ /* Hatched gap between controller demand and actual stem; dark
+    tick at the stem. OP number above stays the actual stem. */
+ MtValve.bar(document.getElementById('opBar'),cur.demand,cur.op);
+ document.getElementById('opBar').setAttribute('aria-label',
+   'Controller output: demand '+fmt(cur.demand,1)+
+   ' percent, actual stem '+fmt(cur.op,1)+' percent');
+ var sat=document.getElementById('satNote');
+ sat.textContent=cur.sat?(STATE.aw===false?'OP SATURATED — INTEGRAL WINDING (AW OFF)':'OP SATURATED — ANTI-WINDUP HOLDING INTEGRAL'):'OP NOT SATURATED';
+ sat.className='sat'+(cur.sat?' on':'');
+ var liq=document.getElementById('liquid'), H=238*pv/100;
+ liq.setAttribute('y',(348-H).toFixed(1)); liq.setAttribute('height',H.toFixed(1));
+ liq.setAttribute('fill',pv>=98?'#e00122':pv>=95?'#e0a100':'#9db8c4');
+ document.getElementById('tankPct').setAttribute('fill',pv>=98?'#ffffff':'#1a1a1a');
+ document.getElementById('tankPct').setAttribute('y', pv>=55?(348-H+24).toFixed(1):(348-H-10).toFixed(1));
+ draw();
+ if(STATE.kind==='experiment')expUpdate();
+}
+function setHeat(n){
+ STATE=STATES[n]; if(STATE.kind!=='replay')RP.playing=false; else {RP.t=0;STATE.endT=0;}
+ if(STATE.kind!=='servant')SV.playing=false;
+ else {SV.t=0;STATE.endT=0;STATE.schedule=[[0,50]];STATE.distSchedule=[[0,1]];
+   document.getElementById('orderLog').textContent='You demand the level. The autotuned controller moves the valve.';
+   document.getElementById('drainBtn').textContent='Restrict drain';}
+ document.querySelectorAll('.mockbar button').forEach(function(b){
+   b.setAttribute('aria-pressed', String(Number(b.dataset.heat)===n));});
+ var _mn=document.getElementById('mockNote');if(_mn)_mn.textContent=STATE.note;
+ var phase=document.getElementById('phasePill');
+ phase.textContent=STATE.phase||'RUNNING';
+ phase.className=STATE.phaseClass||'pill running';
+ document.getElementById('clockPill').textContent=STATE.clock||'0:32 LEFT';
+ var banner=document.getElementById('banner');
+ if(STATE.banner){banner.hidden=false;
+   document.getElementById('ovTitle').textContent=STATE.banner[0];
+   document.getElementById('ovText').textContent=STATE.banner[1];
+ }else banner.hidden=true;
+ document.getElementById('brakeText').innerHTML=STATE.brake;
+ STATE.competitorRows=null;
+ if(STATE.rematch){
+   var comp=competitorTuning();
+   var compSim=simulate(rematchState(),comp.kc,comp.tauI);
+   STATE.competitorRows=compSim.rows;
+   document.getElementById('brakeText').innerHTML=
+     'Rematch: unseen SP 55% → 82% at 10 s, down to 70% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
+     'Purple dashed: competitor K<sub>c</sub> '+comp.kc+', τ<sub>I</sub> '+comp.tauI+' s, scored '+
+     Math.round(scoreOf(compSim))+' — beat it. Live retuning allowed; your trace redraws with your tuning.';
+ }
+ if(STATE.kind==='replay'){
+   document.getElementById('brakeText').innerHTML=
+     'Watch autotune run Test 1 on the same screen you played: SP 50% → 86% at 10 s, down to 74% at 52 s, '+
+     'K<sub>c</sub> 8, τ<sub>I</sub> 8 s. Its final score is '+Math.round(autotuneScores().s1)+'.';
+ }
+ if(STATE.kind==='experiment'){
+   var ab=autotuneScores();
+   document.getElementById('brakeText').innerHTML=STATE.brake+
+     ' Autotune benchmark '+Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined)+' — beat it.';
+   var eb=document.getElementById('expBench');
+   if(eb)eb.textContent=Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined);
+ }
+ var standby=STATE.kind==='standby', at=STATE.kind==='autotune', bd=STATE.kind==='board', rp=STATE.kind==='replay', sv=STATE.kind==='servant', rc=STATE.kind==='race', ex=STATE.kind==='experiment';
+ document.getElementById('autotune').className=at?'on':'';
+ document.getElementById('board').className=bd?'on':'';
+ document.getElementById('replayBar').style.display=rp?'flex':'none';
+ document.getElementById('orderBar').style.display=sv?'flex':'none';
+ document.getElementById('race').style.display=rc?'block':'none';
+ document.getElementById('expBar').style.display=ex?'flex':'none';
+ if(ex&&!EXP.best){EXP.test=1;}
+ if(rc)requestAnimationFrame(drawRace);
+ if(sv)svStart();
+ if(rp&&!RP.playing&&RP.t===0)rpStart();
+ document.querySelector('.work').style.display=(at||bd||rc)?'none':'';
+ if(bd)renderReveal();
+ if(at)runAutotune();
+ var atBtn=document.getElementById('autotuneBtn');
+ atBtn.disabled=!(standby||at);
+ atBtn.textContent=at?'Autotune…':standby?'Autotune…':'Autotune (standby only)';
+ document.getElementById('howto').style.display=standby?'':'none';
+ document.getElementById('brakeLine').style.display=(standby||at||bd||rc||ex)?'none':'';
+ var mode=document.getElementById('modePill');
+ mode.textContent=STATE.mode;
+ mode.className='pill '+(STATE.locked?'lock-pill':'auto-pill');
+ document.querySelectorAll('.tval').forEach(function(el){
+   el.style.color=STATE.locked?'#4d4d4d':'#b8011c';});
+ var startKc=STATE.kc,startTi=STATE.ti;
+ if(STATE.rematch&&window.__PI&&window.__PI.submittedBest){
+   startKc=window.__PI.submittedBest.kc;startTi=window.__PI.submittedBest.ti;}
+ if(STATE.kind==='experiment'&&EXP.best&&window.__PI&&window.__PI.restoredBest){
+   startKc=EXP.best.kc;startTi=EXP.best.ti;window.__PI.restoredBest=false;}
+ kcEl.value=startKc; tiEl.value=tiToSlider(startTi);
+ [kcEl,tiEl,document.getElementById('kcMinus'),document.getElementById('kcPlus'),
+  document.getElementById('tiMinus'),document.getElementById('tiPlus')].forEach(function(el){
+    el.disabled=!!STATE.locked||!!(window.__PI&&window.__PI.spectator);});
+ var _sb=document.getElementById('expSubmit');
+ if(_sb)_sb.disabled=!!(window.__PI&&window.__PI.spectator);
+ var pill=document.getElementById('drainPill');
+ if(STATE.disturbance){
+   pill.textContent='DRAIN RESTRICTED';
+   pill.style.cssText='flex:0 0 auto;margin-top:.5rem;text-align:center;padding:.5rem .4rem;border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;background:#fdf3e0;color:#7a4d00;border:1px solid #b7791f';
+ }else{
+   pill.textContent='LIC-101 · AUTO · PI';
+   pill.style.cssText='flex:0 0 auto;margin-top:.5rem;text-align:center;padding:.5rem .4rem;border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;background:#e6f4ea;color:#0f5a26;border:1px solid #7fa98c';
+ }
+ ['hvL','hvR'].forEach(function(id){var el=document.getElementById(id);
+   el.setAttribute('fill',STATE.disturbance?'#fdf3e0':'#fff');
+   el.setAttribute('stroke',STATE.disturbance?'#b7791f':'#333');});
+ document.getElementById('hvLabel').setAttribute('fill',STATE.disturbance?'#7a4d00':'#333');
+ refresh();
+}
+kcEl.addEventListener('input',refresh);
+tiEl.addEventListener('input',refresh);
+function bump(el,d){el.value=Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value)+d));refresh();}
+document.getElementById('kcMinus').addEventListener('click',function(){bump(kcEl,-0.1);});
+document.getElementById('kcPlus').addEventListener('click',function(){bump(kcEl,0.1);});
+document.getElementById('tiMinus').addEventListener('click',function(){bump(tiEl,-40);});
+document.getElementById('tiPlus').addEventListener('click',function(){bump(tiEl,40);});
+document.getElementById('autotuneBtn').addEventListener('click',function(){setHeat(5);});
+/* Autotune is standby/preview only (user decision): during a heat
+   the button is disabled, so a scored heat is tuned by the student. */
+
+/* --- Autotune: step test -> FOPDT fit -> IMC -> brute-force vicinity --- */
+var AT=null;
+function stepTest(){
+ var dt=0.1,h=50,rows=[],stem=41.44,lag=[41.44,41.44,41.44];
+ for(var t=0;t<=240.001;t+=dt){var demand=t>=10?51.44:41.44;
+   var lagIn=demand;
+   for(var q=0;q<3;q++){lag[q]+=(lagIn-lag[q])*(dt/0.55);lagIn=lag[q];}
+   stem+=Math.max(-10*dt,Math.min(10*dt,lagIn-stem));
+   if(Math.round(t/dt)%5===0)rows.push({t:t,h:h,u:stem});
+   h+=(5*stem/100-2.93*Math.sqrt(Math.max(h,0)/100))*dt;}
+ var hss=rows[rows.length-1].h, Kp=(hss-50)/10;
+ var target=50+0.632*(hss-50), tau=0;
+ for(var k=0;k<rows.length;k++)if(rows[k].h>=target){tau=rows[k].t-10;break;}
+ /* Dead time from the tangent at the steepest point intercepting
+    the initial level; this plant has almost none, which is itself
+    the lesson: theta ~ 0, so lambda sets the IMC aggression. */
+ var theta=0;
+ return {rows:rows,hss:hss,Kp:Kp,tau:tau,theta:theta,target:target};
+}
+function runAutotune(){
+ var st=stepTest(), lam=Number(document.getElementById('lambda').value);
+ document.getElementById('lambdaVal').textContent=lam+' s';
+ var KcI=st.tau/(st.Kp*(lam+st.theta)), TiI=st.tau;
+ document.getElementById('atKp').textContent=st.Kp.toFixed(2)+' %/%';
+ document.getElementById('atTau').textContent=st.tau.toFixed(0)+' s';
+ document.getElementById('atTheta').textContent=st.theta.toFixed(1)+' s';
+ document.getElementById('atKc').textContent=KcI.toFixed(2);
+ document.getElementById('atTi').textContent=TiI.toFixed(0)+' s';
+ /* step-response plot */
+ var cv2=document.getElementById('stepCv'),dpr=devicePixelRatio||1;
+ var W=cv2.clientWidth,H=cv2.clientHeight;cv2.width=W*dpr;cv2.height=H*dpr;
+ var g=cv2.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ var L=44,R=12,T=14,B=24,pw=W-L-R,ph=H-T-B;
+ var X=function(t){return L+t/240*pw},Y=function(v){return T+(1-(v-40)/45)*ph};
+ g.font='11px Montserrat, Arial, sans-serif';g.fillStyle='#4d4d4d';
+ [50,60,70].forEach(function(v){g.strokeStyle='#e2e2e2';g.beginPath();
+   g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.textAlign='right';
+   g.fillText(String(v),L-6,Y(v)+4);});
+ g.textAlign='left';g.fillText('PV %',L,T-3);
+ g.strokeStyle='#146c2e';g.setLineDash([5,4]);g.beginPath();
+ g.moveTo(L,Y(st.target));g.lineTo(L+pw,Y(st.target));g.stroke();g.setLineDash([]);
+ g.fillStyle='#146c2e';g.fillText('63.2% → τ',X(10+st.tau)+5,Y(st.target)-5);
+ g.beginPath();g.moveTo(X(10+st.tau),Y(40));g.lineTo(X(10+st.tau),Y(st.target));
+ g.strokeStyle='#146c2e';g.stroke();
+ g.beginPath();st.rows.forEach(function(r,idx){idx?g.lineTo(X(r.t),Y(r.h)):g.moveTo(X(r.t),Y(r.h));});
+ g.strokeStyle='#1a1a1a';g.lineWidth=2.5;g.stroke();g.lineWidth=1;
+ g.fillStyle='#b8011c';g.fillText('OP step +10% at 10 s',X(12),Y(47));
+ g.fillStyle='#4d4d4d';g.fillText('0 s',X(0),H-7);
+ g.textAlign='right';g.fillText('240 s',X(240),H-7);g.textAlign='left';
+ /* brute-force vicinity: Kc x Ti grid, PI, AW on */
+ var kcs=[],tis=[],NK=22,NT=22;
+ for(var a=0;a<NK;a++)kcs.push(KcI*Math.pow(6,a/(NK-1)-0.35));
+ for(var b=0;b<NT;b++)tis.push(TiI*Math.pow(8,b/(NT-1)-0.55));
+ var grid=[],best=null;
+ tis.forEach(function(Ti){var row=[];
+   kcs.forEach(function(Kc){
+     var score=combinedOf(Kc,Ti).combined;
+     row.push(score);
+     if(!best||score>best.score)best={Kc:Kc,Ti:Ti,score:score};
+   });grid.push(row);});
+ AT={best:best,imc:{Kc:KcI,Ti:TiI}};
+ var imcScore=combinedOf(KcI,TiI).combined;
+ document.getElementById('atBest').innerHTML=
+   'Best near IMC: K<sub>c</sub> '+best.Kc.toFixed(2)+', τ<sub>I</sub> '+best.Ti.toFixed(0)+
+   ' s → combined '+Math.round(best.score)+' / 2000'+
+   ' (IMC alone: '+Math.round(imcScore)+')';
+ var cv3=document.getElementById('heatCv');
+ W=cv3.clientWidth;H=cv3.clientHeight;cv3.width=W*dpr;cv3.height=H*dpr;
+ g=cv3.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ L=48;R=12;T=12;B=30;pw=W-L-R;ph=H-T-B;
+ var cw=pw/NK,ch=ph/NT;
+ for(var yy=0;yy<NT;yy++)for(var xx=0;xx<NK;xx++){
+   var sc=grid[yy][xx],f=Math.max(0,Math.min(1,(sc-700)/950));
+   g.fillStyle=sc===0?'#3d3d3d':'rgb('+Math.round(240-190*f)+','+
+     Math.round(200-60*f)+','+Math.round(190-150*f)+')';
+   g.fillRect(L+xx*cw,T+ph-(yy+1)*ch,Math.ceil(cw),Math.ceil(ch));}
+ function gx(Kc){return L+(Math.log(Kc/KcI)/Math.log(6)+0.35)*pw;}
+ function gy(Ti){return T+ph-(Math.log(Ti/TiI)/Math.log(8)+0.55)*ph;}
+ g.strokeStyle='#111';g.lineWidth=2;
+ var ix=gx(KcI),iy=gy(TiI);
+ g.beginPath();g.moveTo(ix-6,iy-6);g.lineTo(ix+6,iy+6);
+ g.moveTo(ix+6,iy-6);g.lineTo(ix-6,iy+6);g.stroke();
+ g.beginPath();g.arc(gx(best.Kc),gy(best.Ti),8,0,7);g.stroke();g.lineWidth=1;
+ g.font='11px Montserrat, Arial, sans-serif';g.fillStyle='#333';
+ g.fillText('Kc →',L+pw-34,H-8);
+ g.fillText(kcs[0].toFixed(2),L,H-8);
+ g.save();g.translate(13,T+ph/2);g.rotate(-Math.PI/2);
+ g.textAlign='center';g.fillText('τ<sub>I</sub> (s) →',0,0);g.restore();g.textAlign='left';
+ g.fillText(tis[NT-1].toFixed(0),14,T+10);
+ g.fillText(tis[0].toFixed(0),14,T+ph);
+}
+document.getElementById('lambda').addEventListener('input',runAutotune);
+function renderReveal(){
+ var data=(window.__PI&&window.__PI.revealData)||null;
+ var rowsEl=document.getElementById('boardRows');
+ var auto=autotuneScores();
+ function row(rank,name,s1,s2,tot,ghost){
+   var d=document.createElement('div');
+   d.className='board-row'+(ghost?' ghost':'');
+   [rank,name,Math.round(s1),Math.round(s2),Math.round(tot)].forEach(function(v,i){
+     var sp=document.createElement('span');
+     if(i===4)sp.className='tot';
+     sp.textContent=v; d.appendChild(sp);});
+   return d;}
+ rowsEl.textContent='';
+ rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 8, τI 8 s, tuned offline on the exact model)',
+   auto.s1,auto.s2,auto.combined,true));
+ var students=[];
+ if(data&&data.students){
+   students=Object.values(data.students)
+     .filter(function(r){return r&&isFinite(+r.bestScore);})
+     .sort(function(a,b){return (+b.bestScore)-(+a.bestScore);});
+ }
+ if(!students.length){
+   var d=document.createElement('div');d.className='board-row';
+   d.innerHTML='<span>—</span><span>No recorded submissions yet — reveal appears when the teacher closes submissions.</span><span>—</span><span>—</span><span class="tot">—</span>';
+   rowsEl.appendChild(d);
+ }else{
+   students.forEach(function(r,i){
+     rowsEl.appendChild(row(i+1,(r.name||'Student')+' (Kc '+r.kc+', τI '+r.tauI+' s)',
+       +r.scoreStep||0,+r.scoreDist||0,+r.bestScore,false));});
+ }
+ var top=students[0]||null;
+ var verdict=document.getElementById('boardVerdict');
+ if(top){
+   var gap=Math.round(auto.combined-top.bestScore);
+   verdict.textContent=(gap>0
+     ? 'Autotune leads the top student by '+gap+' points — it searched tunings offline on the exact model. That gap is why plants run in AUTO.'
+     : gap<0 ? 'The top student beat autotune by '+(-gap)+' points. Tuning works.'
+     : 'Top student tied the autotune benchmark.')
+     +' Scores re-simulated by the console from submitted Kc + τI.';
+ }else verdict.textContent='Scores are re-simulated by the console from each submitted Kc + τI — never taken from student laptops.';
+ document.getElementById('arcTop').textContent=top?Math.round(top.bestScore):'—';
+ document.getElementById('arcTopName').textContent=top?(top.name||'top student'):'top student';
+ document.getElementById('arcAuto').textContent=Math.round(auto.combined);
+ var comp=competitorTuning();
+ var remScore=Math.round(scoreOf(simulate(rematchState(),comp.kc,comp.tauI)));
+ document.getElementById('arcRematch').textContent='Beat '+remScore;
+ document.getElementById('arcRematchNote').textContent=
+   'Competitor Kc '+comp.kc+', τI '+comp.tauI+' s scored '+remScore+' on the unseen test. Live retuning allowed.';
+ var race=raceScores();
+ document.getElementById('arcManual').textContent=Math.round(race.manual);
+ document.getElementById('arcManualAuto').textContent=Math.round(race.auto);
+ drawBoard(top);
+}
+function drawBoard(top){
+ var cv4=document.getElementById('boardCv'),dpr=devicePixelRatio||1;
+ var W=cv4.clientWidth,H=cv4.clientHeight;cv4.width=W*dpr;cv4.height=H*dpr;
+ var g=cv4.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ var L=104,R=16,T=26,B=28,pw=W-L-R,ph=H-T-B;
+ var X=function(t){return L+t/90*pw},Y=function(v){return T+(1-v/100)*ph};
+ g.font='11px Montserrat, Arial, sans-serif';
+ [0,25,50,75,100].forEach(function(v){
+  g.strokeStyle=v===100?'#e00122':'#e2e2e2';g.setLineDash(v===100?[6,4]:[]);
+  g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.setLineDash([]);
+  g.fillStyle=v===100?'#b8011c':'#4d4d4d';g.textAlign='right';
+  g.fillText(v===100?'100 OVERFLOW':String(v),L-8,Y(v)+4);});
+ g.textAlign='left';g.fillStyle='#4d4d4d';
+ g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('90 s',X(90),H-8);g.textAlign='left';
+ var heat=testState(1);
+ var series=[['#e00122',null,'sp'],['#5b4a8a',[7,4],8,8]];
+ if(top&&isFinite(+top.kc)&&isFinite(+top.tauI))series.push(['#1a1a1a',null,+top.kc,+top.tauI]);
+ series.forEach(function(cfg){
+  var sim=cfg[2]==='sp'?null:simulate(heat,cfg[2],cfg[3]);
+  g.beginPath();g.setLineDash(cfg[1]||[]);
+  for(var t=0;t<=90;t+=0.5){
+   var v=cfg[2]==='sp'?(t>=52?74:t>=10?86:50):Math.min(100,sim.rows[Math.round(t/0.1)].h);
+   t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v));}
+  g.strokeStyle=cfg[0];g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;});
+ g.fillStyle='#5b4a8a';
+ g.fillText('Autotune '+Math.round(autotuneScores().s1),X(58),Y(72));
+ if(top){g.fillStyle='#111';
+   g.fillText((top.name||'Top')+' '+Math.round(+top.scoreStep||0),X(58),Y(80));}
+ document.getElementById('boardTrendNote').textContent=top
+   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Same plant, same step, same scoring.'
+   : 'Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Top-student trace appears with the recorded results.';
+}
+document.getElementById('applyBest').addEventListener('click',function(){
+ if(!AT)return; setHeat(0);
+ kcEl.value=Math.min(30,AT.best.Kc); tiEl.value=tiToSlider(Math.max(3,Math.min(180,AT.best.Ti)));
+ refresh();
+});
+document.querySelectorAll('.mockbar button').forEach(function(b){
+ b.addEventListener('click',function(){setHeat(Number(b.dataset.heat));});});var RP={t:0,playing:false,speed:4,last:0};
+function rpTick(now){
+ if(!RP.playing||STATE.kind!=='replay')return;
+ var dt=(now-RP.last)/1000;RP.last=now;
+ RP.t=Math.min(90,RP.t+dt*RP.speed);STATE.endT=RP.t;
+ document.getElementById('rpClock').textContent='t = '+RP.t.toFixed(0)+' s / 90 s';
+ refresh();
+ if(RP.t>=90){RP.playing=false;document.getElementById('rpPlay').textContent='Play';return;}
+ requestAnimationFrame(rpTick);
+}
+function rpStart(){RP.playing=true;RP.last=performance.now();
+ document.getElementById('rpPlay').textContent='Pause';requestAnimationFrame(rpTick);}
+document.getElementById('rpPlay').addEventListener('click',function(){
+ if(RP.playing){RP.playing=false;this.textContent='Play';}
+ else{if(RP.t>=90)RP.t=0;rpStart();}});
+document.getElementById('rpRestart').addEventListener('click',function(){
+ RP.t=0;STATE.endT=0;refresh();rpStart();});
+document.getElementById('rpSpeed').addEventListener('click',function(){
+ RP.speed=RP.speed===4?1:RP.speed===1?8:4;this.textContent='Speed '+RP.speed+'×';});
+var SV={t:0,playing:false,speed:4,last:0};
+function svTick(now){
+ if(!SV.playing||STATE.kind!=='servant')return;
+ var dt=(now-SV.last)/1000;SV.last=now;
+ SV.t=Math.min(90,SV.t+dt*SV.speed);STATE.endT=SV.t;refresh();
+ if(SV.t>=90){SV.playing=false;return;}
+ requestAnimationFrame(svTick);
+}
+function svStart(){if(SV.playing)return;SV.playing=true;SV.last=performance.now();
+ requestAnimationFrame(svTick);}
+function orderSp(sp){
+ STATE.schedule.push([SV.t,sp]);
+ document.getElementById('orderLog').textContent=
+  'Demanded '+sp+'% at t='+SV.t.toFixed(0)+' s. Watch OP move — you did not touch the valve.';
+ refresh();
+}
+document.getElementById('demandSp').addEventListener('input',function(){
+ document.getElementById('demandVal').textContent=this.value+'%';});
+document.getElementById('orderBtn').addEventListener('click',function(){
+ orderSp(Number(document.getElementById('demandSp').value));});
+document.querySelectorAll('.presetSp').forEach(function(b){
+ b.addEventListener('click',function(){orderSp(Number(b.dataset.sp));});});
+document.getElementById('drainBtn').addEventListener('click',function(){
+ var cur=STATE.distSchedule[STATE.distSchedule.length-1][1];
+ var next=cur===1?0.75:1;
+ STATE.distSchedule.push([SV.t,next]);
+ this.textContent=next===1?'Restrict drain':'Open drain';
+ document.getElementById('orderLog').textContent=next===1?
+  'Drain back to normal. The controller re-trims OP by itself.':
+  'Drain restricted. Nobody told the controller — watch it reject the disturbance.';
+ refresh();});
+var RACE_SCORES=null;
+function raceScores(){
+ if(RACE_SCORES)return RACE_SCORES;
+ var heat={sp0:62,sp1:88,spStep:5,schedule:[[0,62],[5,88],[30,93],[50,85]],scoreFrom:5,endT:65,aw:true};
+ var autoSim=simulate(heat,8,8);
+ var auto=scoreOf(autoSim);
+ var h=62,u=58.6*Math.sqrt(62/100),dt=0.1,seed=7,iae=0,ovf=false;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+ for(var i=0;i<=650;i++){
+  var t=i*dt, sp=t>=50?85:t>=30?93:t>=5?88:62;
+  if(i%20===0){
+   var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
+   u+=Math.max(-14,Math.min(14,target-u));
+   u=Math.max(0,Math.min(100,u));}
+  if(h>=100)ovf=true;
+  if(t>=5)iae+=Math.max(0,Math.abs(sp-h)-2)*dt;
+  h+=(5*u/100-2.93*Math.sqrt(Math.max(h,0)/100))*dt;}
+ RACE_SCORES={manual:ovf?0:Math.max(0,1000-iae),auto:auto};
+ return RACE_SCORES;
+}
+function drawRace(){
+ var cv5=document.getElementById('raceCv'),dpr=devicePixelRatio||1;
+ var W=cv5.clientWidth,H=cv5.clientHeight;cv5.width=W*dpr;cv5.height=H*dpr;
+ var g=cv5.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ var L=104,R=16,T=26,B=28,pw=W-L-R,ph=H-T-B;
+ var X=function(t){return L+t/65*pw},Y=function(v){return T+(1-v/100)*ph};
+ g.font='11px Montserrat, Arial, sans-serif';
+ [0,25,50,75,100].forEach(function(v){
+  g.strokeStyle=v===100?'#e00122':'#e2e2e2';g.setLineDash(v===100?[6,4]:[]);
+  g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();g.setLineDash([]);
+  g.fillStyle=v===100?'#b8011c':'#4d4d4d';g.textAlign='right';
+  g.fillText(v===100?'100 OVERFLOW':String(v),L-8,Y(v)+4);});
+ g.textAlign='left';g.fillStyle='#4d4d4d';
+ g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('65 s',X(65),H-8);g.textAlign='left';
+ /* autotune PI */
+ var heat={sp0:62,sp1:88,spStep:5,schedule:[[0,62],[5,88],[30,93],[50,85]],scoreFrom:5,endT:65,aw:true};
+ var auto=simulate(heat,8,8).rows;
+ /* manual human: adjusts valve every 2 s toward steady-state valve
+    for SP plus proportional move, with reaction lag and imperfect
+    steady-state estimate; deterministic wobble. */
+ var man=[],h=62,u=58.6*Math.sqrt(62/100),dt=0.1,seed=7;
+ function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+ for(var i2=0;i2<=650;i2++){
+  var t=i2*dt, sp=t>=50?85:t>=30?93:t>=5?88:62;
+  if(i2%20===0){
+   var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
+   u+=Math.max(-14,Math.min(14,target-u));
+   u=Math.max(0,Math.min(100,u));}
+  man.push({t:t,h:h});
+  h+=(5*u/100-2.93*Math.sqrt(Math.max(h,0)/100))*dt;}
+ function trace(rows,color,dash){
+  g.beginPath();g.setLineDash(dash||[]);
+  rows.forEach(function(r,i){var v=Math.min(100,r.h);
+   i?g.lineTo(X(r.t),Y(v)):g.moveTo(X(r.t),Y(v));});
+  g.strokeStyle=color;g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;}
+ g.beginPath();g.moveTo(X(0),Y(62));g.lineTo(X(5),Y(62));g.lineTo(X(5),Y(88));g.lineTo(X(30),Y(88));g.lineTo(X(30),Y(93));g.lineTo(X(50),Y(93));g.lineTo(X(50),Y(85));g.lineTo(X(65),Y(85));
+ g.strokeStyle='#e00122';g.lineWidth=2.5;g.stroke();g.lineWidth=1;
+ trace(auto,'#5b4a8a',[7,4]);trace(man,'#1a1a1a',null);
+ var rs=raceScores();
+ g.fillStyle='#111';g.fillText('Manual '+Math.round(rs.manual),X(32),Y(68));
+ g.fillStyle='#5b4a8a';g.fillText('Autotune PI '+Math.round(rs.auto),X(32),Y(61));
+ var rm=document.getElementById('raceManualScore'),ra=document.getElementById('raceAutoScore');
+ if(rm)rm.textContent=Math.round(rs.manual);
+ if(ra)ra.textContent=Math.round(rs.auto);
+}
+var EXP={test:1,best:null,trials:0};
+function expScores(){
+ var Kc=Number(kcEl.value),Ti=tiFromSlider();
+ var t1=simulate({sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,aw:true},Kc,Ti);
+ var t2=simulate({sp0:60,sp1:60,spStep:null,distT:14,dist:0.62,distSchedule:[[0,1],[14,0.62],[48,1],[68,1.25]],scoreFrom:14,endT:90,aw:true},Kc,Ti);
+ var s1=t1.ovf!==null?0:Math.max(0,1000-t1.iae);
+ var s2=t2.ovf!==null?0:Math.max(0,1000-t2.iae);
+ return {kc:Kc,ti:Ti,s1:s1,s2:s2,combined:s1+s2};
+}
+function expUpdate(){
+ var r=expScores();
+ document.getElementById('expScores').textContent=
+  'This tuning: '+Math.round(r.s1)+' + '+Math.round(r.s2)+' = '+Math.round(r.combined);
+ if(!EXP.best||r.combined>EXP.best.combined)EXP.best=r;
+ document.getElementById('expBest').innerHTML=
+  'Best so far: '+Math.round(EXP.best.combined)+' (K<sub>c</sub> '+EXP.best.kc.toFixed(2)+', τ<sub>I</sub> '+EXP.best.ti+' s)';
+ document.getElementById('expTest1').style.background=EXP.test===1?'#b97d00':'';
+ document.getElementById('expTest1').style.color=EXP.test===1?'#fff':'';
+ document.getElementById('expTest2').style.background=EXP.test===2?'#b97d00':'';
+ document.getElementById('expTest2').style.color=EXP.test===2?'#fff':'';
+}
+function expShow(test){
+ EXP.test=test;EXP.trials++;
+ if(test===1){STATE.sp0=50;STATE.sp1=86;STATE.spStep=10;STATE.schedule=[[0,50],[10,86],[52,74]];STATE.scoreFrom=10;STATE.distT=null;STATE.distSchedule=null;}
+ else{STATE.sp0=60;STATE.sp1=60;STATE.spStep=null;STATE.schedule=null;STATE.scoreFrom=14;STATE.distT=14;STATE.dist=0.62;STATE.distSchedule=[[0,1],[14,0.62],[48,1],[68,1.25]];}
+ STATE.endT=90;refresh();expUpdate();
+}
+document.getElementById('expTest1').addEventListener('click',function(){expShow(1);});
+document.getElementById('expTest2').addEventListener('click',function(){expShow(2);});
+document.getElementById('expSubmit').addEventListener('click',function(){
+ var b=EXP.best;
+ document.getElementById('expLog').innerHTML=
+  'Submitted K<sub>c</sub> '+b.kc.toFixed(2)+', τ<sub>I</sub> '+b.ti+' s (combined '+Math.round(b.combined)+'). You can resubmit until the teacher closes submissions.';
+});
+[kcEl,tiEl].forEach(function(el){el.addEventListener('input',function(){
+ if(STATE.kind==='experiment')expUpdate();});});
+window.__setHeat=setHeat;window.__EXP=EXP;window.__tiFromSlider=tiFromSlider;
+setHeat(0);
+})();
+</script>
+
+<script>
+/* Student-page bridge: config phase -> view, reporting state,
+   reload persistence, tab lock. Submission state is persisted per
+   roundId so a reload (or a second tab) can never un-submit: the
+   reporter re-reports the persisted submitted tuning until the
+   teacher closes submissions. */
+window.__PI={phase:'locked',config:{},submitted:false,best:null,
+ competitor:null,revealData:null,restoredBest:false,spectator:false,uid:null,allResults:null,
+ _tabId:Math.random().toString(36).slice(2),
+ _key:function(rid){return 'moeterm-pi:'+(window.__PI.uid||'anon')+':'+rid;},
+ saveLocal:function(){
+  try{
+   if(window.__PI.spectator)return;
+   var rid=window.__PI.config.roundId; if(!rid)return;
+   var b=(window.__EXP&&window.__EXP.best)||window.__PI.submittedBest||null;
+   localStorage.setItem(window.__PI._key(rid),JSON.stringify({
+     submitted:!!window.__PI.submitted,
+     best:b?{kc:b.kc,ti:b.ti,s1:b.s1,s2:b.s2,combined:b.combined}:null,
+     submittedBest:window.__PI.submittedBest||null}));
+  }catch(e){}
+ },
+ restoreLocal:function(rid){
+  try{
+   var raw=localStorage.getItem(window.__PI._key(rid)); if(!raw)return;
+   var saved=JSON.parse(raw);
+   if(saved.best&&window.__EXP){window.__EXP.best=saved.best;
+     window.__PI.restoredBest=true;}
+   if(saved.submitted&&saved.submittedBest){
+     window.__PI.submitted=true;
+     window.__PI.submittedBest=saved.submittedBest;}
+  }catch(e){}
+ },
+ report:function(){
+  var ph=window.__PI.phase;
+  var live=['experiment','submit','reveal','rematch'].includes(ph);
+  var b=window.__PI.submittedBest||((window.__EXP&&window.__EXP.best)?window.__EXP.best:null);
+  var kc=b?b.kc:Number(document.getElementById('kc').value);
+  var ti=b?b.ti:(window.__tiFromSlider?window.__tiFromSlider():45);
+  var pv=parseFloat(document.getElementById('roPv').textContent);
+  var sp=parseFloat(document.getElementById('roSp').textContent);
+  return {kc:Math.max(0,Math.min(30,kc)),tauI:Math.max(3,Math.min(180,ti)),
+   bestScore:b?Math.max(0,Math.min(2000,b.combined)):0,
+   scoreStep:b?Math.max(0,Math.min(1000,b.s1)):0,
+   scoreDist:b?Math.max(0,Math.min(1000,b.s2)):0,
+   submitted:!!window.__PI.submitted,
+   status:!live?'STANDBY':window.__PI.submitted?'SUBMITTED':'EXPERIMENT',
+   pv:isFinite(pv)?Math.max(0,Math.min(100,pv)):60,
+   sp:isFinite(sp)?Math.max(0,Math.min(100,sp)):60,
+   heat:0,roundId:window.__PI.config.roundId||''};
+ },
+ applyPhase:function(cfg){
+  var prevPhase=window.__PI.phase,prevRound=window.__PI.config.roundId;
+  var prevComp=JSON.stringify(window.__PI.competitor);
+  window.__PI.config=cfg||{};
+  var ph=(cfg&&cfg.activeActivity==='pi-tuning')?cfg.roundState:'locked';
+  window.__PI.phase=ph;
+  window.__PI.competitor=(cfg&&isFinite(+cfg.competitorKc)&&isFinite(+cfg.competitorTauI)
+    &&cfg.competitorKc!==null&&cfg.competitorTauI!==null)
+    ? {kc:+cfg.competitorKc,tauI:+cfg.competitorTauI} : null;
+  if(cfg&&cfg.roundId&&cfg.roundId!==prevRound){
+    window.__PI.submitted=false;window.__PI.submittedBest=null;
+    if(window.__EXP)window.__EXP.best=null;
+    window.__PI.revealData=null;
+    window.__PI.restoreLocal(cfg.roundId);
+  }
+  if(window.__PI.allResults&&cfg&&cfg.roundId){
+    var rec=window.__PI.allResults[cfg.roundId];
+    if(rec&&rec.activity==='pi-tuning')window.__PI.revealData=rec;
+  }
+  var compChanged=JSON.stringify(window.__PI.competitor)!==prevComp;
+  if(ph===prevPhase&&cfg&&cfg.roundId===prevRound&&!compChanged)return;
+  var view={locked:0,ended:0,experiment:11,submit:11,reveal:6,rematch:7}[ph];
+  if(view===undefined)view=0;
+  if(window.__setHeat)window.__setHeat(view);
+  document.querySelectorAll('#phaseNav button').forEach(function(btn){
+   var v=Number(btn.dataset.view);
+   var allowed=ph==='locked'?[0,5]
+     :ph==='ended'?[0,5,6,8,9]
+     :ph==='experiment'||ph==='submit'?[11]
+     :ph==='reveal'?[6,8,10,9]:[7,8,9];
+   btn.disabled=!allowed.includes(v)||window.__PI.spectator;
+   btn.style.opacity=btn.disabled?0.45:1;
+  });
+  var expTitle=document.getElementById('expTitle');
+  if(expTitle)expTitle.textContent=ph==='submit'
+    ? 'SUBMISSIONS OPEN — resubmit freely'
+    : 'EXPERIMENT — unlimited trials';
+  var cs=document.getElementById('connStatus');
+  if(cs&&!window.__PI.testMode)cs.textContent='Phase: '+ph;
+  var banner=document.getElementById('banner');
+  var hub=document.getElementById('hubLink');
+  if(ph==='ended'&&cfg&&cfg.activeActivity==='pi-tuning'){
+    banner.hidden=false;
+    document.getElementById('ovTitle').textContent=
+      cfg.endKind==='voided'?'Unit 200 voided':'Unit 200 complete';
+    document.getElementById('ovText').textContent=cfg.endKind==='voided'
+      ? 'Your instructor discarded this competition — nothing recorded.'
+      : 'Results are recorded. Open Reveal for the final board, or return to activities.';
+    if(hub)hub.hidden=false;
+  }else if(hub)hub.hidden=true;
+ }};
+document.querySelectorAll('#phaseNav button').forEach(function(btn){
+ btn.addEventListener('click',function(){if(!btn.disabled&&window.__setHeat)window.__setHeat(Number(btn.dataset.view));});
+});
+var _submitBtn=document.getElementById('expSubmit');
+if(_submitBtn)_submitBtn.addEventListener('click',function(){
+ if(window.__PI.spectator)return;
+ window.__PI.submitted=true;
+ window.__PI.submittedBest=window.__EXP?window.__EXP.best:null;
+ window.__PI.saveLocal();});
+/* Persist best-so-far as it improves (reload mid-experiment). */
+['kc','ti'].forEach(function(id){
+ var el=document.getElementById(id);
+ if(el)el.addEventListener('input',function(){
+   if(window.__PI.phase==='experiment'||window.__PI.phase==='submit')
+     window.__PI.saveLocal();});});
+/* Tab lock: heartbeat in localStorage; a second tab on the same
+   laptop is a spectator (no reporting, controls disabled) until
+   the first tab goes stale (~4 s), then it takes over. */
+(function(){
+ var KEY='moeterm-pi-tab';
+ function beat(){
+   try{
+     var now=Date.now();
+     var cur=JSON.parse(localStorage.getItem(KEY)||'null');
+     var mine=cur&&cur.id===window.__PI._tabId;
+     if(!cur||mine||now-cur.ts>4000){
+       localStorage.setItem(KEY,JSON.stringify({id:window.__PI._tabId,ts:now}));
+       if(window.__PI.spectator){window.__PI.spectator=false;
+         document.getElementById('connStatus').textContent='Phase: '+window.__PI.phase;
+         var v={locked:0,ended:0,experiment:11,submit:11,reveal:6,rematch:7}[window.__PI.phase];
+         if(window.__setHeat)window.__setHeat(v===undefined?0:v);
+         if(window.__PI.config)window.__PI.applyPhase(window.__PI.config);}
+     }else if(!window.__PI.spectator){
+       window.__PI.spectator=true;
+       document.getElementById('connStatus').textContent=
+         'Spectator tab — Unit 200 is open in another tab on this laptop. This tab does not report.';
+       ['kc','ti','expSubmit'].forEach(function(id){
+         var el=document.getElementById(id); if(el)el.disabled=true;});
+     }
+   }catch(e){}
+ }
+ beat(); setInterval(beat,1500);
+ addEventListener('beforeunload',function(){
+   try{var cur=JSON.parse(localStorage.getItem(KEY)||'null');
+     if(cur&&cur.id===window.__PI._tabId)localStorage.removeItem(KEY);}catch(e){}});
+})();
+/* Bumpless tuning helper: integral rescaled on Kc change so OP is
+   continuous in live servant/rematch use. */
+window.__PI.bumpless=function(oldKc,newKc,integral){
+ return newKc>0?integral*oldKc/newKc:integral;};
+</script>
+<script type="module">
+const params=new URLSearchParams(location.search);
+if(params.get('test')==='1'){
+  window.__PI.testMode=true;
+  const ph=params.get('phase')||'experiment';
+  const compKc=Number(params.get('competitorKc')||8);
+  const compTauI=Number(params.get('competitorTauI')||8);
+  window.__PI.applyPhase({activeActivity:'pi-tuning',roundState:ph,roundId:'test-round',
+    competitorKc:compKc,competitorTauI:compTauI,
+    endKind:ph==='ended'?'finished':null});
+  if(ph==='reveal'||ph==='rematch'||ph==='ended'){
+    /* Test-mode reveal seed: scores computed by the real core. */
+    const core=await import('./pi-tuning-core.js');
+    const mk=(name,kc,tauI)=>{const ev=core.evaluateTuning(kc,tauI);
+      return {name,code:'TEST12',kc,tauI,submitted:true,
+        scoreStep:ev.scoreStep,scoreDist:ev.scoreDist,bestScore:ev.combined};};
+    window.__PI.revealData={activity:'pi-tuning',heat:0,students:{
+      a:mk('Preview A',2.5,30),b:mk('Preview B',4,15),c:mk('Preview C',1.8,45)}};
+    if(window.__setHeat&&ph==='reveal')window.__setHeat(6);
+  }
+  document.getElementById('connStatus').textContent=window.__PI.spectator
+    ? 'Spectator tab — Unit 200 is open in another tab on this laptop. This tab does not report.'
+    : 'Test mode · phase '+ph;
+  document.getElementById('idName').textContent='Preview';
+  document.getElementById('idCode').textContent='TEST';
+} else {
+  try{
+    const [{MoeFirebaseReporter,signInStudent},{DEFAULT_ROOM},{getDatabase,ref,onValue}] =
+      await Promise.all([import('./firebase-reporter.js'),import('./firebase-config.js'),
+        import('https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js')]);
+    const room=params.get('room')||DEFAULT_ROOM;
+    document.getElementById('roomChip').textContent='Room · '+room;
+    const reporter=new MoeFirebaseReporter({room,activity:'pi-tuning',
+      onIdentity:(id)=>{if(id){document.getElementById('idName').textContent=id.name||'Student';
+        document.getElementById('idCode').textContent=reporter.displayCode;}},
+      onStatus:(ok)=>{document.getElementById('connStatus').textContent=
+        ok?'Reporting to the class board.':'Not connected — tell your instructor.';}});
+    await reporter.init();
+    window.__PI.uid=reporter.uid||null;
+    if(window.__PI.config.roundId)window.__PI.restoreLocal(window.__PI.config.roundId);
+    const {db}=await signInStudent();
+    onValue(ref(db,`rooms/${room}/config`),(snap)=>{window.__PI.applyPhase(snap.val()||{});},
+      ()=>{document.getElementById('connStatus').textContent='Config listener failed — reloading may help.';});
+    /* Reveal data: the recorded snapshot for the current round
+       (roster-readable). Re-render if the reveal view is open. */
+    onValue(ref(db,`rooms/${room}/results`),(snap)=>{
+      const all=snap.val()||{};
+      window.__PI.allResults=all;
+      const rid=window.__PI.config.roundId;
+      const rec=rid?all[rid]:null;
+      if(rec&&rec.activity==='pi-tuning'){
+        window.__PI.revealData=rec;
+        if(window.__PI.phase==='reveal'&&window.__setHeat)window.__setHeat(6);
+      }},
+      ()=>{});
+    const getState=()=>({t:0,data:window.__PI.report()});
+    reporter.start(getState);
+    /* Spectator tab never reports (stop holds until we restart it
+       on takeover); a null/empty report would overwrite the live
+       tab's submission node. */
+    let wasSpectator=false;
+    setInterval(()=>{
+      if(window.__PI.spectator&&!wasSpectator)reporter.stop();
+      if(!window.__PI.spectator&&wasSpectator)reporter.start(getState);
+      wasSpectator=!!window.__PI.spectator;
+    },1000);
+  }catch(e){
+    document.getElementById('connStatus').textContent='Load error: reload this page.';
+  }
+}
+</script>
+</body>
+</html>

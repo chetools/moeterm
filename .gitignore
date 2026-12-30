@@ -1,0 +1,5 @@
+backups/
+play/
+verify/
+__pycache__/
+*.pyc

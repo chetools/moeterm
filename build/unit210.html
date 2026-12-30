@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoeTerm — Unit 210 Blending Tank: Interacting Loops</title>
+<style>
+/* MoeTerm shared styling, cloned from the audited Unit 110/200 screens.
+   Palette: UC Red #e00122, UC Dark Red #b8011c, black, white, grey.
+   Every control carries an explicit fg/bg pair; disabled states use
+   explicit colours, never an opacity wash. */
+:root{
+  --red:#e00122; --red-dark:#b8011c; --maroon:#890519;
+  --ink:#111111; --ink-soft:#333333; --muted:#5f6368;
+  --grey:#f3f3f3; --line:#e0dfe3; --white:#ffffff;
+  --ok:#146c2e; --warn:#8a5a00; --cold:#1455a5; --cold-dark:#0d3f7d;
+  --font:"Gotham","Montserrat","Myriad Pro","Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;height:100%}
+body{margin:0;font-family:var(--font);background:var(--grey);color:var(--ink-soft);
+  line-height:1.45;display:flex;flex-direction:column;height:100dvh}
+button,input{font:inherit}
+button{cursor:pointer;border:2px solid var(--ink);background:var(--white);color:var(--ink);
+  font-weight:800;letter-spacing:.02em;padding:.55rem 1rem;border-radius:4px}
+button:hover:not(:disabled){background:var(--white);color:var(--red-dark);border-color:var(--red)}
+button:disabled{background:#e8e8e8;color:#3d3d3d;border-color:#9a9a9a;opacity:1;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px;
+  box-shadow:0 0 0 6px var(--red)}
+
+  flex-wrap:wrap;padding:.3rem .9rem;font-size:.8rem;font-weight:800}
+#startBtn{background:#e00122;color:#fff;border-color:#e00122}
+
+/* Masthead: black field, red tape bar (Unit 110/200). */
+.masthead{background:var(--ink);color:var(--white);border-bottom:5px solid var(--red);flex:0 0 auto}
+.masthead-inner{padding:.4rem 1.2rem .35rem;display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap}
+.wordmark{font-size:1.35rem;font-weight:900;letter-spacing:.01em;text-transform:uppercase;
+  line-height:1;color:var(--white)}
+.wordmark .moe{color:var(--red)} .wordmark .term{color:var(--white)}
+.tagline{font-size:.62rem;margin-top:.12rem;font-weight:700;letter-spacing:.14em;
+  text-transform:uppercase;color:#d7d7d7}
+.masthead .spacer{flex:1}
+.identity-chip{color:#fff;background:#222;border:1px solid #555;border-radius:4px;
+  padding:.3rem .65rem;font-weight:800}
+.identity-chip .code{color:#fff;background:var(--red);border-radius:3px;padding:.05rem .45rem;
+  margin-left:.5rem;letter-spacing:.1em}
+.room-chip{border:1px solid #555;color:#eee;padding:.35rem .7rem;border-radius:999px;
+  font-size:.9rem;font-weight:700}
+
+main{width:100%;padding:.5rem .85rem .4rem;flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column}
+.unit-bar{display:flex;align-items:center;gap:.7rem;flex-wrap:nowrap;margin-bottom:.35rem;flex:0 0 auto}
+.unit-bar h1{font-size:1.08rem;white-space:nowrap;margin:0;color:#111;text-transform:uppercase;letter-spacing:.03em}
+.unit-bar .sub{white-space:nowrap;color:#3d3d3d;font-weight:700;font-size:.88rem}
+.pill{display:inline-block;white-space:nowrap;padding:.22rem .65rem;border-radius:3px;font-weight:900;
+  letter-spacing:.06em;font-size:.85rem;background:#e8e8e8;color:#2b2b2b;border:1px solid #9a9a9a}
+.pill.running{background:#e6f4ea;color:#0f5a26;border-color:#7fa98c}
+.pill.alarm{background:#e00122;color:#fff;border-color:#b8011c}
+.pill.mode{background:#111;color:#fff;border-color:#111}
+.score-box{margin-left:auto;display:flex;align-items:baseline;gap:.55rem;white-space:nowrap}
+.score-box .lbl{font-size:.65rem;font-weight:900;letter-spacing:.12em;color:#4d4d4d;text-transform:uppercase}
+.score-box .val{font-size:1.5rem;font-weight:900;color:#111;line-height:1}
+.score-box .subscores{font-size:.72rem;font-weight:900;color:#333;letter-spacing:.04em}
+.score-box .subscores b{color:#b8011c}
+.score-box.tripped .val{color:#767676;font-size:1.05rem;letter-spacing:.05em}
+.score-box.tripped .lbl{color:#8f0116}
+.score-box.tripped .subscores{color:#595959}
+
+.banner{flex:0 0 auto;background:#fff;color:#222;border:1px solid #b5b5b5;
+  border-top:5px solid #b8011c;border-radius:3px;padding:.38rem .85rem;margin-bottom:.42rem;
+  display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap}
+.banner[hidden]{display:none}
+.banner>div:first-child{flex:1 1 auto;min-width:0}
+.banner h2{margin:0;font-size:1.12rem;color:#111;text-transform:uppercase;letter-spacing:.03em}
+.banner p{margin:.1rem 0 0;color:#333;font-weight:600;font-size:.88rem;max-width:115ch}
+.banner .details{font-size:.85rem;color:#333;font-weight:600;border-left:3px solid #d5d5d5;
+  padding-left:.9rem}
+.banner .details b{color:#111}
+.banner.trip{background:#fde8ec;border-color:#b8011c}
+.banner.trip h2{color:#8f0116}
+
+#brakeLine{flex:0 0 auto;background:#fff;color:#222;border:1px solid #b5b5b5;
+  border-left:5px solid #b8011c;border-radius:3px;padding:.32rem .8rem;margin:0 0 .5rem;
+  font-weight:800;font-size:.88rem}
+
+/* Work area: widened schematic column (two feed lines + two bubbles
+   need room to breathe), trend card dominant. */
+.work>*{min-width:0}
+.work{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:402px 1fr;
+  grid-template-rows:minmax(0,1fr) auto;gap:.6rem}
+.schematic,.trend-card{background:#f7f7f7;border:1px solid #b5b5b5;border-radius:3px;
+  padding:.55rem .7rem;min-height:0}
+.schematic{display:flex;flex-direction:column;overflow:hidden}
+.schematic svg{flex:1 1 auto;min-height:0;width:100%}
+/* Actuator signals inactive in MANUAL/standby/trip: shown faint,
+   clearly separated, never read as automatic control. */
+#pid[data-mode="heat1"] .sig-act,#pid[data-mode="standby"] .sig-act,
+#pid[data-mode="trip"] .sig-act{opacity:.22}
+.trend-card{display:flex;flex-direction:column;overflow:hidden}
+.card-title{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+  color:#4d4d4d;display:flex;justify-content:space-between;gap:1rem;margin-bottom:.3rem;flex:0 0 auto}
+.card-title .legend{text-transform:none;letter-spacing:.02em}
+.trend-wrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.35rem}
+.trend-pane{flex:1 1 0;min-height:72px;display:flex;flex-direction:column}
+.pane-label{font-size:.68rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;
+  color:#333;display:flex;justify-content:space-between;gap:1rem;padding:.05rem .1rem .15rem}
+.pane-label .right{color:#4d4d4d}
+canvas.trend{width:100%;flex:1 1 auto;min-height:0;display:block;background:#fff;
+  border:1px solid #c9c9c9}
+.readouts{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin-top:.45rem;flex:0 0 auto}
+.readout{background:#fff;border:1px solid #b5b5b5;border-radius:3px;padding:.35rem .65rem}
+.readout .lbl{font-size:.62rem;font-weight:900;letter-spacing:.09em;color:#4d4d4d;text-transform:uppercase}
+.readout .val{font-size:1.22rem;font-weight:900;color:#111;line-height:1.15}
+.readout.sp .val{color:#b8011c}
+.readout.temp .val{color:#8f0116}
+.readout.warn{background:#fdf3e0;border-color:#b7791f}
+.readout.warn .val{color:#7a4d00}
+.readout.danger{background:#fde8ea;border-color:#b8011c}
+.readout.danger .val{color:#8f0116}
+#modePillSchem{flex:0 0 auto;margin-top:.45rem;text-align:center;padding:.45rem .4rem;
+  border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;
+  background:#e6f4ea;color:#0f5a26;border:1px solid #7fa98c}
+#modePillSchem.manual{background:#fff4d6;color:#7a4d00;border-color:#b7791f}
+#modePillSchem.trip{background:#e00122;color:#fff;border-color:#b8011c}
+
+/* Control panel: two columns, state-dependent contents, fixed height
+   family so states do not jump. */
+.control-row{grid-column:1/-1;background:#f7f7f7;border:1px solid #b5b5b5;border-radius:3px;
+  padding:.45rem .9rem .4rem}
+.control-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem}
+.control-head .t{font-weight:900;text-transform:uppercase;color:#111;font-size:.95rem}
+.control-head .mode{font-size:.75rem;font-weight:900;letter-spacing:.08em;color:#4d4d4d}
+.ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;margin-top:.15rem}
+.ctl-block{min-width:0}
+.ctl-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.ctl-head .name{font-weight:900;text-transform:uppercase;color:#111;font-size:.9rem}
+.ctl-head .name .unit{color:#4d4d4d;font-size:.7rem;letter-spacing:.05em}
+.ctl-head .name.hot{color:#8f0116} .ctl-head .name.cold{color:var(--cold-dark)}
+.ctl-head .cval{font-size:1.4rem;font-weight:900;color:#111;white-space:nowrap}
+.ctl-head .cval.hot{color:#b8011c} .ctl-head .cval.cold{color:var(--cold)}
+.ctl-row{display:flex;align-items:center;gap:.6rem}
+.step-btn{width:52px;height:42px;font-size:1.2rem;font-weight:900;background:#fff;color:#111;
+  border:2px solid #111;border-radius:3px;flex:0 0 auto;padding:0}
+.step-btn:hover:not(:disabled){background:#111;color:#fff;border-color:#111}
+.step-btn:disabled{opacity:1;background:#ececec;color:#4d4d4d;border-color:#767676}input[type="range"]{--slider-h:42px;--valve-h:42px}
+.ctl-scale{display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;color:#4d4d4d;
+  padding:.1rem calc(52px + .6rem) 0;text-transform:uppercase;letter-spacing:.04em}
+kbd{background:#111;color:#fff;border-radius:3px;padding:.05rem .4rem;font-family:var(--font);
+  font-weight:900;font-size:.78rem}
+.ctl-note{flex:0 0 auto;margin-top:.35rem;background:#fff;border:1px solid #b5b5b5;border-radius:3px;
+  padding:.3rem .7rem;font-weight:800;font-size:.86rem;color:#222;display:flex;gap:.8rem;
+  align-items:center;flex-wrap:wrap}
+.ctl-note .eq{font-weight:900;color:#111;white-space:nowrap}
+.ctl-note .hot-t{color:#b8011c}.ctl-note .cold-t{color:var(--cold)}
+#connStatus{flex:0 0 auto;font-size:.8rem;font-weight:700;color:#4d4d4d;margin:.3rem 0 0}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap}
+
+sub{font-size:.68em;line-height:0;vertical-align:-.22em}
+.ctl-block .tune-row input[type="range"]{--slider-h:34px}
+.pi-wrap{margin-top:.12rem}
+.pi-line{font-size:.74rem;font-weight:800;color:#333;display:flex;gap:.4rem;
+  align-items:center;flex-wrap:wrap;line-height:1.3}
+.pi-line .eq{font-weight:900;color:#111;white-space:nowrap}
+.sat{display:none;font-size:.62rem;font-weight:900;letter-spacing:.05em;
+  padding:.08rem .45rem;border-radius:2px;background:#ececec;color:#4d4d4d;
+  border:1px solid #9a9a9a;text-transform:uppercase}
+.sat.on{display:inline-block;background:#e00122;color:#fff;border-color:#b8011c}
+.pi-bias{background:#9a9a9a}
+.pi-p{background:#e00122}
+.pi-i{background:#5b0a14}
+.ctl-block.cold .pi-p{background:#1455a5}
+.ctl-block.cold .pi-i{background:#0d2f57}
+.pi-neg{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 3px,transparent 3px 6px)}
+.pi-legend{font-size:.64rem;font-weight:800;color:#4d4d4d;letter-spacing:.03em}
+@media (max-height:820px){
+  .masthead-inner{padding:.3rem 1.1rem .25rem}
+  .wordmark{font-size:1.2rem}.tagline{display:none}
+  main{padding:.42rem .75rem .35rem}
+  .unit-bar{margin-bottom:.35rem}.unit-bar h1{font-size:1.05rem}
+  .score-box .val{font-size:1.3rem}
+  .banner{padding:.42rem .8rem;margin-bottom:.42rem}
+  .banner h2{font-size:1.02rem}.banner p{font-size:.87rem}
+  #brakeLine{margin-bottom:.42rem;padding:.28rem .7rem;font-size:.85rem}
+  .readout .val{font-size:1.12rem}
+  .step-btn{height:38px}input[type="range"]{--slider-h:38px;--valve-h:38px}
+}
+/* Short landscape phone: schematic shrinks, readouts compact,
+   trends + controls stay co-visible, no scroll. */
+@media (orientation:landscape) and (max-height:540px){
+  .trend-pane{min-height:44px}
+  .identity-chip,.room-chip{display:none}
+  #startBtn{background:#e00122;color:#fff;border-color:#e00122}
+  .masthead-inner{padding:.18rem .8rem .12rem}.wordmark{font-size:1rem}
+  .identity-chip,.room-chip{padding:.12rem .45rem;font-size:.78rem}
+  main{padding:.28rem .55rem .22rem}
+  .unit-bar{margin-bottom:.22rem;gap:.5rem;flex-wrap:nowrap}
+  .unit-bar h1{font-size:.95rem;white-space:nowrap}.unit-bar .sub{display:none}
+  .pill{font-size:.72rem;padding:.1rem .45rem;white-space:nowrap}
+  .score-box .val{font-size:1.05rem}.score-box .lbl{display:none}
+  .score-box .subscores{display:none}
+  .banner{padding:.28rem .6rem;margin-bottom:.28rem}
+  .banner h2{font-size:.9rem}.banner p{font-size:.76rem}.banner .details{display:none}
+  #brakeLine{display:none}
+  .work{grid-template-columns:196px 1fr;gap:.4rem}
+  .schematic,.trend-card{padding:.32rem .42rem}
+  .card-title{display:none}
+  .pane-label{font-size:.58rem;padding-bottom:.08rem}
+  .readouts{display:none}
+  .readout{padding:.1rem .4rem;display:flex;align-items:baseline;gap:.35rem}
+  .readout .lbl{font-size:.52rem}.readout .val{font-size:.9rem}
+  #modePillSchem{font-size:.62rem;padding:.25rem .2rem;margin-top:.25rem}
+  .control-row{padding:.25rem .6rem .2rem}
+  .control-head .t{font-size:.78rem}.control-head .mode{display:none}
+  .ctl-grid{gap:1rem}
+  .ctl-head .name{font-size:.72rem}.ctl-head .name .unit{display:none}
+  .ctl-head .cval{font-size:1rem}
+  .step-btn{width:40px;height:30px;font-size:1rem}
+  input[type="range"]{--slider-h:30px;--valve-h:30px}
+  .ctl-scale{display:none}
+  .ctl-note{margin-top:.2rem;padding:.16rem .5rem;font-size:.72rem;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  #connStatus{display:none}
+}
+/* Phone portrait: trends first, controls immediately under,
+   schematic below. Page may scroll; trends+controls co-visible. */
+@media (max-width:760px){
+  body{height:auto;min-height:100dvh}
+  .tagline{display:none}.room-chip{display:none}
+  main{padding:.42rem .5rem}
+  .unit-bar h1{font-size:1rem}.unit-bar .sub{display:none}
+  .work{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .trend-card{order:1}
+  .trend-wrap{flex:none}
+  .trend-pane{flex:none}
+  canvas.trend{flex:none;height:21dvh;min-height:150px}
+  .control-row{order:2;grid-column:auto}
+  .schematic{order:3}
+  .schematic svg{flex:none;height:360px}
+  .readouts{grid-template-columns:repeat(3,1fr)}
+  .ctl-grid{grid-template-columns:1fr;gap:.5rem}
+  .banner .details{border-left:none;padding-left:0}
+  .card-title{flex-wrap:wrap;gap:.15rem .8rem;font-size:.64rem}
+  .pane-label{flex-wrap:wrap}
+  .unit-bar{flex-wrap:wrap}
+  .unit-bar h1{white-space:normal}
+  .ctl-note .eq{white-space:normal}
+  .score-box{margin-left:0}
+  #iaeNote{display:none}
+}
+
+/* Valve geometry: shared component inlined by sync_valve_slider. */
+.valve-pair{display:flex;align-items:center;gap:.6rem;flex:1 1 260px;min-width:0}
+.valve-lbl{font-weight:900;white-space:nowrap;color:#111}
+.valve-lbl.hot{color:#b8011c}.valve-lbl.cold{color:#1455a5}
+.mt-bar{--bar-h:14px;margin-top:.16rem}
+@media (orientation:landscape) and (max-height:540px){
+.valve-wrap{--thumb-w:26px;--valve-h:30px}}
+
+/* Classroom additions: hub link + version footer. */
+.hub-link{display:inline-block;padding:.55rem 1.1rem;margin-top:.6rem;border:2px solid var(--ink);background:var(--white);color:var(--ink);font-weight:800;text-decoration:none;border-radius:4px}
+.hub-link:hover{color:var(--red-dark);border-color:var(--red)}
+.hub-link[hidden]{display:none}
+#versionStamp{flex:0 0 auto;font-size:.72rem;font-weight:700;color:#4d4d4d;margin:.15rem 0 0}
+/* 1366x768 classroom fit: trends dominate, no pane/readout overlap when the banner is up (battery-found). */
+@media (min-width:761px){.work{grid-template-columns:340px 1fr}}
+.trend-pane{min-height:0}
+.hub-link{padding:.3rem .9rem;margin-top:.35rem;font-size:.9rem}
+.banner p{font-size:.84rem}.banner .details{font-size:.8rem}
+.readout{padding:.25rem .55rem}.readout .val{font-size:1.05rem}
+.ctl-note{padding:.22rem .6rem;font-size:.82rem}
+body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-phase=finished] .ctl-note,body[data-phase=failed] .ctl-note{display:none}
+@media (max-height:820px){.banner .details{display:none}}
+@media (max-width:1450px){.unit-bar .sub{display:none}.score-box .subscores{font-size:.68rem}}
+</style>
+<link rel="stylesheet" href="valve-slider.css">
+<script>
+
+</script>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div>
+      <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span></div>
+      <div class="tagline">Chemical Engineering Workshop</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="identity-chip"><span id="idName">Student</span><span class="code" id="idCode">—</span></div>
+    <div class="room-chip" id="roomChip">Room</div>
+  </div>
+</header>
+
+<main>
+  <div class="unit-bar">
+    <h1>Unit 210 — Blending Tank: Interacting Loops</h1>
+    <span class="sub">LIC-210 + TIC-210</span>
+    <span class="pill running" id="phasePill">RUNNING</span>
+    <span class="pill mode" id="modePill">ROUND 1 · MANUAL</span>
+    <span class="pill" id="clockPill">0:38 LEFT</span>
+    <div class="score-box" id="scoreBox">
+      <div class="lbl" id="scoreLbl">Score</div>
+      <div class="val" id="scoreVal">—</div>
+      <div class="subscores" id="subScores">LEVEL <b>—</b> / 500 · TEMP <b>—</b> / 500</div>
+    </div>
+  </div>
+
+  <section class="banner" id="banner" hidden>
+    <div>
+      <h2 id="bannerTitle">Standby</h2>
+      <p id="bannerText"></p>
+    </div>
+    <div class="details" id="bannerDetails"></div>
+  </section>
+
+  <p id="brakeLine"></p>
+  <div class="visually-hidden" aria-live="polite" id="liveRegion"></div>
+
+  <div class="work">
+    <section class="schematic" aria-label="Blending tank schematic">
+      <div class="card-title"><span>TK-210 · Blending tank</span><span id="schemState">—</span></div>
+      <svg id="pid" viewBox="0 0 420 378" preserveAspectRatio="xMidYMid meet" role="img"
+        aria-label="P and ID: hot feed through HV-211 and cold feed through HV-212 into TK-210, gravity drain out, LT-210 LIC-210 and TT-210 TIC-210">
+        <!-- Clearance rule (user-flagged 2026-12-27, lines squashed
+             at valves): >=50 units straight run each side of every
+             bowtie (bowtie width 54), drops inset 24 from tank
+             walls, vent centred with 28 clear each side, dashed
+             signals in outer gutters x=10/410 clear of domes,
+             feed lines and labels. Column widened 322->402px;
+             trend yields, symbols never squeeze. -->
+        <!-- Actuator signals: outer gutters, around the feed-line
+             ends, across below the feed labels to the domes. -->
+        <g class="sig-act" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4">
+          <path d="M52 179 V166 H10 V38 H105"/>
+          <path d="M368 179 V166 H410 V38 H315"/>
+        </g>
+        <polygon class="sig-act" points="100,38 110,38 105,47" fill="#666"/>
+        <polygon class="sig-act" points="310,38 320,38 315,47" fill="#666"/>
+        <!-- Transmitter signals up to controllers -->
+        <g fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4">
+          <path d="M52 262 V221"/>
+          <path d="M368 262 V221"/>
+        </g>
+        <polygon points="47,221 57,221 52,212" fill="#666"/>
+        <polygon points="363,221 373,221 368,212" fill="#666"/>
+
+        <!-- Hot feed: inlet run 24-78, bowtie 78-132, outlet run
+             132-182, drop inset at x=182 (tank wall 158). -->
+        <text x="105" y="24" font-size="13" font-weight="900" fill="#8f0116" text-anchor="middle">HOT FEED · 80 °C</text>
+        <path d="M24 82 H182 V138" fill="none" stroke="#b8011c" stroke-width="3"/>
+        <polygon points="176,138 188,138 182,148" fill="#b8011c"/>
+        <polygon points="78,69 78,95 105,82" fill="#fff" stroke="#b8011c" stroke-width="2.2"/>
+        <polygon points="132,69 132,95 105,82" fill="#fff" stroke="#b8011c" stroke-width="2.2"/>
+        <line x1="105" y1="82" x2="105" y2="64" stroke="#333" stroke-width="2"/>
+        <path d="M84 64 A21 15 0 0 1 126 64 Z" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="105" y="114" font-size="12" font-weight="900" fill="#8f0116" text-anchor="middle">HV-211</text>
+        <text id="hotPctSvg" x="105" y="133" font-size="17" font-weight="900" fill="#b8011c" text-anchor="middle">50%</text>
+
+        <!-- Cold feed: mirror image, drop inset at x=238
+             (tank wall 262), bowtie 288-342, inlet run 342-396. -->
+        <text x="315" y="24" font-size="13" font-weight="900" fill="#0d3f7d" text-anchor="middle">COLD FEED · 20 °C</text>
+        <path d="M396 82 H238 V138" fill="none" stroke="#1455a5" stroke-width="3"/>
+        <polygon points="232,138 244,138 238,148" fill="#1455a5"/>
+        <polygon points="288,69 288,95 315,82" fill="#fff" stroke="#1455a5" stroke-width="2.2"/>
+        <polygon points="342,69 342,95 315,82" fill="#fff" stroke="#1455a5" stroke-width="2.2"/>
+        <line x1="315" y1="82" x2="315" y2="64" stroke="#333" stroke-width="2"/>
+        <path d="M294 64 A21 15 0 0 1 336 64 Z" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="315" y="114" font-size="12" font-weight="900" fill="#0d3f7d" text-anchor="middle">HV-212</text>
+        <text id="coldPctSvg" x="315" y="133" font-size="17" font-weight="900" fill="#1455a5" text-anchor="middle">50%</text>
+
+        <!-- Vent centred between drops (182/238), 28 clear a side -->
+        <path d="M210 148 V120" fill="none" stroke="#333" stroke-width="2"/>
+        <polygon points="204,120 216,120 210,109" fill="#333"/>
+        <text x="210" y="101" font-size="11" font-weight="800" fill="#333" text-anchor="middle">VENT</text>
+
+        <!-- Tank: tall, no freeboard. Rim y=148 = 100% overflow,
+             floor y=316 = 0%. Fill colour follows temperature. -->
+        <rect x="158" y="148" width="104" height="168" fill="#fff" stroke="#333" stroke-width="2.5"/>
+        <rect id="liquid" x="159" y="232" width="102" height="84" fill="#9db8c4"/>
+        <line x1="150" y1="148" x2="270" y2="148" stroke="#e00122" stroke-width="2.5"/>
+        <!-- Overflow label: plain text left of the tank, clear of
+             rim, drops and vent; thin leader to the rim line.
+             No chip/box (user instruction 2026-12-27). -->
+        <text x="100" y="164" font-size="10.5" font-weight="900" fill="#b8011c" text-anchor="middle">100% OVERFLOW</text>
+        <line x1="146" y1="160" x2="156" y2="150" stroke="#b8011c" stroke-width="1.4"/>
+        <text x="150" y="320" font-size="11.5" font-weight="800" fill="#4d4d4d" text-anchor="end">0%</text>
+        <rect x="175" y="214" width="70" height="46" rx="3" fill="#ffffff" stroke="#b5b5b5"/>
+        <text id="tankLevel" x="210" y="234" font-size="15" font-weight="900" fill="#111" text-anchor="middle">50.0%</text>
+        <text id="tankTemp" x="210" y="252" font-size="13" font-weight="900" fill="#8f0116" text-anchor="middle">50.0 °C</text>
+
+        <!-- Drain: drop from tank centre, elbow, straight run
+             210-244, bowtie 244-292, outlet run 292-352. -->
+        <path d="M210 316 V338 H352" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon points="244,326 244,350 268,338" fill="#fff" stroke="#333" stroke-width="2.2"/>
+        <polygon points="292,326 292,350 268,338" fill="#fff" stroke="#333" stroke-width="2.2"/>
+        <polygon points="352,332 352,344 363,338" fill="#333"/>
+        <text x="268" y="369" font-size="11.5" font-weight="900" fill="#333" text-anchor="middle">HV-213</text>
+        <text x="368" y="343" font-size="12.5" font-weight="800" fill="#333">DRAIN</text>
+
+        <!-- Transmitter taps from tank walls, clear runs to bubbles -->
+        <path d="M158 282 H73" fill="none" stroke="#333" stroke-width="2"/>
+        <path d="M262 282 H347" fill="none" stroke="#333" stroke-width="2"/>
+
+        <!-- Controller bubbles (shared display: horizontal line) -->
+        <circle cx="52" cy="200" r="21" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="31" y1="200" x2="73" y2="200" stroke="#333" stroke-width="1.4"/>
+        <text x="52" y="196" font-size="12" font-weight="900" fill="#111" text-anchor="middle">TIC</text>
+        <text x="52" y="213" font-size="12" font-weight="900" fill="#111" text-anchor="middle">210</text>
+        <circle cx="368" cy="200" r="21" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="347" y1="200" x2="389" y2="200" stroke="#333" stroke-width="1.4"/>
+        <text x="368" y="196" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LIC</text>
+        <text x="368" y="213" font-size="12" font-weight="900" fill="#111" text-anchor="middle">210</text>
+        <!-- Field transmitters (plain circles) -->
+        <circle cx="52" cy="282" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="52" y="278" font-size="12" font-weight="900" fill="#111" text-anchor="middle">TT</text>
+        <text x="52" y="295" font-size="12" font-weight="900" fill="#111" text-anchor="middle">210</text>
+        <circle cx="368" cy="282" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="368" y="278" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LT</text>
+        <text x="368" y="295" font-size="12" font-weight="900" fill="#111" text-anchor="middle">210</text>
+      </svg>
+      <div id="modePillSchem" class="manual">MANUAL · YOU ARE BOTH CONTROLLERS</div>
+    </section>
+
+    <section class="trend-card" aria-label="Level and temperature trends">
+      <div class="card-title">
+        <span>Trends — black PV · red SP · green scored band · pink scored error</span>
+        <span class="legend" id="iaeNote">Soft IAE outside ±2% level / ±1 °C</span>
+      </div>
+      <div class="trend-wrap">
+        <div class="trend-pane">
+          <div class="pane-label"><span>LIC-210 · Level %</span>
+            <span class="right" id="levelPaneNote">SP 50 → 68 → 55 → 62% · overflow at 100%</span></div>
+          <canvas class="trend" id="trendLevel" role="img"
+            aria-label="Trend plot of tank level PV against setpoint SP"></canvas>
+        </div>
+        <div class="trend-pane">
+          <div class="pane-label"><span>TIC-210 · Temperature °C</span>
+            <span class="right" id="tempPaneNote">SP 50 → 61 → 43 → 50 °C · trip 35 / 70 °C</span></div>
+          <canvas class="trend" id="trendTemp" role="img"
+            aria-label="Trend plot of tank temperature PV against setpoint SP with trip zones"></canvas>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout" id="roLevelPvBox"><div class="lbl">PV · Level</div>
+          <div class="val" id="roLevelPv">50.0%</div></div>
+        <div class="readout sp"><div class="lbl">SP · Level</div>
+          <div class="val" id="roLevelSp">50%</div></div>
+        <div class="readout"><div class="lbl">Error (SP−PV) %</div>
+          <div class="val" id="roLevelErr">0.0</div></div>
+        <div class="readout temp" id="roTempPvBox"><div class="lbl">PV · Temp</div>
+          <div class="val" id="roTempPv">50.0 °C</div></div>
+        <div class="readout sp"><div class="lbl">SP · Temp</div>
+          <div class="val" id="roTempSp">50 °C</div></div>
+        <div class="readout"><div class="lbl">Error (SP−PV) °C</div>
+          <div class="val" id="roTempErr">0.0</div></div>
+      </div>
+    </section>
+
+    <section class="control-row" aria-label="Valve and controller controls">
+      <div class="control-head">
+        <span class="t" id="ctlTitle">Feed valves — you move both</span>
+        <span class="mode" id="ctlMode">MANUAL · EVERY VALVE MOVES BOTH LEVEL AND TEMPERATURE</span>
+      </div>
+      <div class="ctl-grid" id="ctlGrid"></div>
+      <div class="ctl-note" id="ctlNote"></div>
+    </section>
+  </div>
+  <p id="connStatus" role="status">Connecting…</p>
+  <a class="hub-link" id="hubLink" href="index.html">Return to Activities</a>
+  <p id="versionStamp" data-moeterm-version></p>
+</main>
+
+<script src="valve-slider.js"></script>
+<script src="version.js"></script>
+<script type="module">
+// Unit 210 classroom UI (generated into moeterm-tank/build/unit210.html
+// by verify/build_unit210_classroom.py; edit this source, not the page).
+// Visual shell + controls adapted from the approved practice build;
+// lifecycle/reporting clone the Unit 110/200 student-page pattern.
+// No numeric bias/P/I decomposition is shown to students (user
+// decision 2026-12-28): labelled BIAS/P/I segment bar + OP total only.
+import { DUR, DT, HEATS, TUNING, clamp, spAt, validJitter, createState,
+  stepGame, scores, settleMetric, overshootMetric, smoothestQualifies,
+  applyLateEntry, recomputeLateEntry, statusOf, metrics, serialize,
+  restore } from "./unit210-core.js";
+
+const params = new URLSearchParams(location.search);
+const TEST = params.get("test") === "1";
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d) => (+v).toFixed(d === undefined ? 1 : d);
+const signed = (v) => { if (Math.abs(v) < 0.05) v = 0;
+  return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1); };
+let gaussSpare = null;
+function gauss(sd) { // display noise only; control/scoring use true PV
+  if (gaussSpare !== null) { const v = gaussSpare; gaussSpare = null; return v * sd; }
+  let u = 0; while (!u) u = Math.random();
+  const r = Math.sqrt(-2 * Math.log(u)), a = 2 * Math.PI * Math.random();
+  gaussSpare = r * Math.sin(a); return r * Math.cos(a) * sd;
+}
+
+const PHASES = {
+ 1:["Round 1 MANUAL: temperature SP 61 °C, level holds 50%. Both valves move both variables — heating with the hot valve alone also fills the tank.",
+    "Level SP 68%, temperature holds 61 °C. Raising level with one valve alone wrecks the temperature.",
+    "Cooling move: level SP 55%, temperature SP 43 °C. Cooling with the cold valve alone floods the tank — hot feed must come down too. Low trip 35 °C.",
+    "Rebound: level SP 62%, temperature SP 50 °C. Warm back up and raise level together — both valves up, hot more than cold."],
+ 2:["Round 2 AUTO paired: TIC-210 drives the hot valve, LIC-210 the cold. Temperature SP 62 °C. Watch the loops fight — each correction disturbs the other variable.",
+    "Level SP 70%, temperature holds 62 °C. Live tuning: K<sub>c</sub> / τ<sub>I</sub> sliders are bumpless — OP holds at the change instant.",
+    "Level SP 55%, temperature SP 44 °C. Detuning can beat fighting: gentler loops often score more here.",
+    "Rebound: level SP 62%, temperature SP 51 °C. One more move for the fighting loops to chase — settle both bands to finish."],
+ 3:["Round 3 AUTO ratio, identical targets to Round 2: <b>LIC-210 sets total feed S = hot + cold, TIC-210 sets hot fraction x</b>. Allocation hot = S·x, cold = S·(1−x).",
+    "Level SP 70%, temperature holds 62 °C. Total feed moves level, hot fraction moves temperature — the loops are separated.",
+    "Level SP 55%, temperature SP 44 °C. Same targets, same tunings as Round 2: any score gap is the structure.",
+    "Rebound: level SP 62%, temperature SP 51 °C. Total feed up, hot fraction up — settle both bands to finish."]};
+const STANDBY = {
+ 1:{title:"Round 1 — MANUAL: you are both controllers",
+    text:"110 s. Start 50% / 50 °C, both valves 50%. Targets: temperature <b>61 °C</b> (level holds 50%), then level <b>68%</b>, then <b>55% / 43 °C</b>, then rebound <b>62% / 50 °C</b>. Step instants jitter ±4 s. Overflow 100%, temperature trip 35 / 70 °C ends your round with no total — finishers rank above failures, failures by survival. Score: level /500 + temperature /500 (soft IAE outside ±2% / ±1 °C) − 0.05 per % valve travel. Entering late charges the missed error area; over 10 s late also loses awards. Keys <kbd>Q</kbd>/<kbd>A</kbd> hot, <kbd>P</kbd>/<kbd>L</kbd> cold, Shift coarse. Valves have <b>actuator lag</b>: the stem lags demand, starts slowly, gathers speed, eases in (max 10%/s). Anticipate — there is no pausing.",
+    details:"<b>Mode</b> MANUAL<br><b>Valves</b> HV-211 hot 80 °C<br>HV-212 cold 20 °C<br><b>Awards</b> Winner · Both Loops<br>Smoothest · Fastest Settle<br>Least Overshoot · Best Recovery"},
+ 2:{title:"Round 2 — AUTO paired PI: the loops fight",
+    text:"110 s, targets temperature <b>62 °C</b>, level <b>70%</b>, then <b>55% / 44 °C</b>, then rebound <b>62% / 51 °C</b> (jitter ±4 s). TIC-210 drives the hot valve, LIC-210 the cold valve. AUTO means automatic control, <b>not autotune</b> — starting tunings are preset, you tune live: K<sub>c</sub> is controller gain, τ<sub>I</sub> is reset time (seconds per repeat). Bias is fixed at the start point; the integral term is the self-adjusting part. Tuning changes are bumpless. Trips, scoring, late-entry charge and actuator lag as Round 1. No pausing.",
+    details:"<b>TIC-210</b> K<sub>c</sub> 2.8 · τ<sub>I</sub> 18 s<br><b>LIC-210</b> K<sub>c</sub> 2.2 · τ<sub>I</sub> 36 s<br><b>Structure</b> paired, no decoupler"},
+ 3:{title:"Round 3 — AUTO ratio-decoupled: the reveal",
+    text:"Identical targets and step instants to Round 2, different structure: <b>LIC-210 sets total feed S = hot + cold; TIC-210 sets hot fraction x</b>; allocation hot = S·x, cold = S·(1−x), ratio preserved if a valve saturates. Level answers to total feed, temperature to hot fraction. Tune live, bumpless. Compare your Round 2 and Round 3 scores — same targets, so the gap is the structure. Trips, scoring and late-entry charge as before. No pausing.",
+    details:"<b>LIC-210 → S</b> K<sub>c</sub> 2.2 · τ<sub>I</sub> 36 s<br><b>TIC-210 → x</b> K<sub>c</sub> 2.5 · τ<sub>I</sub> 18 s<br><b>Structure</b> ratio decoupler"}};
+
+let heat = 1, phase = "locked", game = null, series = [], raf = null;
+let config = {}, roundKey = null, enteredRound = null;
+let reporter = null, reporterOk = null, spectator = false, uid = null;
+let serverOffset = null, offsetWarned = false, lastSample = -1;
+let noiseH = 0, noiseT = 0, lastNoise = 0, saveTimer = 0;
+const tabId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const serverNow = () => Date.now() + (serverOffset || 0);
+const elapsedNow = () => Number.isFinite(+config.startAt)
+  ? (serverNow() - +config.startAt) / 1000 : -Infinity;
+const controlsLive = () => phase === "running" && !spectator && game && !game.done;
+
+function showBanner(title, text, details, trip) {
+  const b = $("banner"); b.hidden = false;
+  b.className = "banner" + (trip ? " trip" : "");
+  $("bannerTitle").innerHTML = title; $("bannerText").innerHTML = text;
+  $("bannerDetails").innerHTML = details || "";
+}
+function setControlsEnabled(on) {
+  document.querySelectorAll("#ctlGrid input,#ctlGrid button")
+    .forEach((el) => { el.disabled = !on; });
+  // AUTO valve bars are driven displays, never inputs.
+  ["hotBar", "coldBar"].forEach((id) => { if ($(id)) $(id).disabled = true; });
+}
+function resetPreview(h) {
+  heat = [1, 2, 3].includes(+h) ? +h : 1;
+  game = createState(heat, [0, 0, 0, 0]);
+  series = [{ t: 0, h: 50, T: 50, spH: 50, spT: 50 }];
+  lastSample = 0;
+  buildControls(); setControlsEnabled(false); renderAll();
+}
+function showStandby(locked) {
+  phase = locked ? "locked" : "standby";
+  cancelAnimationFrame(raf);
+  resetPreview(config.heat || heat);
+  const sb = STANDBY[heat];
+  showBanner(sb.title, sb.text, sb.details, false);
+  $("brakeLine").innerHTML = locked
+    ? "Unit 210 is not armed yet — wait for your instructor. Keep this tab open; it will start when the round is armed."
+    : "Armed — waiting for your instructor to press Start. Controls unlock at the start; the round clock runs whether this tab is visible or not.";
+  $("hubLink").hidden = false;
+  renderAll();
+}
+
+// ---- controls (approved practice builders; bias numbers hidden) ----
+function stemWrap(cls, inputHtml) {
+  return "<span class='valve-wrap " + cls + "'>" +
+    "<span class='stem-track'><span class='stem-fill'></span>" +
+    "<span class='stem-gap'></span></span>" +
+    "<span class='stem-edge'></span>" + inputHtml + "</span>";
+}
+function setShade(el, cmd, stem) {
+  if (!el) return; const w = el.closest(".valve-wrap"); if (!w) return;
+  cmd = clamp(cmd, 0, 100); stem = clamp(stem, 0, 100);
+  window.MtValve.set(w, cmd, stem);
+  el.setAttribute("aria-valuetext", "demand " + Math.round(cmd) +
+    " percent, stem " + Math.round(stem) + " percent");
+}
+function sliderBlock(o) {
+  return "<div class='ctl-block'><div class='ctl-head'><span class='name " + o.cls + "'>" + o.name +
+    " <span class='unit'>" + o.unit + "</span></span><span class='cval " + o.cls + "' id='" + o.id + "Val'>OP 50%</span></div>" +
+    "<div class='ctl-row'><button class='step-btn' data-step='" + o.id + ":-1' aria-label='Decrease " + o.aria + "'>&minus;</button>" +
+    stemWrap(o.cls, "<input type='range' class='" + o.cls + " valve' id='" + o.id + "' min='0' max='100' step='1' value='50' aria-label='" + o.aria + "'>") +
+    "<button class='step-btn' data-step='" + o.id + ":1' aria-label='Increase " + o.aria + "'>+</button></div>" +
+    "<div class='ctl-scale'><span>0% shut</span><span>thumb demand · solid stem · hatched gap</span><span>100% open</span></div></div>";
+}
+function tuneBlock(o) {
+  return "<div class='ctl-block " + (o.cls || "") + "'><div class='ctl-head'><span class='name " + (o.cls || "") + "'>" + o.name + "</span>" +
+    (o.out ? "<span class='cval " + (o.cls || "") + "' id='" + o.id + "Out'>" + o.out + "</span>" : "") + "</div>" +
+    "<div class='ctl-row tune-row'><span style='font-weight:900;font-size:.85rem;width:52px;flex:0 0 auto'>K<sub>c</sub></span>" +
+    "<input type='range' class='" + (o.cls || "") + "' id='" + o.id + "Kc' min='" + o.t.kcMin + "' max='" + o.t.kcMax + "' step='0.05' value='" + o.t.kc + "' aria-label='" + o.aria + " controller gain K c'>" +
+    "<b id='" + o.id + "KcVal' style='width:44px;text-align:right'>" + o.t.kc.toFixed(2) + "</b></div>" +
+    "<div class='ctl-row tune-row'><span style='font-weight:900;font-size:.85rem;width:52px;flex:0 0 auto'>τ<sub>I</sub></span>" +
+    "<input type='range' class='" + (o.cls || "") + "' id='" + o.id + "Ti' min='" + o.t.tauMin + "' max='" + o.t.tauMax + "' step='1' value='" + o.t.tauI + "' aria-label='" + o.aria + " tau I, seconds per repeat'>" +
+    "<b id='" + o.id + "TiVal' style='width:44px;text-align:right'>" + o.t.tauI + " s</b></div>" +
+    "<div class='pi-wrap'><div class='pi-line'><span class='eq' id='" + o.id + "PiEq'>OP = bias + P + I</span>" +
+    "<span class='sat' id='" + o.id + "Sat'></span>" +
+    "<span class='pi-legend'>grey bias (fixed) · bright P · dark I · hatched = negative</span></div>" +
+    "<div class='mt-bar' aria-hidden='true'><div class='mt-seg pi-bias' id='" + o.id + "SegBias'></div>" +
+    "<div class='mt-seg pi-p' id='" + o.id + "SegP'></div><div class='mt-seg pi-i' id='" + o.id + "SegI'></div></div></div></div>";
+}
+function valveBars(alloc) {
+  const a = alloc ? " data-alloc='1'" : "";
+  return "<span class='valve-pair'><span class='valve-lbl hot' id='hotBarLbl'" + a + ">HOT OP 50%</span>" +
+    stemWrap("hot mini", "<input type='range' class='hot valve' id='hotBar' min='0' max='100' step='0.1' value='50' disabled aria-label='Hot valve demand (automatic)'>") + "</span>" +
+    "<span class='valve-pair'><span class='valve-lbl cold' id='coldBarLbl'" + a + ">COLD OP 50%</span>" +
+    stemWrap("cold mini", "<input type='range' class='cold valve' id='coldBar' min='0' max='100' step='0.1' value='50' disabled aria-label='Cold valve demand (automatic)'>") + "</span>";
+}
+function buildControls() {
+  const grid = $("ctlGrid"), note = $("ctlNote");
+  if (heat === 1) {
+    $("ctlTitle").textContent = "Feed valves — you move both";
+    $("ctlMode").textContent = "MANUAL · EVERY VALVE MOVES BOTH LEVEL AND TEMPERATURE";
+    grid.innerHTML =
+      sliderBlock({ id: "hotValve", cls: "hot", name: "Hot feed valve HV-211", unit: "80 °C · keys Q/A", aria: "Hot feed valve percent" }) +
+      sliderBlock({ id: "coldValve", cls: "cold", name: "Cold feed valve HV-212", unit: "20 °C · keys P/L", aria: "Cold feed valve percent" });
+    note.innerHTML = "<span>Keys <kbd>Q</kbd>/<kbd>A</kbd> hot valve · <kbd>P</kbd>/<kbd>L</kbd> cold valve · Shift = coarse step</span><span>Watch both trends — a move for one variable shows up in the other. Thumb is demand; solid shading is the actual stem and the hatched gap is travel still to come — actuator lag, max 10%/s. Anticipate.</span>";
+  } else if (heat === 2) {
+    $("ctlTitle").textContent = "Paired PI loops — live tuning, they move the valves";
+    $("ctlMode").textContent = "AUTO · LIVE TUNING · NO DECOUPLER · LOOPS INTERACT";
+    grid.innerHTML =
+      tuneBlock({ id: "tic", cls: "hot", name: "TIC-210 → hot valve HV-211", aria: "TIC-210", t: TUNING[2].tic }) +
+      tuneBlock({ id: "lic", cls: "cold", name: "LIC-210 → cold valve HV-212", aria: "LIC-210", t: TUNING[2].lic });
+    note.innerHTML = "<span class='eq'>TIC-210 → <span class='hot-t'>hot valve</span> · LIC-210 → <span class='cold-t'>cold valve</span></span>" + valveBars(false) +
+      "<span>Bumpless live tuning; bias fixed at the start point.</span>";
+  } else {
+    $("ctlTitle").textContent = "Ratio-decoupled loops — live tuning, total feed and hot fraction";
+    $("ctlMode").textContent = "AUTO · LIVE TUNING · RATIO DECOUPLER · LOOPS SEPARATED";
+    grid.innerHTML =
+      tuneBlock({ id: "lic", cls: "", name: "LIC-210 → total feed S", aria: "LIC-210 total feed", t: TUNING[3].lic, out: "S 100%" }) +
+      tuneBlock({ id: "tic", cls: "hot", name: "TIC-210 → hot fraction x", aria: "TIC-210 hot fraction", t: TUNING[3].tic, out: "x 0.50" });
+    note.innerHTML = "<span class='eq' id='allocEq'>S 100% × x 0.50 → <span class='hot-t'>HOT 50%</span> · <span class='cold-t'>COLD 50%</span></span>" +
+      valveBars(true) + "<span id='allocSatNote'>Bumpless live tuning; bias fixed at the start point.</span>";
+  }
+  grid.querySelectorAll("input[type=range]").forEach((el) => {
+    el.addEventListener("input", () => {
+      if (!controlsLive()) return;
+      const v = parseFloat(el.value);
+      if (el.id === "hotValve") { game.uhT = v; setShade(el, v, game.ah); }
+      else if (el.id === "coldValve") { game.ucT = v; setShade(el, v, game.ac); }
+      else if (el.id.endsWith("Kc") || el.id.endsWith("Ti")) {
+        const id = el.id.replace(/(Kc|Ti)$/, "");
+        const kc = parseFloat($(id + "Kc").value), ti = parseFloat($(id + "Ti").value);
+        $(id + "KcVal").textContent = kc.toFixed(2);
+        $(id + "TiVal").textContent = Math.round(ti) + " s";
+        game[id].setTuning(kc, ti); // bumpless
+        refreshPi(); saveLocal();
+      }
+    });
+  });
+  grid.querySelectorAll("[data-step]").forEach((btn) => {
+    let timer = null;
+    const stepOnce = (ev) => {
+      if (!controlsLive() || btn.disabled || !document.contains(btn)) return;
+      const p = btn.getAttribute("data-step").split(":");
+      const el = $(p[0]);
+      el.value = clamp(parseFloat(el.value) + (+p[1]) * ((ev && ev.shiftKey) ? 8 : 2), 0, 100);
+      el.dispatchEvent(new Event("input"));
+    };
+    btn.addEventListener("click", (ev) => { if (!timer) stepOnce(ev); });
+    btn.addEventListener("pointerdown", (ev) => {
+      if (btn.disabled) return;
+      stepOnce(ev);
+      timer = setTimeout(() => { timer = setInterval(() => stepOnce(ev), 90); }, 380);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
+      btn.addEventListener(t, () => { clearTimeout(timer); clearInterval(timer);
+        setTimeout(() => { timer = null; }, 0); }));
+  });
+  syncControlValues();
+  setControlsEnabled(controlsLive());
+}
+function syncControlValues() {
+  if (!game) return;
+  if ($("hotValve")) { $("hotValve").value = game.uhT; $("coldValve").value = game.ucT; }
+  for (const id of ["tic", "lic"]) {
+    if (game[id] && $(id + "Kc")) {
+      $(id + "Kc").value = game[id].Kc; $(id + "Ti").value = game[id].tauI;
+      $(id + "KcVal").textContent = game[id].Kc.toFixed(2);
+      $(id + "TiVal").textContent = Math.round(game[id].tauI) + " s";
+    }
+  }
+}
+document.addEventListener("keydown", (e) => {
+  // No Spacebar pause/start in the classroom competition.
+  if (phase !== "running" || heat !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!controlsLive()) return;
+  if (/INPUT|BUTTON/.test(document.activeElement.tagName) &&
+      ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) return;
+  const map = { q: ["hotValve", 1], a: ["hotValve", -1], p: ["coldValve", 1], l: ["coldValve", -1] };
+  const m = map[e.key.toLowerCase()]; if (!m) return;
+  const el = $(m[0]);
+  el.value = clamp(parseFloat(el.value) + m[1] * (e.shiftKey ? 8 : 2), 0, 100);
+  el.dispatchEvent(new Event("input")); e.preventDefault();
+});
+
+// ---- rendering ----
+function seg(el, from, to, range) {
+  if (!el) return;
+  const a = clamp(Math.min(from, to) / range * 100, 0, 100);
+  const b = clamp(Math.max(from, to) / range * 100, 0, 100);
+  el.style.setProperty("--seg-a", a); el.style.setProperty("--seg-b", b);
+  el.classList.toggle("pi-neg", to < from);
+}
+function refreshPi() {
+  if (heat === 1 || !game) return;
+  for (const id of ["tic", "lic"]) {
+    const w = game[id]; if (!w || !$(id + "PiEq")) continue;
+    const range = (heat === 3 && id === "lic") ? 200 : 100;
+    const lbl = heat === 3 ? (id === "lic" ? "S" : "x") : "OP";
+    // OP total only — no numeric bias/P/I decomposition (2026-12-28).
+    $(id + "PiEq").textContent = lbl + " demand " + fmt(w.raw, 0) + "%" +
+      (w.sat ? " → clamped " + fmt(w.op, 0) + "%" : "") +
+      "  (= bias + P + I)";
+    const sat = $(id + "Sat");
+    const alloc = heat === 3 && id === "lic" && game.allocSat;
+    sat.className = "sat" + ((w.sat || alloc || w.frozen) ? " on" : "");
+    sat.textContent = alloc ? "Valve saturated · ratio preserved · integral frozen" :
+      w.sat ? (w.frozen ? "Saturated · integral frozen" : "Saturated · integral accumulating (unwinding)") :
+      (w.frozen ? "Integral frozen" : "");
+    seg($(id + "SegBias"), 0, w.bias, range);
+    seg($(id + "SegP"), w.bias, w.bias + w.P, range);
+    seg($(id + "SegI"), w.bias + w.P, w.bias + w.P + w.I, range);
+    const out = $(id + "Out");
+    if (out) out.textContent = id === "lic" ? "S " + fmt(w.op, 0) + "%" : "x " + fmt(w.op / 100, 2);
+  }
+  if (heat === 3 && $("allocEq")) {
+    $("allocEq").innerHTML = (game.allocSat
+      ? "S " + fmt(game.S, 0) + "% → allocated " + fmt(game.Salloc, 0) + "%"
+      : "S " + fmt(game.S, 0) + "%") + " × x " + fmt(game.x / 100, 2) +
+      " → <span class='hot-t'>HOT " + fmt(game.uhT, 0) + "%</span> · <span class='cold-t'>COLD " + fmt(game.ucT, 0) + "%</span>";
+  }
+}
+function renderAll() {
+  if (!game) return;
+  const g = game, sc = scores(g), sp = spAt(g.sched, Math.min(g.t, DUR));
+  const nowMs = performance.now();
+  if (nowMs - lastNoise > 200) { lastNoise = nowMs; noiseH = gauss(0.5); noiseT = gauss(0.15); }
+  document.body.dataset.phase = phase;
+  const live = phase === "running" || phase === "countdown";
+  const dH = phase === "standby" || phase === "locked" ? 50 : live ? g.h + noiseH : g.h;
+  const dT = phase === "standby" || phase === "locked" ? 50 : live ? g.T + noiseT : g.T;
+  $("modePill").textContent = "ROUND " + heat + " · " + HEATS[heat].mode +
+    (config.practiceRun ? " · PRACTICE RE-RUN" : "");
+  const pp = $("phasePill");
+  if (phase === "locked") { pp.textContent = "LOCKED"; pp.className = "pill"; }
+  else if (phase === "standby") { pp.textContent = "STANDBY"; pp.className = "pill"; }
+  else if (phase === "countdown") { pp.className = "pill"; }
+  else if (phase === "running") { pp.textContent = "RUNNING"; pp.className = "pill running"; }
+  else if (phase === "failed") { pp.textContent = g.cause.toUpperCase(); pp.className = "pill alarm"; }
+  else if (phase === "ended") { pp.textContent = "ENDED"; pp.className = "pill"; }
+  else { pp.textContent = "FINISHED"; pp.className = "pill running"; }
+  if (phase !== "countdown") {
+    const left = Math.max(0, DUR - g.t);
+    $("clockPill").textContent = Math.floor(left / 60) + ":" +
+      String(Math.floor(left % 60)).padStart(2, "0") + " LEFT";
+  }
+  const sb = $("scoreBox");
+  if (phase === "failed") {
+    sb.className = "score-box tripped"; $("scoreLbl").textContent = "No total —";
+    $("scoreVal").textContent = "—";
+    $("subScores").innerHTML = "LEVEL <b>" + Math.round(sc.sL) + "</b> / 500 · TEMP <b>" +
+      Math.round(sc.sT) + "</b> / 500 AT TRIP · TRAVEL −" + fmt(sc.pen, 0);
+  } else {
+    sb.className = "score-box"; $("scoreLbl").textContent = "Score";
+    $("scoreVal").textContent = (phase === "standby" || phase === "locked")
+      ? "—" : Math.round(sc.total);
+    $("subScores").innerHTML = "LEVEL <b>" + Math.round(sc.sL) + "</b> / 500 · TEMP <b>" +
+      Math.round(sc.sT) + "</b> / 500 · TRAVEL −" + fmt(sc.pen, 0);
+  }
+  if (phase === "running") {
+    let idx = 0;
+    for (let i = 1; i < g.sched.length; i++) if (g.t >= g.sched[i][0]) idx = i - 1;
+    $("brakeLine").innerHTML = PHASES[heat][Math.min(idx, PHASES[heat].length - 1)] +
+      (spectator ? " <b>Spectator tab — controls are live in your other tab.</b>" : "");
+  }
+  $("pid").dataset.mode = heat === 1 ? "heat1" : (phase === "failed" ? "trip" : "auto");
+  $("schemState").textContent =
+    (phase === "standby" || phase === "locked") ? "PREVIEW" : HEATS[heat].mode;
+  const opPre = heat === 1 ? "" : "OP ";
+  $("hotPctSvg").textContent = opPre + Math.round(g.ah) + "%";
+  $("coldPctSvg").textContent = opPre + Math.round(g.ac) + "%";
+  const liq = $("liquid"), hh = clamp(g.h, 0, 100);
+  liq.setAttribute("y", 316 - 168 * hh / 100);
+  liq.setAttribute("height", 168 * hh / 100);
+  const f = clamp((g.T - 35) / 35, 0, 1);
+  liq.setAttribute("fill", "rgb(" + Math.round(90 + 140 * f) + "," +
+    Math.round(150 - 60 * f) + "," + Math.round(190 - 120 * f) + ")");
+  $("tankLevel").textContent = fmt(dH) + "%";
+  $("tankTemp").textContent = fmt(dT) + " °C";
+  const mp = $("modePillSchem");
+  mp.textContent = phase === "failed" ? g.cause.toUpperCase() + " · ROUND ENDED" :
+    heat === 1 ? "MANUAL · YOU ARE BOTH CONTROLLERS" :
+    heat === 2 ? "AUTO · PAIRED LOOPS (NO DECOUPLER)" : "AUTO · RATIO DECOUPLER";
+  mp.className = phase === "failed" ? "trip" : (heat === 1 ? "manual" : "");
+  const ns = HEATS[heat].sched;
+  $("levelPaneNote").textContent = "SP " + ns.map((s) => s[1])
+    .filter((v, i, a) => i === 0 || v !== a[i - 1]).join(" → ") + "% · overflow at 100%";
+  $("tempPaneNote").textContent = "SP " + ns.map((s) => s[2])
+    .filter((v, i, a) => i === 0 || v !== a[i - 1]).join(" → ") + " °C · trip 35 / 70 °C";
+  $("roLevelPv").textContent = fmt(dH) + "%";
+  $("roLevelSp").textContent = sp.h + "%";
+  $("roLevelErr").textContent = signed(sp.h - dH);
+  $("roTempPv").textContent = fmt(dT) + " °C";
+  $("roTempSp").textContent = sp.T + " °C";
+  $("roTempErr").textContent = signed(sp.T - dT);
+  $("roLevelPvBox").className = "readout" + (g.h >= 98 ? " danger" : g.h >= 95 ? " warn" : "");
+  $("roTempPvBox").className = "readout temp" +
+    ((g.T >= 68.5 || g.T <= 36.5) ? " danger" : (g.T >= 67 || g.T <= 38) ? " warn" : "");
+  if ($("hotBar")) {
+    $("hotBar").value = clamp(g.uhT, 0, 100);
+    $("coldBar").value = clamp(g.ucT, 0, 100);
+    setShade($("hotBar"), g.uhT, g.ah); setShade($("coldBar"), g.ucT, g.ac);
+    $("hotBarLbl").textContent = "HOT OP " + Math.round(g.ah) + "%" +
+      ($("hotBarLbl").dataset.alloc ? " · ALLOCATED" : "");
+    $("coldBarLbl").textContent = "COLD OP " + Math.round(g.ac) + "%" +
+      ($("coldBarLbl").dataset.alloc ? " · ALLOCATED" : "");
+  }
+  if (heat === 1 && $("hotValveVal")) {
+    $("hotValveVal").textContent = "OP " + Math.round(g.ah) + "%";
+    $("coldValveVal").textContent = "OP " + Math.round(g.ac) + "%";
+    setShade($("hotValve"), g.uhT, g.ah);
+    setShade($("coldValve"), g.ucT, g.ac);
+  }
+  refreshPi();
+  drawAll();
+}
+function drawTrend(cv, opts) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (W < 40 || H < 40) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = W * dpr; cv.height = H * dpr;
+  }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  const L = 54, R = 18, Tp = 16, B = opts.timeAxis ? 24 : 12, pw = W - L - R, ph = H - Tp - B;
+  const ymin = opts.ymin, ymax = opts.ymax;
+  const X = (t) => L + pw * t / DUR;
+  const Y = (v) => Tp + ph * (ymax - v) / (ymax - ymin);
+  c.font = "700 11px " + getComputedStyle(document.body).fontFamily;
+  c.save(); c.beginPath(); c.rect(L, Tp, pw, ph); c.clip();
+  (opts.zones || []).forEach((z) => { c.fillStyle = z.fill;
+    c.fillRect(L, Y(z.hi), pw, Y(z.lo) - Y(z.hi)); });
+  const s = opts.series;
+  c.beginPath();
+  s.forEach((p, i) => { const x = X(p.t), y = Y(p.sp + opts.band);
+    if (i === 0) c.moveTo(x, y); else c.lineTo(x, y); });
+  for (let i = s.length - 1; i >= 0; i--) c.lineTo(X(s[i].t), Y(s[i].sp - opts.band));
+  c.closePath(); c.fillStyle = "rgba(20,108,46,.16)"; c.fill();
+  c.beginPath(); let started = false;
+  s.forEach((p) => {
+    const edge = p.pv > p.sp + opts.band ? p.sp + opts.band :
+      (p.pv < p.sp - opts.band ? p.sp - opts.band : p.pv);
+    if (!started) { c.moveTo(X(p.t), Y(edge)); started = true; }
+    else c.lineTo(X(p.t), Y(edge));
+  });
+  for (let j = s.length - 1; j >= 0; j--) c.lineTo(X(s[j].t), Y(s[j].pv));
+  c.closePath(); c.fillStyle = "rgba(224,1,34,.20)"; c.fill();
+  c.restore();
+  (ph < 44 ? [] : (ph < 64 && opts.ticksAlt ? opts.ticksAlt : opts.ticks)).forEach((v) => {
+    const y = Y(v); c.strokeStyle = "#e3e3e3"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(L, y); c.lineTo(L + pw, y); c.stroke();
+    c.fillStyle = "#4d4d4d"; c.textAlign = "right"; c.textBaseline = "middle";
+    c.fillText(String(v), L - 7, y);
+  });
+  const chipH = ph < 58 ? 13 : 18;
+  if (ph < 58) c.font = "700 9.5px " + getComputedStyle(document.body).fontFamily;
+  (ph < 40 ? [] : (opts.zoneLabels || [])).forEach((z) => {
+    const y = clamp(Y(z.v), Tp + chipH / 2 + 1, Tp + ph - chipH / 2 - 1);
+    c.textAlign = "right"; c.textBaseline = "middle";
+    const w = c.measureText(z.text).width + 12;
+    if (!z.plain) { c.fillStyle = "#ffffff"; c.strokeStyle = z.color; c.lineWidth = 1;
+      c.beginPath(); c.rect(L + pw - w - 6, y - chipH / 2, w, chipH); c.fill(); c.stroke(); }
+    c.fillStyle = z.color; c.fillText(z.text, L + pw - 12, y + 0.5);
+  });
+  c.font = "700 11px " + getComputedStyle(document.body).fontFamily;
+  // Disclosed nominal schedule after now (dashed, fixed time anchors
+  // so the dash pattern does not crawl); solid SP = what happened.
+  c.strokeStyle = "rgba(184,1,28,.45)"; c.lineWidth = 1.6; c.setLineDash([4, 4]);
+  c.beginPath();
+  for (let t = 0; t <= DUR; t += 0.5) {
+    const spv = spAt(HEATS[heat].sched, t)[opts.key];
+    if (t === 0) c.moveTo(X(t), Y(spv)); else c.lineTo(X(t), Y(spv));
+  }
+  c.stroke(); c.setLineDash([]);
+  c.strokeStyle = "#b8011c"; c.lineWidth = 2.2; c.beginPath();
+  s.forEach((p, i) => { if (i === 0) c.moveTo(X(p.t), Y(p.sp)); else c.lineTo(X(p.t), Y(p.sp)); });
+  c.stroke();
+  if (opts.previewPv !== undefined) {
+    c.strokeStyle = "rgba(17,17,17,.55)"; c.lineWidth = 2; c.setLineDash([6, 4]);
+    c.beginPath(); c.moveTo(X(0), Y(opts.previewPv));
+    c.lineTo(X(DUR), Y(opts.previewPv)); c.stroke(); c.setLineDash([]);
+  }
+  if (s.length > 1) {
+    c.strokeStyle = "#111111"; c.lineWidth = 2.4; c.beginPath();
+    s.forEach((p, i) => { if (i === 0) c.moveTo(X(p.t), Y(p.pv)); else c.lineTo(X(p.t), Y(p.pv)); });
+    c.stroke();
+    const last = s[s.length - 1]; c.fillStyle = "#111111"; c.beginPath();
+    c.arc(X(last.t), Y(last.pv), 3.6, 0, Math.PI * 2); c.fill();
+  }
+  c.strokeStyle = "#9a9a9a"; c.lineWidth = 1; c.setLineDash([3, 3]);
+  c.beginPath(); c.moveTo(X(opts.now), Tp); c.lineTo(X(opts.now), Tp + ph);
+  c.stroke(); c.setLineDash([]);
+  c.strokeStyle = "#c9c9c9"; c.lineWidth = 1; c.strokeRect(L, Tp, pw, ph);
+  if (opts.timeAxis) {
+    c.fillStyle = "#4d4d4d"; c.textBaseline = "top";
+    [0, 30, 60, 90, 110].forEach((t) => {
+      c.textAlign = t === 0 ? "left" : (t === DUR ? "right" : "center");
+      c.fillText(t + " s", X(t), Tp + ph + 6);
+    });
+  }
+}
+function drawAll() {
+  const now = game ? game.t : 0;
+  const preview = (phase === "standby" || phase === "locked") ? 50 : undefined;
+  drawTrend($("trendLevel"), {
+    series: series.map((p) => ({ t: p.t, pv: p.h, sp: p.spH })),
+    ymin: 20, ymax: 105, band: 2, ticks: [25, 50, 75, 100],
+    ticksAlt: [50, 100], now, key: "h", timeAxis: false, previewPv: preview,
+    zones: [{ lo: 100, hi: 105, fill: "rgba(224,1,34,.18)" },
+            { lo: 95, hi: 100, fill: "rgba(224,161,0,.20)" }],
+    zoneLabels: [{ v: 102.5, text: "OVERFLOW 100%", color: "#8f0116", plain: true }] });
+  drawTrend($("trendTemp"), {
+    series: series.map((p) => ({ t: p.t, pv: p.T, sp: p.spT })),
+    ymin: 30, ymax: 75, band: 1, ticks: [35, 45, 55, 65, 75],
+    ticksAlt: [35, 55, 75], now, key: "T", timeAxis: true, previewPv: preview,
+    zones: [{ lo: 70, hi: 75, fill: "rgba(224,1,34,.18)" },
+            { lo: 67, hi: 70, fill: "rgba(224,161,0,.22)" },
+            { lo: 30, hi: 35, fill: "rgba(224,1,34,.18)" },
+            { lo: 35, hi: 38, fill: "rgba(224,161,0,.22)" }],
+    zoneLabels: [{ v: 72.5, text: "HIGH TRIP 70 °C", color: "#8f0116" },
+                 { v: 32.5, text: "LOW TRIP 35 °C", color: "#8f0116" }] });
+}
+
+// ---- persistence (reload resume, per roundId) ----
+const saveKey = (rid) => "moeterm-u210:" + (uid || "anon") + ":" + rid;
+function saveLocal() {
+  if (TEST || spectator || !roundKey || !game) return;
+  try {
+    localStorage.setItem(saveKey(roundKey), JSON.stringify({
+      state: serialize(game), series: series.slice(-700),
+      savedAt: Date.now() }));
+  } catch { /* quota/blocked: round continues, resume just won't */ }
+}
+function loadLocal(rid) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(saveKey(rid)) || "null");
+    if (!raw || !raw.state) return null;
+    const g = restore(raw.state);
+    if (!g || g.heat !== heat) return null;
+    return { game: g, series: Array.isArray(raw.series) ? raw.series : [] };
+  } catch { return null; }
+}
+addEventListener("visibilitychange", () => { if (document.hidden) saveLocal(); });
+addEventListener("beforeunload", saveLocal);
+
+// ---- round lifecycle ----
+function advanceGameTo(target) {
+  while (!game.done && game.t + DT <= target + 1e-9) {
+    stepGame(game, DT);
+    if (game.t - lastSample >= 0.2 - 1e-9 || game.done) {
+      lastSample = game.t;
+      const sp = spAt(game.sched, game.t);
+      series.push({ t: game.t, h: game.h + gauss(0.5),
+        T: game.T + gauss(0.15), spH: sp.h, spT: sp.T });
+      if (reporter && !spectator) reporter.sample({
+        pv: +game.h.toFixed(2), sp: sp.h,
+        temp: +game.T.toFixed(2), tempSp: sp.T }, game.t);
+    }
+  }
+}
+function finishRound() {
+  phase = game.cause ? "failed" : "finished";
+  setControlsEnabled(false);
+  const sc = scores(game);
+  if (game.cause) {
+    const names = { "overflow": "Overflow — level reached 100%",
+      "trip-high": "High temperature trip — 70 °C",
+      "trip-low": "Low temperature trip — 35 °C" };
+    showBanner(names[game.cause] + " · your round ended",
+      "No total for a failed round: finishers rank above failures, failures by survival time. Subscores at trip are diagnostic only. Other students keep playing — watch the board, and wait for the next round.",
+      "<b>Cause</b> " + game.cause.toUpperCase() +
+      "<br><b>Survived</b> " + fmt(game.survived, 1) + " s" +
+      "<br><b>Level / Temp</b> " + fmt(game.h) + " % / " + fmt(game.T) + " °C", true);
+  } else {
+    showBanner("Round " + heat + " finished — score " + Math.round(sc.total),
+      "Level " + Math.round(sc.sL) + " / 500 + temperature " + Math.round(sc.sT) +
+      " / 500 − travel penalty " + fmt(sc.pen, 0) + " (" + fmt(game.travel, 0) +
+      "% total valve travel)." +
+      (config.practiceRun ? " Practice re-run: shown live, not counted in standings or awards." :
+       heat === 2 ? " Next, Round 3: identical targets, ratio structure." :
+       heat === 3 ? " Compare Round 2 vs Round 3 — same targets; the gap is the structure." :
+       " Next, Round 2 lets two paired PI loops do the juggling."),
+      "<b>Error area</b> L " + fmt(game.softL, 0) + " %·s · T " + fmt(game.softT, 0) + " °C·s" +
+      "<br><b>Peaks</b> " + fmt(game.peakH, 0) + "% · " + fmt(game.lowT, 0) + "–" + fmt(game.peakT, 0) + " °C" +
+      "<br><b>Fastest Settle</b> " + (settleMetric(game) === null
+        ? "no settle-and-hold after rebound" : fmt(settleMetric(game), 1) + " s") +
+      " · <b>Least Overshoot</b> " + (overshootMetric(game) === null
+        ? "did not reach both bands after every step" : fmt(overshootMetric(game), 2)) +
+      " · <b>Smoothest</b> " + (smoothestQualifies(game)
+        ? "settled at rebound target" : "not settled at rebound target"), false);
+  }
+  $("brakeLine").innerHTML = game.cause
+    ? "Round ended by " + game.cause + " at " + fmt(game.survived, 1) +
+      " s. Your result is on the board; wait for your instructor."
+    : "Round complete. Results and awards appear on the board and in Activities.";
+  $("liveRegion").textContent = $("bannerTitle").textContent;
+  saveLocal(); renderAll();
+}
+function tick() {
+  if (phase === "countdown") {
+    const left = Math.ceil(-elapsedNow());
+    $("phasePill").textContent = "STARTING " + Math.max(left, 0);
+    $("clockPill").textContent = "1:50 LEFT";
+    if (elapsedNow() >= 0) beginRunning();
+    else { raf = requestAnimationFrame(tick); return; }
+  }
+  if (phase !== "running") return;
+  // Wall-clock integration in fixed substeps: a hidden/backgrounded
+  // tab does not pause the process; catch-up runs missed substeps.
+  advanceGameTo(clamp(elapsedNow(), game.t, DUR));
+  renderAll();
+  if (Date.now() - saveTimer > 2000) { saveTimer = Date.now(); saveLocal(); }
+  if (game.done) { finishRound(); return; }
+  raf = requestAnimationFrame(tick);
+}
+function beginRunning() {
+  phase = "running"; $("banner").hidden = true; $("hubLink").hidden = true;
+  setControlsEnabled(controlsLive());
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function enterRound() {
+  // First entry (or reload) into this roundId: restore saved state
+  // if present, else fresh state with retroactive late-entry charge.
+  heat = [1, 2, 3].includes(+config.heat) ? +config.heat : 1;
+  roundKey = config.roundId;
+  const saved = loadLocal(roundKey);
+  const elapsed = elapsedNow();
+  if (saved) {
+    game = saved.game; series = saved.series.length ? saved.series
+      : [{ t: 0, h: 50, T: 50, spH: 50, spT: 50 }];
+  } else {
+    game = createState(heat, validJitter(config.jitter210));
+    series = [{ t: 0, h: 50, T: 50, spH: 50, spT: 50 }];
+    if (elapsed > 0) applyLateEntry(game, Math.min(elapsed, DUR));
+    game.entryWallMs = Date.now();
+    game.entryProvisional = serverOffset === null;
+  }
+  lastSample = game.t;
+  enteredRound = roundKey;
+  buildControls();
+  if (game.done) { finishRound(); return; }
+  if (elapsed < 0) {
+    phase = "countdown"; setControlsEnabled(false);
+    showBanner("Get ready — Round " + heat + " " + HEATS[heat].mode,
+      "Controls unlock at the start. First target change comes a few seconds in (±4 s)." +
+      (config.practiceRun ? " This is a practice re-run: results shown live, not counted." : ""),
+      "<b>Duration</b> 110 s<br><b>Trips</b> 100% · 35 / 70 °C", false);
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    renderAll();
+  } else beginRunning();
+}
+function applyConfig(cfg) {
+  config = cfg || {};
+  const mine = config.activeActivity === "blending";
+  const st = mine ? config.roundState : "locked";
+  if (!mine || st === "locked" || !st) { showStandby(true); return; }
+  if (st === "armed") { enteredRound = null; roundKey = null; showStandby(false); return; }
+  if (st === "countdown" || st === "running") {
+    if (config.roundId && config.roundId !== enteredRound) enterRound();
+    else if (phase === "countdown" && elapsedNow() >= 0) beginRunning();
+    return;
+  }
+  if (st === "ended") {
+    if (phase === "running" || phase === "countdown") {
+      cancelAnimationFrame(raf);
+      if (game && !game.done) {
+        phase = "ended"; setControlsEnabled(false);
+        showBanner(config.endKind === "voided" || config.endKind === "aborted"
+          ? "Round discarded" : "Round ended",
+          config.endKind === "voided" || config.endKind === "aborted"
+            ? "Your instructor discarded this round — nothing recorded."
+            : "Your instructor ended the round. Results are on the board.",
+          "", false);
+        $("brakeLine").textContent = "Return to Activities for results and awards.";
+      }
+    }
+    $("hubLink").hidden = false;
+    renderAll();
+    return;
+  }
+  showStandby(true);
+}
+function reportData() {
+  const status = phase === "locked" ? "STANDBY" :
+    phase === "standby" ? "STANDBY" :
+    phase === "countdown" ? "COUNTDOWN" :
+    phase === "ended" ? (game && game.cause ? "FAILED" :
+      game && game.done ? "FINISHED" : "ENDED") :
+    statusOf(game, "RUNNING");
+  return { data: { ...metrics(game), status,
+      roundId: roundKey || "" }, t: game ? game.t : 0 };
+}
+function connText() {
+  if (TEST) return;
+  $("connStatus").textContent = spectator
+    ? "Spectator tab — Unit 210 is open in another tab on this laptop. This tab does not report."
+    : reporterOk === false
+      ? "Not connected — your round keeps running; tell your instructor if this stays."
+      : reporterOk === true ? "Reporting to the class board."
+      : "Connecting…";
+}
+
+// ---- tab lock (second tab spectator, takeover when stale) ----
+(function tabLock() {
+  const KEY = "moeterm-u210-tab";
+  function beat() {
+    try {
+      const now = Date.now();
+      const cur = JSON.parse(localStorage.getItem(KEY) || "null");
+      const mine = cur && cur.id === tabId;
+      if (!cur || mine || now - cur.ts > 4000) {
+        localStorage.setItem(KEY, JSON.stringify({ id: tabId, ts: now }));
+        if (spectator) {
+          spectator = false; connText();
+          if (config.roundId && (config.roundState === "running" ||
+              config.roundState === "countdown")) enterRound();
+          else setControlsEnabled(controlsLive());
+          if (reporter) reporter.start(() => reportData());
+        }
+      } else if (!spectator) {
+        spectator = true; connText();
+        setControlsEnabled(false);
+        if (reporter) reporter.stop();
+      }
+    } catch { /* storage blocked: single-tab assumption */ }
+  }
+  beat(); setInterval(beat, 1500);
+  addEventListener("beforeunload", () => {
+    try {
+      const cur = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (cur && cur.id === tabId) localStorage.removeItem(KEY);
+    } catch { /* ignore */ }
+  });
+})();
+
+let resizeT = null;
+addEventListener("resize", () => {
+  clearTimeout(resizeT); resizeT = setTimeout(renderAll, 120);
+});
+
+// ---- boot: test seeding or live Firebase ----
+resetPreview(+(params.get("round") || 1));
+showStandby(true);
+if (TEST) {
+  const round = [1, 2, 3].includes(+params.get("round")) ? +params.get("round") : 1;
+  const ph = params.get("phase") || "standby";
+  const tEnd = clamp(parseFloat(params.get("t") || "40"), 0, DUR);
+  config = { activeActivity: "blending", heat: round,
+    roundState: ph === "standby" ? "armed" : "running",
+    roundId: "test-round", startAt: Date.now(),
+    jitter210: { j0: "0", j1: "0", j2: "0", j3: "0" } };
+  serverOffset = 0;
+  if (ph === "standby") { applyConfig(config); }
+  else {
+    heat = round; roundKey = "test-round"; enteredRound = "test-round";
+    game = createState(round, [0, 0, 0, 0]);
+    series = [{ t: 0, h: 50, T: 50, spH: 50, spT: 50 }];
+    lastSample = 0; buildControls();
+    // Deterministic scripted play: coordinated manual / preset AUTO /
+    // one-sided trip, so screenshots and batteries are reproducible.
+    const strat = params.get("strategy") ||
+      (ph === "trip" ? "hot-only" : "coordinated");
+    phase = "running"; $("banner").hidden = true;
+    // Iterative (not recursive): float t can land 2e-12 short of tEnd
+    // with no whole DT left, which recursed forever (battery-found).
+    while (!game.done && game.t < tEnd - 1e-9) {
+      if (round === 1) {
+        const sp = spAt(game.sched, game.t);
+        if (strat === "hot-only") { game.uhT = 100; game.ucT = 50; }
+        else if (strat === "cold-only") { game.uhT = 50; game.ucT = 100; }
+        else if (strat === "nothing") { game.uhT = 50; game.ucT = 50; }
+        else { // coordinated: total feed for level, fraction for temp
+          const S = clamp(100 + 4 * (sp.h - game.h), 20, 180);
+          const x = clamp(50 + 2.2 * (sp.T - game.T), 5, 95);
+          game.uhT = clamp(S * x / 100, 0, 100);
+          game.ucT = clamp(S * (1 - x / 100), 0, 100);
+        }
+        if ($("hotValve")) { $("hotValve").value = game.uhT;
+          $("coldValve").value = game.ucT; }
+      }
+      const before = game.t;
+      advanceGameTo(Math.min(game.t + 0.5, tEnd));
+      if (game.t === before) break;
+    }
+    if (game.done) finishRound();
+    else { setControlsEnabled(!spectator); renderAll(); }
+  }
+  $("idName").textContent = "Preview";
+  $("idCode").textContent = "TEST";
+  $("roomChip").textContent = "Test mode";
+  $("connStatus").textContent = spectator
+    ? "Spectator tab — Unit 210 is open in another tab on this laptop. This tab does not report."
+    : "Test mode · Round " + round + " · " + ph;
+  // Test-only handle (never in live mode; practice __U210 removed).
+  window.__U210T = { applyConfig, reportData,
+    state: () => ({ phase, heat, t: game.t, cause: game.cause,
+      done: game.done, spectator, metrics: metrics(game) }),
+    setValves: (uh, uc) => { game.uhT = uh; game.ucT = uc; },
+    advance: (sec) => { advanceGameTo(Math.min(game.t + sec, DUR));
+      if (game.done) finishRound(); else renderAll(); } };
+} else {
+  (async () => {
+    try {
+      const [{ MoeFirebaseReporter, signInStudent }, { DEFAULT_ROOM },
+             { getDatabase, ref, onValue }] = await Promise.all([
+        import("./firebase-reporter.js"), import("./firebase-config.js"),
+        import("https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js")]);
+      const room = params.get("room") || DEFAULT_ROOM;
+      $("roomChip").textContent = "Room · " + room;
+      $("hubLink").href = "index.html?room=" + encodeURIComponent(room);
+      reporter = new MoeFirebaseReporter({ room, activity: "blending",
+        onIdentity: (id) => { if (id) {
+          $("idName").textContent = id.name || "Student";
+          $("idCode").textContent = reporter.displayCode; } },
+        onStatus: (ok) => { reporterOk = ok; connText(); } });
+      await reporter.init();
+      uid = reporter.uid || null;
+      const { db } = await signInStudent();
+      onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+        const off = snap.val();
+        if (Number.isFinite(off)) {
+          const wasNull = serverOffset === null;
+          serverOffset = off;
+          // Entry charged on a provisional clock: recompute exactly.
+          if (wasNull && game && game.entryProvisional &&
+              enteredRound && phase === "running") {
+            recomputeLateEntry(game, clamp(elapsedNow(), 0, DUR));
+            game.entryProvisional = false;
+          }
+          if (config.roundId && enteredRound !== config.roundId &&
+              ["countdown", "running"].includes(config.roundState))
+            applyConfig(config);
+        }
+      }, () => {});
+      setTimeout(() => {
+        if (serverOffset === null && !offsetWarned) {
+          offsetWarned = true; serverOffset = 0;
+          $("connStatus").textContent =
+            "Clock sync unavailable — using this laptop's clock; tell your instructor.";
+          if (config.roundId) applyConfig(config);
+        }
+      }, 15000);
+      onValue(ref(db, `rooms/${room}/config`),
+        (snap) => applyConfig(snap.val() || {}),
+        () => { $("connStatus").textContent =
+          "Config listener failed — reloading may help."; });
+      if (!spectator) reporter.start(() => reportData());
+      connText();
+    } catch (e) {
+      $("connStatus").textContent = "Load error: reload this page.";
+    }
+  })();
+}
+
+</script>
+</body>
+</html>

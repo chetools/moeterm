@@ -1,0 +1,141 @@
+/* MoeTerm shared valve-slider component — SINGLE SOURCE (2026-12-28).
+   Every range thumb/track, valve stem shading and read-only OP/replay
+   bar in shipped + practice pages comes from here. Practice pages
+   inline this file verbatim between MT-VALVE-SLIDER markers via
+   verify/sync_valve_slider.py; static-checks fail on any page-local
+   copy. Do not restate this geometry in a page.
+
+   ONE transform everywhere: a value v (0..100 %) sits at
+       x = r + v/100 * (W - 2r),   r = --thumb-w / 2
+   which is where both engines put the thumb centre (thumb travel is
+   inset by its radius at each end). --r is DERIVED from --thumb-w,
+   never set separately, so resizing the thumb cannot drift the
+   fill/gap/edge axis away from the thumb axis — the root cause of
+   the repeated bar/slider misalignment complaints.
+   Thumb = demand (--cmd), solid fill = actual stem (--stem),
+   hatched amber = gap still travelling, dark tick = stem edge.
+   Pages set only variables: --thumb-w, --track-h, --slider-h,
+   --valve-h, --bar-h, --fill/--fill-dark (service colour). */
+input[type="range"] {
+  --thumb-w: 34px; --track-h: 10px;
+  --fill: #e00122; --fill-dark: #b8011c;
+  -webkit-appearance: none; appearance: none;
+  flex: 1; height: var(--slider-h, 46px); min-width: 0;
+  background: transparent; border: none; padding: 0; margin: 0;
+  accent-color: var(--fill-dark); vertical-align: middle;
+}
+input[type="range"].cold, .valve-wrap.cold, .mt-bar.cold {
+  --fill: #1455a5; --fill-dark: #0d3f7d;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  box-sizing: border-box; height: var(--track-h);
+  background: var(--track-bg, #cfcfcf);
+  /* NO border: a 1px track border shifts Chromium thumb travel
+     inset to r+~1.3px and drops it ~1.1px (pixel-probed); the
+     outline is an inset shadow instead, geometry-neutral. */
+  border: 0; border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--track-line, #9a9a9a);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box;
+  width: var(--thumb-w); height: var(--thumb-w);
+  /* Centre thumb on track: (track - thumb)/2, minus Chromium's
+     half-pixel track-border rounding (pixel-probed, both engines). */
+  margin-top: calc((var(--track-h) - var(--thumb-w)) / 2
+    + var(--thumb-margin-adj, -0.5px));
+  border-radius: 50%; background: var(--fill);
+  border: var(--thumb-border, 3px) solid #fff;
+  box-shadow: 0 0 0 2px var(--fill-dark); cursor: pointer;
+}
+input[type="range"]::-moz-range-track {
+  box-sizing: border-box; height: var(--track-h);
+  background: var(--track-bg, #cfcfcf);
+  border: 0; border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--track-line, #9a9a9a);
+}
+input[type="range"]::-moz-range-progress { background: transparent; }
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb-w); height: var(--thumb-w);
+  border-radius: 50%; background: var(--fill);
+  border: var(--thumb-border, 3px) solid #fff;
+  box-shadow: 0 0 0 2px var(--fill-dark); cursor: pointer;
+}
+input[type="range"]:disabled::-webkit-slider-thumb {
+  background: #767676; box-shadow: 0 0 0 2px #595959; cursor: not-allowed;
+}
+input[type="range"]:disabled::-moz-range-thumb {
+  background: #767676; box-shadow: 0 0 0 2px #595959; cursor: not-allowed;
+}
+/* Valve wrap: native track transparent, .stem-track behind the input
+   is the visible base track, shaded by the one transform. */
+.valve-wrap {
+  position: relative; flex: 1; min-width: 0;
+  --thumb-w: 34px; --track-h: 10px;
+  --r: calc(var(--thumb-w) / 2);
+  --fill: #e00122; --fill-dark: #b8011c;
+  --stem: 50; --cmd: 50;
+}
+.valve-wrap.mini { --thumb-w: 22px; --thumb-margin-adj: 0px;
+  flex: 1 1 150px; min-width: 120px; }
+.valve-wrap input[type="range"] {
+  --thumb-w: inherit; --fill: inherit; --fill-dark: inherit;
+  --thumb-margin-adj: inherit;
+  position: relative; z-index: 2; width: 100%; display: block; margin: 0;
+  height: var(--valve-h, var(--slider-h, 46px));
+}
+.valve-wrap.mini input[type="range"] { height: var(--valve-mini-h, 26px); }
+.valve-wrap input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent; box-shadow: none;
+}
+.valve-wrap input[type="range"]::-moz-range-track {
+  background: transparent; box-shadow: none;
+}
+.valve-wrap input[type="range"]::-moz-range-progress { background: transparent; }
+.stem-track {
+  position: absolute; left: 0; right: 0; top: 50%;
+  transform: translateY(-50%); height: var(--track-h, 10px);
+  background: #cfcfcf; box-shadow: inset 0 0 0 1px #9a9a9a;
+  border-radius: 5px; overflow: hidden; pointer-events: none; z-index: 1;
+}
+.stem-fill {
+  position: absolute; left: 0; top: 1px; bottom: 1px;
+  width: calc(var(--r) + var(--stem) * (100% - 2 * var(--r)) / 100);
+  background: var(--fill);
+}
+.stem-gap {
+  position: absolute; top: 1px; bottom: 1px;
+  left: calc(var(--r) + min(var(--stem), var(--cmd)) * (100% - 2 * var(--r)) / 100);
+  width: calc((max(var(--stem), var(--cmd)) - min(var(--stem), var(--cmd)))
+    * (100% - 2 * var(--r)) / 100);
+  background: repeating-linear-gradient(45deg, #f2b01e 0 6px, #fde3a1 6px 12px);
+}
+.stem-edge, .cmd-edge {
+  position: absolute; top: 50%; z-index: 3; width: 3px; height: 18px;
+  transform: translate(-50%, -50%); background: #111;
+  border-radius: 1px; pointer-events: none;
+}
+.stem-edge { left: calc(var(--r) + var(--stem) * (100% - 2 * var(--r)) / 100); }
+.cmd-edge { left: calc(var(--r) + var(--cmd) * (100% - 2 * var(--r)) / 100); }
+.valve-wrap.mini .stem-edge, .valve-wrap.mini .cmd-edge { height: 16px; }
+.valve-wrap:has(input:disabled) .stem-fill { background: #9a9a9a; }
+/* Read-only bar (OP waterfall / replay mini-bar): same transform.
+   --thumb-w defaults 0 (tick axis = full width); set it to a mini
+   thumb width when the bar must align with a slider axis. Segment
+   children (.mt-seg) span --seg-a..--seg-b on the same axis. */
+.mt-bar {
+  position: relative; overflow: hidden;
+  --thumb-w: 0px; --r: calc(var(--thumb-w) / 2);
+  --fill: #e00122; --fill-dark: #b8011c;
+  --stem: 0; --cmd: 0;
+  height: var(--bar-h, 16px);
+  border: 1px solid #767676; border-radius: 2px; background: #ececec;
+  box-sizing: border-box;
+}
+.mt-bar .stem-fill, .mt-bar .stem-gap { top: 0; bottom: 0; }
+.mt-bar .stem-edge, .mt-bar .cmd-edge { height: 100%; }
+.mt-seg {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(var(--r) + var(--seg-a, 0) * (100% - 2 * var(--r)) / 100);
+  width: calc((var(--seg-b, 0) - var(--seg-a, 0)) * (100% - 2 * var(--r)) / 100);
+}
