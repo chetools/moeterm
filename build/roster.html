@@ -4851,14 +4851,22 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
   if (reason) { showActionError(localRefusal(reason)); return; }
   clearActionError();
   try {
+    let revealed = false;
     if (n === 4 && config.activeActivity === "pi-tuning" &&
         roundState() === "submit") {
       if (!await piRevealInner()) return;  // snapshot, then arm
+      revealed = true;
     }
-    const st = roundState();
+    const st = revealed ? "reveal" : roundState();
     const mine = config.activeActivity === "pi-tuning";
     const fresh = !mine || st === "ended";
     const captured = captureConfigIdentity();
+    // piRevealInner just wrote roundState submit -> reveal; the
+    // local config listener may not have delivered our own write
+    // yet, so capture the EXPECTED post-reveal identity. Capturing
+    // the stale "submit" made configStillMatches abort the first
+    // Stage 4 arm click against the fresh "reveal" (audit P1).
+    if (revealed) captured.roundState = "reveal";
     if (!await configStillMatches(`Arm Stage ${n}`, (freshCfg) =>
         (freshCfg.activeActivity || null) ===
           captured.activeActivity &&

@@ -1765,6 +1765,8 @@
   .auto-btn { padding: .5rem .9rem; font-weight: 900; background: #111;
     color: #fff; border: 2px solid #111; border-radius: 3px; cursor: pointer; }
   .auto-btn:disabled { opacity: .45; cursor: default; }
+  .auto-btn.locked { background: #555; border-color: #555; color: #fff;
+    cursor: not-allowed; }
   .auto-btn.submit { background: #0f5a26; border-color: #0f5a26; }
   .auto-read { grid-column: 1 / -1; font-size: .85rem; font-weight: 700;
     color: #222; font-variant-numeric: tabular-nums; }
@@ -2019,7 +2021,7 @@
           <output id="autoTauIVal">12</output></div>
         <button type="button" class="auto-btn" id="autoRun">▶ Run 45 s</button>
         <button type="button" class="auto-btn submit" id="autoSubmit" disabled>Submit best</button>
-        <div class="auto-read" id="autoRead">Set K<sub>c</sub>, press Run — the 45 s round plays back in ~3 s. Iterate, then submit your best score.</div>
+        <div class="auto-read" id="autoRead" role="status" aria-live="polite">Set K<sub>c</sub>, press Run — the 45 s round plays back in ~3 s. Iterate, then submit your best score.</div>
       </div>
       <div class="valve-ctl" id="valveCtl">
         <button class="step-btn" id="btnMinus" aria-label="Close valve 2 percent" disabled>−2</button>
@@ -2816,6 +2818,7 @@ let autoSubmitted = false;
 let autoPlaying = false;
 let autoRunCount = 0;
 let autoKey = null;       // roundId|heat the best belongs to
+let lastAutoLockReason = undefined; // last reason shown in autoRead
 let practiceHeat = null;  // solo practice selection (no room round)
 const urlHeat = +new URLSearchParams(location.search).get("heat");
 if ([1, 2, 3, 4].includes(urlHeat)) practiceHeat = urlHeat;
@@ -2835,6 +2838,53 @@ const autoLive = () => !!state && isAutoHeat(state.heat) &&
   !autoPlaying && !spectator && !removed &&
   ((phase === "RUNNING" && registered && !isPreviewState()) ||
    (!roomRoundActive() && practiceHeat === state.heat));
+// Why Run is locked, in plain student words — null when Run is live.
+// The button is aria-disabled (never `disabled`) while locked, so a
+// click can explain itself instead of silently doing nothing while
+// the copy says "press Run" (KC audit P1, 2026-12-30).
+function autoLockReason() {
+  if (autoLive()) return null;
+  if (autoPlaying) return "Run playing — watch the 45 s round play back.";
+  if (spectator)
+    return "Run is locked in this tab — another tab is controlling " +
+      "this round. Use that tab.";
+  if (removed)
+    return "Run is locked — you are not on the roster. Ask your " +
+      "instructor to add you back.";
+  if (roomRoundActive()) {
+    const rs = config.roundState;
+    const heatNo = state?.heat ?? config.heat ?? practiceHeat;
+    if (rs === "armed")
+      return `Waiting for your instructor to press Start — Run ` +
+        `unlocks when Round ${heatNo} starts. You can set ` +
+        `K_c now.`;
+    if (rs === "countdown")
+      return "Round starting — Run unlocks when the countdown ends.";
+    if (rs === "ended")
+      return "This round has ended — Run is locked. Wait for your " +
+        "instructor to arm the next round.";
+    if (!registered)
+      return "Run is locked — you are not registered for this " +
+        "round. Join from the activities page, or ask your " +
+        "instructor.";
+    return "Run is locked until the round is running for you.";
+  }
+  if (practiceHeat !== state?.heat)
+    return `Practice is set to Round ${practiceHeat ?? "—"} — ` +
+      `choose Round ${state?.heat} above to practise it.`;
+  return "Run is locked right now.";
+}
+const autoDefaultRead = (heatNo) => heatNo === 3
+  ? "Set K_c and τ_I, press Run — the 45 s round plays back " +
+    "in ~3 s. Iterate, then submit your best score."
+  : "Set K_c, press Run — the 45 s round plays back in ~3 s. " +
+    "Iterate, then submit your best score.";
+const autoBestSuffix = () => autoBest
+  ? ` Best ${Math.round(autoBest.score)} at ` +
+    `K_c=${autoBest.kc.toFixed(1)}` +
+    (autoBest.tauI !== null ? `, τ_I=${autoBest.tauI}` : "") +
+    (autoSubmitted ? " (submitted)." : ".")
+  : "";
 const autoStoreKey = () =>
   `moeterm-tank-auto-${room}-${reporter.uid || "anon"}-` +
   `${config.roundId || "practice"}-${state?.heat}`;
@@ -2869,16 +2919,35 @@ function syncAutoUI(heatNo) {
   if ($("valveMode").textContent !== modeText)
     $("valveMode").textContent = modeText;
   $("practiceBar").hidden = roomRoundActive();
+  let autoKeyChanged = false;
   if (auto && state) {
     const key = `${config.roundId || "practice"}|${heatNo}`;
     if (autoKey !== key) {
-      autoKey = key;
+      autoKey = key; autoKeyChanged = true;
       autoBest = null; autoSubmitted = false; autoRunCount = 0;
       loadAutoBest();
-      if (autoBest) updateAutoRead(null);
     }
   }
-  $("autoRun").disabled = !autoLive();
+  const live = autoLive();
+  const reason = live ? null : autoLockReason();
+  const runBtn = $("autoRun");
+  runBtn.disabled = false; // aria-disabled: locked clicks explain
+  runBtn.setAttribute("aria-disabled", String(!live));
+  runBtn.classList.toggle("locked", !live);
+  runBtn.textContent = autoPlaying ? "▶ Running…"
+    : live ? "▶ Run 45 s" : "🔒 Run locked";
+  runBtn.title = reason || "Run the 45 s round with these settings";
+  // autoRead ownership: refresh on round/mode transition (key
+  // change) or lock-reason change only — never on every tick, so a
+  // run result is not overwritten. A key change with no restored
+  // best resets the readout (no stale Submitted/Best, audit P2).
+  if (auto && state && !autoPlaying &&
+      (autoKeyChanged || reason !== lastAutoLockReason)) {
+    lastAutoLockReason = reason;
+    if (reason) $("autoRead").textContent = reason + autoBestSuffix();
+    else if (autoBest) updateAutoRead(null);
+    else $("autoRead").textContent = autoDefaultRead(heatNo);
+  }
   $("autoSubmit").disabled = !autoBest || autoSubmitted || autoPlaying;
   $("autoSubmit").textContent = autoSubmitted
     ? "Submitted ✓" : "Submit best";
@@ -2950,7 +3019,13 @@ $("autoTauI").addEventListener("input", (e) => {
   $("autoTauIVal").textContent = String(Math.round(+e.target.value));
 });
 $("autoRun").addEventListener("click", () => {
-  if (!autoLive()) return;
+  if (!autoLive()) {
+    const reason = autoLockReason();
+    lastAutoLockReason = reason;
+    $("autoRead").textContent =
+      (reason || "Run is locked right now.") + autoBestSuffix();
+    return;
+  }
   playAutoRun(simulateIdealAuto({
     heat: state.heat,
     kc: parseFloat($("autoKc").value),
