@@ -75,30 +75,29 @@ export const ACTIVITIES = [
     id: "disturbance-rejection",
     unit: 110,
     title: "Disturbance Rejection",
-    subtitle: "Hold 60% while the drain changes · Rounds 1–3 · Overflow ends that student's round",
+    subtitle: "Hold 60% while the drain changes · Rounds 1–2 · Overflow ends that student's round",
     page: "unit110.html",
     available: true,
     // SP fixed 60; target = closing SP. finalStepT = nominal last
     // disturbance (actual jittered instant travels in config);
     // finalK drives the Smoothest holding gate. Score differs from
-    // Unit 100: 1000 - 2*softIAE - 0.12*travel.
-    scoreCharge: 2.0, travelCharge: 0.12, settleSlack: 6,
+    // Unit 100: 1000 - 3.5*softIAE - 0.20*travel (charges scaled
+    // up when the rounds were trimmed 95/95/115 s -> 55/60 s,
+    // 2026-12-29; must match unit110-core SCORE/TRAVEL_CHARGE).
+    // settleSlack stays 6: it covers the +-6 s event jitter vs
+    // nominal finalStepT, which did not change.
+    scoreCharge: 3.5, travelCharge: 0.20, settleSlack: 6,
     heats: [
       { heat: 1, label: "Round 1 · drain measured (amber HV-102)",
-        target: 60, peakTarget: 60, finalStepT: 74, peakStepT: 74,
-        duration: 95, h0: 60, finalK: 1.10, measured: true,
-        events: [[16, 1.25], [46, 0.95], [74, 1.10]],
-        schedule: "hold 60% · drain changes ~16 s, ~46 s, ~74 s (amber HV-102 names it)" },
-      { heat: 2, label: "Round 2 · drain measured — ignore it and overflow",
-        target: 60, peakTarget: 60, finalStepT: 76, peakStepT: 76,
-        duration: 95, h0: 60, finalK: 0.95, measured: true,
-        events: [[16, 0.55], [48, 1.05], [76, 0.95]],
-        schedule: "hold 60% · drain changes ~16 s, ~48 s, ~76 s (amber HV-102 names it)" },
-      { heat: 3, label: "Round 3 · drain not shown — listen to the drips",
-        target: 60, peakTarget: 60, finalStepT: 96, peakStepT: 96,
-        duration: 115, h0: 60, finalK: 1.15, measured: false,
-        events: [[14, 0.68], [42, 1.25], [70, 0.88], [96, 1.15]],
-        schedule: "hold 60% · drain changes ~14 s, ~42 s, ~70 s, ~96 s (listen to the drips, watch them fall)" },
+        target: 60, peakTarget: 60, finalStepT: 42, peakStepT: 42,
+        duration: 55, h0: 60, finalK: 1.15, measured: true,
+        events: [[8, 1.30], [26, 0.72], [42, 1.15]],
+        schedule: "hold 60% · drain changes ~8 s, ~26 s, ~42 s (amber HV-102 names it)" },
+      { heat: 2, label: "Round 2 · drain not shown — listen to the drips",
+        target: 60, peakTarget: 60, finalStepT: 43, peakStepT: 43,
+        duration: 60, h0: 60, finalK: 0.85, measured: false,
+        events: [[8, 0.65], [25, 1.28], [43, 0.85]],
+        schedule: "hold 60% · drain changes ~8 s, ~25 s, ~43 s (listen to the drips, watch them fall)" },
     ],
     board: {
       sortBy: "rank", sortDir: "desc", plot: "dual",

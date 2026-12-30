@@ -124,7 +124,7 @@ check("tank-level registry unchanged", activityById("tank-level").available &&
   activityById("tank-level").heats.length === 3);
 check("110 wired, 210+300 unlocked v3.4.0, placeholder gone",
   activityById("disturbance-rejection").available &&
-  activityById("disturbance-rejection").heats.length === 3 &&
+  activityById("disturbance-rejection").heats.length === 2 &&
   activityById("blending").available &&
   activityById("distillation").available &&
   activityById("distillation").page === "unit300.html" &&

@@ -1863,8 +1863,8 @@
     when the drain opens, close it when the drain restricts.</p>
     <p><b>Actuator lag:</b> the stem travels after your slider.
     Move early; brake before the level gets there.</p>
-    <p><b>Rounds 1–2:</b> the amber HV-102 box names the drain.
-    <b>Round 3:</b> HV-102 is not named — listen to the drips
+    <p><b>Round 1:</b> the amber HV-102 box names the drain.
+    <b>Round 2:</b> HV-102 is not named — listen to the drips
     and watch them fall: faster and louder means the drain is
     more open.</p>
     <p>Touching 100% ends your round. Smooth, small trims beat
@@ -2586,7 +2586,7 @@ function enterRound(heatNo) {
 function applyConfig() {
   const mine = config.activeActivity === "disturbance-rejection";
   const rs = config.roundState || "locked";
-  const heatNo = [1, 2, 3].includes(config.heat) ? config.heat : 1;
+  const heatNo = [1, 2].includes(config.heat) ? config.heat : 1;
   if (mine && rs !== "locked") wasInRound = true;
   if (!mine || rs === "locked") {
     phase = "STANDBY";
@@ -2939,7 +2939,7 @@ function updateConnStatus() {
 }
 
 function reportState() {
-  const heatNo = state?.heat || ([1,2,3].includes(config.heat) ? config.heat : 1);
+  const heatNo = state?.heat || ([1,2].includes(config.heat) ? config.heat : 1);
   // Round 25 belt-and-braces: syncReporter() stops the reporter on
   // the next tick, but its timer could fire in between. A
   // provisional entry never emits its skewed metrics — presence
@@ -3013,8 +3013,8 @@ const ownMetricsText = () => {
     ` · raw error area ${m.iae.toFixed(1)} %·s.`;
 };
 const rulesText = (heatNo) =>
-  "Score = 1000 − 2 × shaded error area (error beyond ±2% of SP) " +
-  "− 0.12 × valve travel. " +
+  "Score = 1000 − 3.5 × shaded error area (error beyond ±2% of SP) " +
+  "− 0.20 × valve travel. " +
   "Touching 100% overflows and ends your round; overflowed students rank " +
   "below finishers, by survival time. Award definitions are on the " +
   "activity hub.";
@@ -3126,7 +3126,7 @@ function renderPhase() {
   updateConnStatus();
   const pill = $("phasePill");
   const heatNo = state?.heat || config.heat || 1;
-  const def = heatDef([1,2,3].includes(heatNo) ? heatNo : 1);
+  const def = heatDef([1,2].includes(heatNo) ? heatNo : 1);
   // Instructions: open in standby/countdown, collapsible while running.
   syncReveal();
   if (phase !== prevPhase) {
@@ -3633,7 +3633,7 @@ function drawTrend() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   const heatNo = state?.heat || noResultHeat ||
-    ([1,2,3].includes(config.heat) ? config.heat : 1), def = heatDef(heatNo), dur = def.duration;
+    ([1,2].includes(config.heat) ? config.heat : 1), def = heatDef(heatNo), dur = def.duration;
   const narrow = W < 560; // phone: shrink margins/labels, no collisions
   // Margins keep every label clear of plot lines and canvas borders:
   // left fits right-aligned "100 OVERFLOW", top fits the legend row
@@ -3994,7 +3994,7 @@ function announceValveChange() {
 }
 function render() {
   const heatNo = state?.heat || noResultHeat ||
-    ([1,2,3].includes(config.heat) ? config.heat : 1);
+    ([1,2].includes(config.heat) ? config.heat : 1);
   const def = heatDef(heatNo);
   const h = state?.h ?? def.h0;
   const sp = state ? spAt(heatNo, state.t, state.stepDelay)

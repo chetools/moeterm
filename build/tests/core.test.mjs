@@ -342,7 +342,7 @@ check("advance negative/zero dt no-op",
       .every(a=>a.available && a.page==="pi-tuning.html") &&
     ACTIVITIES.filter(a=>a.id==="disturbance-rejection")
       .every(a=>a.available && a.page==="unit110.html" &&
-        a.heats.length===3 && a.board) &&
+        a.heats.length===2 && a.board) &&
     ACTIVITIES.filter(a=>a.id==="blending")
       .every(a=>a.available && a.page==="unit210.html" &&
         a.heats.length===3 && a.board) &&

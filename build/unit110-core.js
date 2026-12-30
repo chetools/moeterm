@@ -2,15 +2,20 @@
 // Pure, DOM-free. Spec: UNIT110-SPEC.md + WIRING-PREMORTEM.md.
 // Pure-S valve (user 2026-12-27): demand -> 3x0.55 s lags -> 10%/s slew.
 export const SP = 60, DEADBAND = 2, SCORE_BASE = 1000;
-export const SCORE_CHARGE = 2.0, TRAVEL_CHARGE = 0.12;
+// Trimmed 2026-12-29 (muse_moeterm_mpc_u110_20261229_r1 Track B):
+// 3 rounds 95/95/115 s -> 2 punchy rounds 55/60 s, bigger drain
+// swings. Charges scaled ~proportionally to the shorter rounds
+// (mean 102 s -> 58 s, x1.77; rounded to clean numbers) so the
+// score spread survives: simulated do-nothing 371/104 (was
+// 640/488 at the old charges), reactive P2.5 ~745/680,
+// feedforward ~988, bang-bang <170.
+export const SCORE_CHARGE = 3.5, TRAVEL_CHARGE = 0.20;
 export const HOLD_U = 45.4, SPEED = 1.7, MAX_SUBSTEP = 0.05;
 export const ROUNDS = {
-  1: { heat: 1, duration: 95, measured: true,
-       events: [[16, 1.25], [46, 0.95], [74, 1.10]] },
-  2: { heat: 2, duration: 95, measured: true,
-       events: [[16, 0.55], [48, 1.05], [76, 0.95]] },
-  3: { heat: 3, duration: 115, measured: false,
-       events: [[14, 0.68], [42, 1.25], [70, 0.88], [96, 1.15]] },
+  1: { heat: 1, duration: 55, measured: true,
+       events: [[8, 1.30], [26, 0.72], [42, 1.15]] },
+  2: { heat: 2, duration: 60, measured: false,
+       events: [[8, 0.65], [25, 1.28], [43, 0.85]] },
 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const roundDef = (n) => {
@@ -18,6 +23,11 @@ export const roundDef = (n) => {
 };
 // Actual events: console jitters +-6 s at Start, carried in config as
 // map {e0:"t,k",...}. Validate/clamp defensively; fall back nominal.
+// Clamp window [max(2, t-6), min(duration-8, t+6)]: on the trimmed
+// rounds the bounds stay disjoint (R1 [2,14]/[20,32]/[36,47],
+// R2 [2,14]/[19,31]/[37,49]) so jitter can never reorder events,
+// and duration-8 binds on R1's last event (42+6=48 > 55-8=47),
+// guaranteeing >=8 s of recovery after the final disturbance.
 export function validEvents(n, raw) {
   const def = roundDef(n);
   let list = null;

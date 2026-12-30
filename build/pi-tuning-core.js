@@ -64,6 +64,60 @@ export function validTuning(kc, tauI) {
     kc >= KC_MIN && kc <= KC_MAX && tauI >= TAUI_MIN && tauI <= TAUI_MAX;
 }
 
+// ---- Shared plant: the ONE valve + tank model for PI and MPC ----
+// pi-tuning.html imports these instead of carrying its own copy, so
+// the page, the console re-simulation and the MPC benchmark can
+// never drift onto different physics.
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const clampOp = (v) => clamp(v, 0, 100);
+
+// Valve state: {lag:[x,x,x], op, rateSaturated}. Starts steady at
+// the given stem position. stepValve advances the pure-S actuator
+// lag (3 x tau=0.55 s) and the 10%/s stem slew by dt under a held
+// OP demand; returns the new stem position. Demand is NOT the stem:
+// the lag + slew are exactly what students must brake early for.
+export function newValve(stem) {
+  return { lag: [stem, stem, stem], op: stem, rateSaturated: false };
+}
+export function stepValve(valve, demand, dt) {
+  let lagIn = demand;
+  for (let k = 0; k < ACTUATOR_LAGS; k++) {
+    valve.lag[k] += (lagIn - valve.lag[k]) * (dt / ACTUATOR_LAG_TAU);
+    lagIn = valve.lag[k];
+  }
+  valve.rateSaturated = Math.abs(lagIn - valve.op) > VALVE_SLEW * dt;
+  valve.op += clamp(lagIn - valve.op, -VALVE_SLEW * dt, VALVE_SLEW * dt);
+  return valve.op;
+}
+
+// Tank: dh/dt = 5.0*(u/100) - 2.93*drain*sqrt(max(h,0)/100),
+// h,u in %. One explicit Euler step of dt (0.1 s everywhere).
+export function stepTank(h, op, drain, dt) {
+  return Math.max(0,
+    h + (5.0 * op / 100 - 2.93 * drain * Math.sqrt(Math.max(h, 0) / 100)) * dt);
+}
+
+// Steady valve that holds level h against drain multiplier d.
+// Used for the PI bias and the MPC trim estimate (never displayed
+// as a numeric steady-state readout to students).
+export const steadyValve = (h, drain = 1) =>
+  58.6 * drain * Math.sqrt(Math.max(h, 0) / 100);
+
+// Soft-IAE scoring increment: error inside the ±2% band is free.
+export const softIaeStep = (e, dt) => Math.max(0, Math.abs(e) - 2) * dt;
+export const scoreFromIae = (iae, overflowAt) =>
+  overflowAt !== null ? 0 : Math.max(0, 1000 - iae);
+
+// Schedule value at time t (last entry with ts <= t). Only the
+// current value is ever returned; callers cannot see future moves
+// through this helper's result.
+export function schedAt(sched, t, fallback) {
+  let v = fallback;
+  if (Array.isArray(sched)) for (const [ts, val] of sched)
+    if (t >= ts) v = val;
+  return v;
+}
+
 // Deterministic PI simulation of one test. Plant (tank-core):
 // dh/dt = 5.0*(u/100) - 2.93*drain*sqrt(max(h,0)/100), h,u in %.
 // Controller: OP = bias + Kc*(e + (1/tauI)*integral e dt), e = SP-PV,
@@ -74,17 +128,11 @@ export function simulatePiTest(test, kc, tauI) {
   if (!validTuning(kc, tauI)) return null;
   const dt = 0.1;
   let h = test.sp0, integral = 0, iae = 0, peak = h, overflowAt = null;
-  const bias = 58.6 * Math.sqrt(test.sp0 / 100);
-  let op = bias;  // actual stem position
-  const lag = [bias, bias, bias];  // S-lag states, steady at bias
+  const bias = steadyValve(test.sp0);
+  const valve = newValve(bias);  // stem + S-lag states, steady at bias
   const rows = [];
-  const schedAt = (sched, t, fallback) => {
-    let v = fallback;
-    if (Array.isArray(sched)) for (const [ts, val] of sched)
-      if (t >= ts) v = val;
-    return v;
-  };
-  const eventAt = test.stepAt ?? test.distAt ?? 0;
+  const scoreFrom = test.scoreFrom ?? test.stepAt ?? test.distAt ?? 0;
+  const scoreUntil = test.scoreUntil ?? Infinity;
   for (let i = 0; i <= Math.round(test.duration / dt); i++) {
     const t = i * dt;
     const sp = schedAt(test.spSchedule, t,
@@ -92,29 +140,148 @@ export function simulatePiTest(test, kc, tauI) {
     const drain = schedAt(test.distSchedule, t,
       (test.distAt != null && t >= test.distAt) ? test.dist : 1);
     const e = sp - h;
-    const opRaw = bias + kc * e + (kc / tauI) * integral;
-    const opDemand = Math.max(0, Math.min(100, opRaw));
-    let lagIn = opDemand;
-    for (let k = 0; k < ACTUATOR_LAGS; k++) {
-      lag[k] += (lagIn - lag[k]) * (dt / ACTUATOR_LAG_TAU);
-      lagIn = lag[k];
-    }
-    const rateSaturated = Math.abs(lagIn - op) > VALVE_SLEW * dt;
-    op += Math.max(-VALVE_SLEW * dt, Math.min(VALVE_SLEW * dt, lagIn - op));
-    rows.push({ t, h, sp, op, demand: opDemand });
+    const p = kc * e, iTerm = (kc / tauI) * integral;
+    const opRaw = bias + p + iTerm;
+    const opDemand = clampOp(opRaw);
+    const op = stepValve(valve, opDemand, dt);
+    rows.push({ t, h, sp, op, demand: opDemand,
+                p, i: iTerm, bias, sat: opRaw !== opDemand });
     if (overflowAt === null && h >= 100) overflowAt = t;
-    if (t >= eventAt) iae += Math.max(0, Math.abs(e) - 2) * dt;
+    if (t >= scoreFrom && t <= scoreUntil) iae += softIaeStep(e, dt);
     // Anti-windup: freeze while position- or rate-saturated and the
     // error drives the demand deeper past the actual stem.
-    if (!(((opRaw !== opDemand) || rateSaturated) &&
+    // (test.aw === false is the page's windup demo only.)
+    if (test.aw === false ||
+        !(((opRaw !== opDemand) || valve.rateSaturated) &&
           ((opDemand > op && e > 0) || (opDemand < op && e < 0))))
       integral += e * dt;
-    h += (5.0 * op / 100 - 2.93 * drain * Math.sqrt(Math.max(h, 0) / 100)) * dt;
-    h = Math.max(0, h);
+    h = stepTank(h, op, drain, dt);
     if (h > peak) peak = h;
   }
-  const score = overflowAt !== null ? 0 : Math.max(0, 1000 - iae);
-  return { rows, iae, score, peak, overflowAt };
+  return { rows, iae, score: scoreFromIae(iae, overflowAt), peak, overflowAt };
+}
+
+// ---- Fair S-curve MPC (Reveal "Watch MPC" + Rematch benchmark) ----
+// 100% fair, zero peeking, same plant as PI:
+//  * The controller sees only the CURRENT setpoint (held flat over
+//    the prediction horizon) and the measured level/stem. It never
+//    reads future SP steps or the true hidden drain multiplier;
+//    the true drain is used only by stepTank to advance the world.
+//  * Drain is estimated online (observer): invert the tank equation
+//    from the measured level change and the known stem position,
+//    low-pass filtered. Disturbances are detected from the level
+//    moving, exactly as a real controller would see them.
+//  * Every 0.2 s (and immediately when the current SP changes) it
+//    re-plans: candidate predictive OPdemand policies
+//    demand = clamp(trim_hat + Kp*e - Kd*rate) are rolled forward
+//    12 s through the exact shared stepValve/stepTank at dt=0.1 s,
+//    scored on soft-IAE + a small |e| centring term + terminal
+//    error + a demand-move penalty, and the best policy's first
+//    demand is applied. The Kd (braking) term is what makes the
+//    level land in an S-curve instead of overshooting: demand is
+//    cut while the level is still rising fast, because the plan
+//    can see the actuator lag + slew carrying the stem on.
+//  * Same demand clamp 0-100, same valve, same tank, same scoring
+//    as simulatePiTest. No lag-free manual shortcut.
+export const MPC_HORIZON_S = 12;
+export const MPC_CONTROL_DT = 0.2;
+// Candidate (Kp, Kd) braking policies: Kp %OP/%error, Kd %OP per
+// (%level/s). Kd/Kp is the braking look-ahead time (0.7/1.4/2.8 s).
+const MPC_POLICIES = Object.freeze(
+  [2, 3.5, 5, 7, 10, 14, 20, 30].flatMap((kp) =>
+    [0.7, 1.4, 2.8].map((r) => Object.freeze([kp, kp * r]))));
+
+export function simulateMpcTest(test) {
+  if (!test || !Number.isFinite(test.sp0) ||
+      !Number.isFinite(test.duration) || test.duration <= 0) return null;
+  const dt = 0.1;
+  const horizonSteps = Math.round(MPC_HORIZON_S / dt);
+  const controlEvery = Math.round(MPC_CONTROL_DT / dt);
+  const scoreFrom = test.scoreFrom ?? test.stepAt ?? test.distAt ?? 0;
+  const scoreUntil = test.scoreUntil ?? Infinity;
+  let h = test.sp0, iae = 0, peak = h, overflowAt = null;
+  const valve = newValve(steadyValve(test.sp0));
+  let drainHat = 1;             // nominal drain until observer says else
+  let demand = valve.op, rate = 0, prevSp = null, bestPolicy = 0;
+  const rows = [];
+  const predValve = newValve(0);  // scratch, reused: no per-plan allocs
+
+  // Roll one candidate policy 12 s ahead from the current measured
+  // state. spNow is held flat; drainHat is held flat. Neither the
+  // future schedule nor the true drain is visible in here.
+  // Prunes as soon as the partial cost cannot beat `limit`.
+  function policyCost(idx, spNow, trimHat, limit) {
+    const kp = MPC_POLICIES[idx][0], kd = MPC_POLICIES[idx][1];
+    predValve.lag[0] = valve.lag[0];
+    predValve.lag[1] = valve.lag[1];
+    predValve.lag[2] = valve.lag[2];
+    predValve.op = valve.op;
+    let ph = h, prate = rate;
+    let cost = 0.01 * Math.abs(
+      clampOp(trimHat + kp * (spNow - h) - kd * rate) - demand);
+    for (let j = 0; j < horizonSteps; j++) {
+      const dem = clampOp(trimHat + kp * (spNow - ph) - kd * prate);
+      const op = stepValve(predValve, dem, dt);
+      const nh = stepTank(ph, op, drainHat, dt);
+      prate = (nh - ph) / dt;
+      ph = nh;
+      const ae = Math.abs(spNow - ph);
+      cost += (Math.max(0, ae - 2) + 0.02 * ae) * dt;
+      if (ph > 96) cost += (ph - 96) * 50 * dt;  // stay off the rim
+      if (cost > limit) return cost;
+    }
+    const aeT = Math.abs(spNow - ph);
+    return cost + 2 * (Math.max(0, aeT - 2) + 0.1 * aeT);
+  }
+
+  function plan(spNow) {
+    const trimHat = steadyValve(spNow, drainHat);
+    // Settled on SP: trim demand to the estimated steady valve.
+    if (Math.abs(spNow - h) < 0.08 && Math.abs(rate) < 0.03)
+      return clampOp(trimHat);
+    // Previous winner first (warm start + pruning bound); a rival
+    // must beat it by a small hysteresis so demand does not chatter
+    // between near-equal policies.
+    let best = bestPolicy;
+    let bestCost = policyCost(bestPolicy, spNow, trimHat, Infinity);
+    for (let idx = 0; idx < MPC_POLICIES.length; idx++) {
+      if (idx === bestPolicy) continue;
+      const c = policyCost(idx, spNow, trimHat, bestCost - 0.03);
+      if (c < bestCost - 0.03) { bestCost = c; best = idx; }
+    }
+    bestPolicy = best;
+    const [kp, kd] = MPC_POLICIES[best];
+    return clampOp(trimHat + kp * (spNow - h) - kd * rate);
+  }
+
+  for (let i = 0; i <= Math.round(test.duration / dt); i++) {
+    const t = i * dt;
+    const sp = schedAt(test.spSchedule, t,
+      (test.stepAt != null && t >= test.stepAt) ? test.sp1 : test.sp0);
+    // True drain advances the world only; the controller below
+    // never receives it.
+    const drain = schedAt(test.distSchedule, t,
+      (test.distAt != null && t >= test.distAt) ? test.dist : 1);
+    if (i % controlEvery === 0 || sp !== prevSp) demand = plan(sp);
+    prevSp = sp;
+    const op = stepValve(valve, demand, dt);
+    rows.push({ t, h, sp, op, demand, drainHat,
+                bias: steadyValve(sp, drainHat), p: 0, i: 0,
+                sat: demand <= 0 || demand >= 100 });
+    if (overflowAt === null && h >= 100) overflowAt = t;
+    if (t >= scoreFrom && t <= scoreUntil) iae += softIaeStep(sp - h, dt);
+    const nh = stepTank(h, op, drain, dt);
+    // Drain observer: from measured level change + known stem only.
+    const dhdt = (nh - h) / dt;
+    const denom = 2.93 * Math.sqrt(Math.max(h, 0) / 100);
+    if (denom > 0.2)
+      drainHat += (clamp((5.0 * op / 100 - dhdt) / denom, 0.2, 2.5)
+                   - drainHat) * 0.35;
+    rate = dhdt;
+    h = nh;
+    if (h > peak) peak = h;
+  }
+  return { rows, iae, score: scoreFromIae(iae, overflowAt), peak, overflowAt };
 }
 
 // Combined evaluation of one tuning on both tests.

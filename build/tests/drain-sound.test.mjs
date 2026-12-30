@@ -31,10 +31,11 @@ const r2 = d.drainSoundParams(1.1).rate / d.drainSoundParams(1.0).rate;
 check("exponential rate", near(r1, r2, 1e-9));
 
 // kAt: baseline 1 before first event, steps at events.
-const ev = [[16, 1.25], [46, 0.95]];
+// (Trimmed Round 1 schedule; k=1.30 clamps to the k=1.25 rate.)
+const ev = [[8, 1.30], [26, 0.72], [42, 1.15]];
 check("kAt baseline/step", d.drainKAt(ev, 0) === 1 &&
-  d.drainKAt(ev, 15.9) === 1 && d.drainKAt(ev, 16) === 1.25 &&
-  d.drainKAt(ev, 50) === 0.95 && d.drainKAt([], 10) === 1);
+  d.drainKAt(ev, 7.9) === 1 && d.drainKAt(ev, 8) === 1.30 &&
+  d.drainKAt(ev, 30) === 0.72 && d.drainKAt([], 10) === 1);
 
 // Scheduler with a fake clock: no drips during countdown, first
 // drip at startAt, spacing follows rate, event steps the rate,
@@ -65,22 +66,22 @@ const sched = d.createDrainScheduler({
   onDrip: (x) => drips.push(x),
 });
 check("start accepts round", sched.start({
-  startAtMs: 5000, endAtMs: 5000 + 95000, events: ev }) === true);
+  startAtMs: 5000, endAtMs: 5000 + 55000, events: ev }) === true);
 clock.advanceTo(4999);
 check("silent during countdown", drips.length === 0);
 clock.advanceTo(5000);
 check("first drip at startAt, baseline k=1",
   drips.length === 1 && drips[0].k === 1 &&
   near(drips[0].rate, d.drainSoundParams(1).rate, 1e-9));
-clock.advanceTo(5000 + 16000);   // up to first event at 16 s
-const baseline = drips.filter((x) => x.elapsedSec < 16);
+clock.advanceTo(5000 + 8000);    // up to first event at 8 s
+const baseline = drips.filter((x) => x.elapsedSec < 8);
 const spacing = baseline[1].atMs - baseline[0].atMs;
 check("baseline spacing = 60/rate",
   near(spacing, 60000 / d.drainSoundParams(1).rate, 1));
-clock.advanceTo(5000 + 20000);   // past the k=1.25 event
-const fast = drips.filter((x) => x.elapsedSec >= 16);
-check("event steps rate+volume up", fast.length > 0 &&
-  fast.every((x) => x.k === 1.25 && near(x.rate, 240, 1e-9) &&
+clock.advanceTo(5000 + 12000);   // past the k=1.30 event
+const fast = drips.filter((x) => x.elapsedSec >= 8);
+check("event steps rate+volume up (clamped)", fast.length > 0 &&
+  fast.every((x) => x.k === 1.30 && near(x.rate, 240, 1e-9) &&
     near(x.volume, 3.2, 1e-9)));
 const beforeStop = drips.length;
 sched.stop();
@@ -103,16 +104,16 @@ check("invalid round rejected",
   sched2.running === false);
 // Joining mid-round (console reload): drips start immediately at
 // the current k, not from the baseline.
-const clock3 = fakeClock(5000 + 20000);
+const clock3 = fakeClock(5000 + 12000);
 const drips3 = [];
 const sched3 = d.createDrainScheduler({
   now: clock3.now, setTimer: clock3.setTimer,
   clearTimer: clock3.clearTimer, onDrip: (x) => drips3.push(x),
 });
-sched3.start({ startAtMs: 5000, endAtMs: 100000, events: ev });
-clock3.advanceTo(5000 + 20000);
+sched3.start({ startAtMs: 5000, endAtMs: 5000 + 55000, events: ev });
+clock3.advanceTo(5000 + 12000);
 check("mid-round join uses current k",
-  drips3.length === 1 && drips3[0].k === 1.25);
+  drips3.length === 1 && drips3[0].k === 1.30);
 
 // Student silent-drop rate (unit110-core) must equal teacher rate.
 let ratesMatch = true;
