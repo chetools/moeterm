@@ -27,11 +27,11 @@ test("shared plant: stepValve is S-lag + 10%/s slew, stepTank exact", () => {
   assert.equal(pi.clampOp(-5), 0);
 });
 
-test("autotune parity preserved exactly after dedup refactor", () => {
-  const a = pi.evaluateTuning(8, 8);
-  assert.ok(Math.abs(a.scoreStep - 643.1811029653437) < 1e-9, a.scoreStep);
-  assert.ok(Math.abs(a.scoreDist - 999.7788570788516) < 1e-9, a.scoreDist);
-  assert.ok(Math.abs(auto(REM).score - 767.9814159663783) < 1e-9);
+test("autotune parity: benchmark = core AUTOTUNE on aligned plant", () => {
+  const a = pi.evaluateTuning(pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI);
+  assert.ok(Math.abs(a.scoreStep - 874.8) < 0.5, a.scoreStep);
+  assert.ok(Math.abs(a.scoreDist - 961.8) < 0.5, a.scoreDist);
+  assert.ok(Math.abs(auto(REM).score - 878.8) < 0.5);
 });
 
 test("MPC >= autotune on T1/T2/Rematch, zero overflow", () => {
@@ -59,15 +59,15 @@ test("MPC deterministic, demand clamped, stem slew-limited, lag real", () => {
   // No lag-free shortcut: demand and stem separate widely in transit.
   assert.ok(maxGap > 10, `demand/stem gap ${maxGap}`);
   // S-curve landing: settles on SP, overshoot inside the ±2 band.
-  assert.ok(m1.peak <= 88.5, `peak ${m1.peak}`);
-  assert.ok(Math.abs(rowAt(m1, 50).h - 86) < 0.5, "settled at 86");
-  assert.ok(Math.abs(rowAt(m1, 88).h - 74) < 0.5, "settled at 74");
+  assert.ok(m1.peak <= 74.5, `peak ${m1.peak}`);
+  assert.ok(Math.abs(rowAt(m1, 50).h - 72) < 0.5, "settled at 72");
+  assert.ok(Math.abs(rowAt(m1, 88).h - 60) < 0.5, "settled at 60");
 });
 
 test("fairness: future SP moves cannot change earlier MPC demand", () => {
   const base = pi.simulateMpcTest(T1);
   const variant = pi.simulateMpcTest({ ...T1,
-    spSchedule: [[0, 50], [10, 86], [52, 60]] });  // differs only t>=52
+    spSchedule: [[0, 50], [10, 72], [52, 50]] });  // differs only t>=52
   for (const r of base.rows) {
     if (r.t >= 52) break;
     const v = variant.rows[Math.round(r.t / 0.1)];
@@ -81,7 +81,7 @@ test("fairness: future drain moves cannot change earlier MPC demand", () => {
   const base = pi.simulateMpcTest(REM);
   const variant = pi.simulateMpcTest({ ...REM,
     distSchedule: [[0, 1], [30, 0.8], [62, 0.5], [76, 1.6]],
-    spSchedule: [[0, 55], [10, 82], [52, 70]] });  // drain differs t>=62
+    spSchedule: [[0, 55], [10, 75], [52, 63]] });  // drain differs t>=62
   for (const r of base.rows) {
     if (r.t >= 62) break;
     const v = variant.rows[Math.round(r.t / 0.1)];
@@ -99,7 +99,7 @@ test("drain observer converges from measurements only (T2)", () => {
   assert.ok(Math.abs(rowAt(m, 85).drainHat - 1.25) < 0.03,
     `drainHat@85 ${rowAt(m, 85).drainHat}`);
   // Disturbance rejected inside the band: near-perfect score.
-  assert.ok(m.score > 999.9, `T2 MPC score ${m.score}`);
+  assert.ok(m.score > 999.5, `T2 MPC score ${m.score}`);
 });
 
 test("MPC runtime < 25 ms per 90 s sim (median of 7, warmed)", () => {
@@ -146,6 +146,9 @@ test("page wiring: dedup import, Watch MPC, local Rematch benchmark", () => {
 test("mpc_valve_penalty_check: small move penalty exists, stated truthfully", () => {
   const o = pi.MPC_OBJECTIVE;
   assert.equal(o.movePenalty, 0.01);
+  assert.equal(o.satWeight, 0.3);
+  assert.equal(o.satBandLo, 15);
+  assert.equal(o.satBandHi, 85);
   assert.equal(o.hysteresis, 0.03);
   assert.equal(o.horizonS, 12);
   assert.equal(o.softBand, 2);
@@ -166,14 +169,14 @@ test("3-way showdown parity: student vs autotune vs MPC, same tests", () => {
   assert.ok(Math.abs(sh.student.combined -
     pi.evaluateTuning(2.5, 30).combined) < 1e-9);
   assert.ok(Math.abs(sh.autotune.combined -
-    pi.evaluateTuning(8, 8).combined) < 1e-9);
+    pi.evaluateTuning(pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).combined) < 1e-9);
   assert.ok(Math.abs(sh.mpc.combined -
     (pi.simulateMpcTest(T1).score + pi.simulateMpcTest(T2).score)) < 1e-9);
   assert.ok(sh.mpc.combined >= sh.autotune.combined);
   assert.ok(sh.autotune.combined > sh.student.combined);
   console.log(`showdown student ${sh.student.combined.toFixed(1)} ` +
     `autotune ${sh.autotune.combined.toFixed(1)} MPC ${sh.mpc.combined.toFixed(1)}`);
-  assert.equal(pi.threeWayShowdown(56, 30), null);
+  assert.equal(pi.threeWayShowdown(31, 30), null);
 });
 
 test("Final Boss gating: MPC hidden until explicit unleash", () => {

@@ -25,7 +25,7 @@ check("KC lock reasons cover armed/ended/unregistered",
 check("KC locked click gives inline feedback, not silent return",
   tank.includes('lastAutoLockReason = reason;\n    $("autoRead").textContent ='));
 check("KC locked button copy says locked, live copy says Run",
-  tank.includes('"🔒 Run locked"') && tank.includes('"▶ Run 45 s"'));
+  tank.includes('"🔒 Run locked"') && tank.includes('"▶ Run 60 s"'));
 
 // P2: readout resets on round/mode key change even with no best.
 check("autoRead resets on key change without restored best",

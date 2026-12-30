@@ -3,12 +3,15 @@
 // One submitted (Kc, tauI) is evaluated on BOTH tests; ranking and the
 // reveal use these re-simulated scores, never client-reported scores.
 
-// Kc max 55 = 2.5 x Ku (Ku=22, findUltimateGain below): students
-// can push well past sustained oscillation into hard saturation
-// limit-cycling (2026-12-30 blow-up range; was 30 = 1.36 x Ku).
-export const KC_MIN = 0, KC_MAX = 55;          // %OP per %error (slider range)
+import { oscillationStats } from "./tank-core.js";
+export { oscillationStats };
+
+// Kc max 30 = 2.5 x Ku (Ku~12 on the aligned plant,
+// findUltimateGain below): students can push well past sustained
+// oscillation into hard saturation limit-cycling.
+export const KC_MIN = 0, KC_MAX = 30;          // %OP per %error (slider range)
 export const TAUI_MIN = 1, TAUI_MAX = 180;   // reset time, s (min 1: integral blow-up)
-export const AUTOTUNE = Object.freeze({ kc: 8, tauI: 8 }); // IMC vicinity search, S plant
+export const AUTOTUNE = Object.freeze({ kc: 3, tauI: 8 }); // constrained search (sat 2.9% step / 0% dist, comb ~1837)
 export const VALVE_SLEW = 10;  // %OP/s max valve slew (user decision 2026-12-27)
 // Pure S distributed lag (user decision 2026-12-27, workshop-wide):
 // 3 first-order lags in series, no true deadtime. On screen: "actuator lag".
@@ -43,7 +46,7 @@ export const piTransitionLegal = (from, to) =>
 export const U200_STAGES = Object.freeze([
   Object.freeze({ stage: 1, id: "p-only", mode: "p",
     label: "Stage 1 · Lagged P-Only (find Ku)",
-    knobs: Object.freeze(["kc"]), simHorizonS: 45, softWindowS: 90,
+    knobs: Object.freeze(["kc"]), simHorizonS: 90, softWindowS: 90,
     submittable: false }),
   Object.freeze({ stage: 2, id: "manual-pi", mode: "pi",
     label: "Stage 2 · Lagged Manual PI",
@@ -135,9 +138,9 @@ export const U200_REVEAL_MANUAL = Object.freeze({
 // students — they practise on these exact tests.
 export const PI_TESTS = Object.freeze([
   Object.freeze({ id: "step",
-    label: "Setpoint step 50% → 86% at 10 s, then down to 74% at 52 s",
-    sp0: 50, sp1: 86, stepAt: 10, distAt: null, dist: 1, duration: 90,
-    spSchedule: Object.freeze([[0, 50], [10, 86], [52, 74]]),
+    label: "Setpoint step 50% → 72% at 10 s, then down to 60% at 52 s",
+    sp0: 50, sp1: 72, stepAt: 10, distAt: null, dist: 1, duration: 90,
+    spSchedule: Object.freeze([[0, 50], [10, 72], [52, 60]]),
     distSchedule: Object.freeze([[0, 1]]) }),
   Object.freeze({ id: "dist",
     label: "Drain disturbance at SP 60%: drain ×0.62 at 14 s, " +
@@ -151,10 +154,10 @@ export const PI_TESTS = Object.freeze([
 // rematch is not easier than what students practised on. The
 // autotune benchmark on it is recomputed, never hard-coded stale.
 export const PI_REMATCH = Object.freeze({ id: "rematch",
-  label: "Rematch: SP 55% → 82% at 10 s, down to 70% at 52 s; " +
+  label: "Rematch: SP 55% → 75% at 10 s, down to 63% at 52 s; " +
     "drain ×0.8 at 30 s, back to normal at 62 s, ×1.15 at 76 s",
-  sp0: 55, sp1: 82, stepAt: 10, distAt: 30, dist: 0.8, duration: 90,
-  spSchedule: Object.freeze([[0, 55], [10, 82], [52, 70]]),
+  sp0: 55, sp1: 75, stepAt: 10, distAt: 30, dist: 0.8, duration: 90,
+  spSchedule: Object.freeze([[0, 55], [10, 75], [52, 63]]),
   distSchedule: Object.freeze([[0, 1], [30, 0.8], [62, 1], [76, 1.15]]) });
 
 export function validTuning(kc, tauI) {
@@ -188,11 +191,18 @@ export function stepValve(valve, demand, dt) {
   return valve.op;
 }
 
-// Tank: dh/dt = 5.0*(u/100) - 2.93*drain*sqrt(max(h,0)/100),
-// h,u in %. One explicit Euler step of dt (0.1 s everywhere).
+// Tank: dh/dt = 10.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100),
+// h,u in %. SAME plant as Unit 100 (tank-core ALPHA/BETA) — the
+// holistic audit (2026-12-30) found Unit 200 running at half
+// speed (5.0/2.93), which starved the valve: OP pegged at 100%
+// for 12+ s on the old 50->86% step and hid Kc sensitivity.
+// Holding valve is unchanged (same ratio). One explicit Euler
+// step of dt (0.1 s everywhere).
+export const PLANT_ALPHA = 10.0, PLANT_BETA = 5.86;
 export function stepTank(h, op, drain, dt) {
   return Math.max(0,
-    h + (5.0 * op / 100 - 2.93 * drain * Math.sqrt(Math.max(h, 0) / 100)) * dt);
+    h + (PLANT_ALPHA * op / 100 -
+         PLANT_BETA * drain * Math.sqrt(Math.max(h, 0) / 100)) * dt);
 }
 
 // Steady valve that holds level h against drain multiplier d.
@@ -217,7 +227,7 @@ export function schedAt(sched, t, fallback) {
 }
 
 // Deterministic PI simulation of one test. Plant (tank-core):
-// dh/dt = 5.0*(u/100) - 2.93*drain*sqrt(max(h,0)/100), h,u in %.
+// dh/dt = 10.0*(u/100) - 5.86*drain*sqrt(max(h,0)/100), h,u in %.
 // Controller: OP = bias + Kc*(e + (1/tauI)*integral e dt), e = SP-PV,
 // bias = u_ss(sp0) = 58.6*sqrt(sp0/100). Anti-windup: conditional
 // integration — integral frozen while OP saturated and error drives
@@ -306,6 +316,10 @@ export const MPC_CONTROL_DT = 0.2;
 //        h<100 is NOT a hard planner constraint — overflow is
 //        scored 0 by the shared scoring, and the rim term keeps
 //        plans off it)
+//      + sum of 0.3*max(0, demand-85, 15-demand)*dt
+//                                               (saturation-band
+//        penalty: plans that peg the valve pay, so MPC keeps OP
+//        headroom instead of flat-lining at the rails)
 //      + 2*(max(0,|eT|-2) + 0.1*|eT|)          (terminal error).
 // So YES, a valve-move penalty exists beyond the hard constraints
 // (demand clamp 0-100%, actuator lag + 10%/s slew in the plant):
@@ -318,6 +332,7 @@ export const MPC_OBJECTIVE = Object.freeze({
   rimThreshold: 96, rimWeight: 50,
   terminalWeight: 2, terminalCentreWeight: 0.1,
   movePenalty: 0.01, hysteresis: 0.03,
+  satBandLo: 15, satBandHi: 85, satWeight: 0.3,
   demandMin: 0, demandMax: 100, slewPerS: VALVE_SLEW,
 });
 // Candidate (Kp, Kd) braking policies: Kp %OP/%error, Kd %OP per
@@ -363,6 +378,9 @@ export function simulateMpcTest(test) {
       const ae = Math.abs(spNow - ph);
       cost += (Math.max(0, ae - MPC_OBJECTIVE.softBand) +
         MPC_OBJECTIVE.centreWeight * ae) * dt;
+      cost += MPC_OBJECTIVE.satWeight * Math.max(0,
+        dem - MPC_OBJECTIVE.satBandHi,
+        MPC_OBJECTIVE.satBandLo - dem) * dt;
       if (ph > MPC_OBJECTIVE.rimThreshold)  // stay off the rim
         cost += (ph - MPC_OBJECTIVE.rimThreshold) *
           MPC_OBJECTIVE.rimWeight * dt;
@@ -414,9 +432,9 @@ export function simulateMpcTest(test) {
     const nh = stepTank(h, op, drain, dt);
     // Drain observer: from measured level change + known stem only.
     const dhdt = (nh - h) / dt;
-    const denom = 2.93 * Math.sqrt(Math.max(h, 0) / 100);
+    const denom = PLANT_BETA * Math.sqrt(Math.max(h, 0) / 100);
     if (denom > 0.2)
-      drainHat += (clamp((5.0 * op / 100 - dhdt) / denom, 0.2, 2.5)
+      drainHat += (clamp((PLANT_ALPHA * op / 100 - dhdt) / denom, 0.2, 2.5)
                    - drainHat) * 0.35;
     rate = dhdt;
     h = nh;
@@ -433,8 +451,8 @@ export function simulateMpcTest(test) {
 // time of the pure-S actuator lag (3 x 0.55 s). Measured on the
 // exact shared plant; pinned by tests.
 export const PLANT_MODEL = Object.freeze({
-  kp: 2.65,    // %PV per %OP
-  tau: 55.8,   // s
+  kp: 2.70,    // %PV per %OP (measured +10% OP step test)
+  tau: 29.6,   // s (measured 63.2% rise time, aligned plant)
   theta: 1.65, // s (3 x 0.55 s actuator lags)
 });
 
@@ -442,9 +460,9 @@ export const PLANT_MODEL = Object.freeze({
 //   Kc   = tau / (Kp * (lambda + theta))
 //   tauI = min(tau, 4 * (lambda + theta))
 // lambda = desired closed-loop time constant (s); smaller is
-// faster/more aggressive. Default lambda=5 s gives Kc 3.17,
+// faster/more aggressive. Default lambda=5 s gives Kc ~1.65,
 // tauI 26.6 s — a strong start students then fine-tune, not the
-// searched optimum (autotune Kc 8 / tauI 8 s still beats it).
+// searched optimum (autotune still beats it).
 export function imcInitialTuning(lambda = 5) {
   if (!Number.isFinite(lambda) || lambda <= 0) return null;
   const { kp, tau, theta } = PLANT_MODEL;
@@ -455,16 +473,17 @@ export function imcInitialTuning(lambda = 5) {
 }
 
 // Ultimate gain Ku for P-only control on the lagged tank, found by
-// scanning Kc on a long single step (50% -> 86% at 10 s, 240 s):
+// scanning Kc on a long single step (50% -> 72% at 10 s, 240 s):
 // Ku is the smallest Kc whose level oscillation is SUSTAINED
 // (peak-to-peak >= 2% in the last 30 s), not merely ringing that
-// decays. On this plant Ku = 22 %OP/%error: below it P-only
-// settles with offset, at/above it the actuator lag sustains a
-// limit cycle (demand saturates, so amplitude stays bounded and
-// the tank does not overflow — students can safely find it).
+// decays. On the aligned plant Ku ~ 12 %OP/%error: below it
+// P-only settles with offset, at/above it the actuator lag
+// sustains a limit cycle (demand saturates, so amplitude stays
+// bounded and the tank does not overflow — students can safely
+// find it).
 export function findUltimateGain() {
-  const test = { sp0: 50, sp1: 86, stepAt: 10, duration: 240,
-    spSchedule: [[0, 50], [10, 86]], distSchedule: [[0, 1]],
+  const test = { sp0: 50, sp1: 72, stepAt: 10, duration: 240,
+    spSchedule: [[0, 50], [10, 72]], distSchedule: [[0, 1]],
     scoreFrom: 10 };
   const amp = (rows, a, b) => {
     let lo = Infinity, hi = -Infinity;
@@ -478,7 +497,7 @@ export function findUltimateGain() {
     const rows = simulatePOnlyTest(test, kc).rows;
     const tailAmp = amp(rows, 210, 240);
     if (tailAmp >= 2)
-      return { ku: kc, tailAmp, offset: 86 - rows[rows.length - 1].h };
+      return { ku: kc, tailAmp, offset: 72 - rows[rows.length - 1].h };
   }
   return { ku: null, tailAmp: 0, offset: null };
 }

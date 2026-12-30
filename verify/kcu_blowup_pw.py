@@ -197,11 +197,11 @@ with sync_playwright() as pw:
     p = ctx.new_page(); wire(p, "practice")
     p.goto(f"{BASE}/tank.html?heat=2"); p.wait_for_timeout(2200)
     mx = p.eval_on_selector("#autoKc", "e=>e.max")
-    check("R2 Kc slider max=60", mx == "60", mx)
-    set_slider(p, "#autoKc", "60")
+    check("R2 Kc slider max=30", mx == "30", mx)
+    set_slider(p, "#autoKc", "30")
     for i in (1, 2):
         p.click("#autoRun"); p.wait_for_timeout(3400)
-        check(f"R2 Kc=60 run {i} scores, no SYNCING CLOCK",
+        check(f"R2 Kc=30 run {i} scores, no SYNCING CLOCK",
               f"Run {i}" in txt(p, "#autoRead")
               and not body_has(p, "SYNCING CLOCK")
               and not body_has(p, "Syncing the round clock"),
@@ -213,9 +213,9 @@ with sync_playwright() as pw:
     p.click('[data-practice="3"]'); p.wait_for_timeout(900)
     mn = p.eval_on_selector("#autoTauI", "e=>e.min")
     check("R3 tauI slider min=1", mn == "1", mn)
-    set_slider(p, "#autoKc", "60"); set_slider(p, "#autoTauI", "1")
+    set_slider(p, "#autoKc", "30"); set_slider(p, "#autoTauI", "1")
     p.click("#autoRun"); p.wait_for_timeout(3400)
-    check("R3 Kc=60 tauI=1 run scores, no SYNCING CLOCK",
+    check("R3 Kc=30 tauI=1 run scores, no SYNCING CLOCK",
           "Run 1" in txt(p, "#autoRead")
           and not body_has(p, "SYNCING CLOCK"), txt(p, "#autoRead")[:160])
     p.close()
@@ -247,7 +247,7 @@ with sync_playwright() as pw:
     teacher.wait_for_timeout(1500); student.wait_for_timeout(6500)
     check("classroom R2 Run live after Start",
           run_state(student)["aria"] == "false", run_state(student))
-    set_slider(student, "#autoKc", "60")
+    set_slider(student, "#autoKc", "30")
     for i in (1, 2, 3):
         student.click("#autoRun"); student.wait_for_timeout(3400)
         check(f"classroom R2 run {i}: no SYNCING CLOCK false lock",
@@ -267,14 +267,14 @@ with sync_playwright() as pw:
           and not body_has(student, "SYNCING CLOCK"),
           txt(student, "#autoRead")[:160])
 
-    # U200 bounds: Kc slider to 55, tauI log slider down to 1 s
+    # U200 bounds: Kc slider to 30, tauI log slider down to 1 s
     u = ctx.new_page(); wire(u, "u200")
     u.goto(f"{BASE}/pi-tuning.html?test=1&stage=2"); u.wait_for_timeout(2500)
     mx = u.eval_on_selector("#kc", "e=>e.max")
-    check("U200 Kc slider max=55", mx == "55", mx)
-    set_slider(u, "#kc", "55"); u.wait_for_timeout(600)
-    check("U200 Kc=55 accepted (readout 55)",
-          "55" in txt(u, "#kcVal"), txt(u, "#kcVal"))
+    check("U200 Kc slider max=30", mx == "30", mx)
+    set_slider(u, "#kc", "30"); u.wait_for_timeout(600)
+    check("U200 Kc=30 accepted (readout 30)",
+          "30" in txt(u, "#kcVal"), txt(u, "#kcVal"))
     set_slider(u, "#ti", "0"); u.wait_for_timeout(600)
     check("U200 tauI slider bottom = 1 s",
           txt(u, "#tiVal").strip().startswith("1"), txt(u, "#tiVal"))

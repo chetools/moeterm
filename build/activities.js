@@ -3,20 +3,21 @@
 // and board setup. Frozen design: TANK-SPEC.md §2, §4, §6.
 import { HEATS, finalSp, peakSp, finalStepT, peakStepT }
   from "./tank-core.js";
+import { PI_TESTS, AUTOTUNE, KC_MAX, TAUI_MIN, TAUI_MAX }
+  from "./pi-tuning-core.js";
 
 // A46 denser schedules: peak then down. `target` stays the CLOSING
 // target (finalError/settle); peakTarget drives the label and Best
 // Recovery. Explicit step instants travel with the registry so the
 // console never parses them back out of the schedule string.
-// 7-step interactive (2026-12-30): R1 manual ideal, R2 set-and-run
-// P-only ideal, R3 set-and-run PI ideal (same SP schedule as R1 so
-// only the controller changes), R4 manual lagged S-curve valve.
+// R1 manual ideal, R2 set-and-run P-only lagged, R3 set-and-run
+// PI lagged (60 s two-hold schedule), R4 manual lagged S-curve.
 // label stays the pinned peak->close form; shortLabel is the
 // console step name; mode/valve mirror tank-core HEATS.
 const TANK_SHORT = {
   1: "R1 · Manual Ideal 45s",
-  2: "R2 · Auto P-Only Ideal 45s",
-  3: "R3 · Auto PI Ideal 45s",
+  2: "R2 · Auto P-Only Lagged 60s",
+  3: "R3 · Auto PI Lagged 60s",
   4: "R4 · Manual Lagged 45s",
 };
 const tankHeats = Object.values(HEATS).map((def) => ({
@@ -36,15 +37,16 @@ const tankHeats = Object.values(HEATS).map((def) => ({
   // Targets and the step WINDOW are disclosed; the exact first-step
   // instant inside 3-6 s is randomized per round (config.stepDelay)
   // and is not announced. Later steps are at fixed, disclosed
-  // instants. All rounds 45 s; strings mirror tank-core HEATS
-  // exactly (R1-R3: 30->55@~4->35@16->60@28->42@37; R4:
-  // 40->68@~4->48@16->75@28->55@37).
+  // instants. Strings mirror tank-core HEATS exactly (R1:
+  // 30->55@~4->35@16->60@28->42@37, 45 s; R2/R3: 30->55@~4->
+  // 42@34, 60 s, real lagged valve; R4: 40->68@~4->48@16->75@28
+  // ->55@37, 45 s).
   schedule: def.heat === 4
     ? "start 40% → 68% sometime 3–6 s after the start → 48% at 16 s → 75% at 28 s → down to 55% at 37 s · real lagged valve — brake early"
     : def.heat === 2
-      ? "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s · set Kc, then run — P-only leaves a steady-state offset"
+      ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set Kc, then run — real lagged valve, P-only leaves a steady-state offset"
       : def.heat === 3
-        ? "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s · set Kc + τI, then run — integral action erases the offset"
+        ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set Kc + τI, then run — real lagged valve, integral action erases the offset"
         : "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s",
 }));
 
@@ -53,7 +55,7 @@ export const ACTIVITIES = [
     id: "tank-level",
     unit: 100,
     title: "Tank Level Control",
-    subtitle: "LIC-101 · R1 Manual Ideal → R2 Auto P-Only → R3 Auto PI → R4 Manual Lagged · 45 s each · Overflow ends that student's round",
+    subtitle: "LIC-101 · R1 Manual Ideal 45s → R2 Auto P-Only Lagged 60s → R3 Auto PI Lagged 60s → R4 Manual Lagged 45s · Overflow ends that student's round",
     page: "tank.html",
     available: true,
     heats: tankHeats,
@@ -153,10 +155,11 @@ export const ACTIVITIES = [
     available: true,
     heats: [],
     experiment: {
-      tests: [
-        { id: "step", label: "Test 1 · setpoint step 50% → 86% at 10 s, then down to 74% at 52 s", duration: 90 },
-        { id: "dist", label: "Test 2 · drain disturbance at SP 60%: drain ×0.62 at 14 s, back to normal at 48 s, ×1.25 at 68 s", duration: 90 },
-      ],
+      // Derived from pi-tuning-core so labels/durations can
+      // never drift from the simulated tests.
+      tests: PI_TESTS.map((t, i) => ({
+        id: t.id, label: `Test ${i + 1} · ${t.label}`,
+        duration: t.duration })),
       phases: ["experiment", "submit", "reveal", "rematch"],
       // 4 instructor-armable stages (7-step interactive,
       // 2026-12-30): ids/labels mirror pi-tuning-core U200_STAGES
@@ -171,8 +174,8 @@ export const ACTIVITIES = [
         "Stage 3 · IMC Starter + Fine-Tune",
         "Stage 4 · Showdown"],
       finalBoss: "instructor-unleash-stage4",
-      kcRange: [0, 55], tauIRange: [1, 180],
-      autotune: { kc: 8, tauI: 8 },
+      kcRange: [0, KC_MAX], tauIRange: [TAUI_MIN, TAUI_MAX],
+      autotune: { kc: AUTOTUNE.kc, tauI: AUTOTUNE.tauI },
       combinedScoreMax: 2000,
     },
     board: {

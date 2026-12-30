@@ -600,6 +600,22 @@ footer {
     .tune-ctl input[type="range"]{--slider-h:38px;--valve-h:38px;}
     .op-strip{margin-top:.3rem;padding:.22rem .6rem;}
     #connStatus{margin-top:.2rem;}
+    #trend{min-height:180px;}
+  }
+  /* Short desktop (1280x720): expBar wraps to 172px and clips the
+     trend card (canvas 140px in a 108px card). Compress chrome,
+     never the trend (holistic audit 2026-12-30). */
+  @media (max-height:760px){
+    #expBar{font-size:.76rem !important;line-height:1.3;}
+    #expBar button{min-height:28px !important;padding:.12rem .5rem;}
+    #expScaffoldLog{line-height:1.3;}
+    .valve-row{padding:.25rem .8rem .2rem;}
+    .tune-head .tval{font-size:1.3rem;}
+    .tune-ctl .step-btn{height:30px;}
+    .tune-ctl input[type="range"]{--slider-h:30px;--valve-h:30px;}
+    .op-strip{font-size:.8rem;margin-top:.2rem;}
+    #connStatus{display:none;}
+    #trend{min-height:160px;}
   }
   @media (max-width:760px){ #trend{min-height:170px;} }
   @media (max-width:760px){
@@ -710,7 +726,7 @@ footer {
     </div>
     <div class="at-card">
       <h3>3 · Brute-force search near IMC</h3>
-      <p>Simulate <b>both tests</b> (Test 1 SP 50&rarr;86&rarr;74%; Test 2 drain
+      <p>Simulate <b>both tests</b> (Test 1 SP 50&rarr;72&rarr;60%; Test 2 drain
       &times;0.62&rarr;&times;1&rarr;&times;1.25, anti-windup on) over a
       K<sub>c</sub> &times; τ<sub>I</sub> grid around IMC; colour = combined score
       (max 2000), &times; = IMC, ring = best found. Overflow scores zero on that test.</p>
@@ -735,7 +751,7 @@ footer {
       ranked student; it was tuned offline on the exact model, and that advantage is disclosed.</div>
     </div>
     <div class="at-card">
-      <h3 id="boardTrendTitle">Top student vs autotune — Test 1 trend (SP 50→86→74%)</h3>
+      <h3 id="boardTrendTitle">Top student vs autotune — Test 1 trend (SP 50→72→60%)</h3>
       <canvas id="boardCv"></canvas>
       <p id="boardTrendNote">Black: top student · Purple dashed: autotune PI · Red: SP.
       Same plant, same step, same scoring.</p>
@@ -748,7 +764,7 @@ footer {
         <span class="big" id="arcTop">—</span> <span id="arcTopName">top student</span><br>
         One tuning, scored on both tests.</div>
       <div class="arc-box ghost"><b>3 · AUTOTUNE BENCHMARK</b><br>
-        <span class="big" id="arcAuto">—</span> K<sub>c</sub> 8 · τ<sub>I</sub> 8 s<br>
+        <span class="big" id="arcAuto">—</span> K<sub>c</sub> 3 · τ<sub>I</sub> 8 s<br>
         Searched offline on the exact model.</div>
       <div class="arc-box boss"><b>4 · FINAL BOSS · MPC</b><br>
         <span class="big" id="arcBoss">???</span> <span id="arcBossNote">not yet unleashed</span><br>
@@ -795,7 +811,7 @@ footer {
       <h3>Manual vs autotuned PI — same tank, same schedule (Unit 100 Round 4, 45 s lagged: SP 40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s)</h3>
       <canvas id="raceCv" style="width:100%;height:calc(100% - 96px);display:block;"></canvas>
       <p><b>Black:</b> simulated manual valve run (score <b id="raceManualScore">—</b>) ·
-      <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 8, τ<sub>I</sub> 8 s (score <b id="raceAutoScore">—</b>) ·
+      <b>Purple dashed:</b> autotuned PI controller, K<sub>c</sub> 3, τ<sub>I</sub> 8 s (score <b id="raceAutoScore">—</b>) ·
       <b>Red:</b> setpoint. Same plant, same step, same scoring.
       The controller never gets distracted, never brakes late, and
       repeats its best move every second. Manual trace is a simulation, not a recorded student.</p>
@@ -805,7 +821,7 @@ footer {
 <div id="expBar" style="display:none;gap:.45rem .6rem;align-items:center;flex-wrap:wrap;margin-bottom:.55rem;
     background:#fff7e6;border:1px solid #b97d00;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#4d3400;">
     <span style="white-space:nowrap;" id="expTitle">EXPERIMENT — unlimited trials</span>
-    <button id="expTest1" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 1 · SP 50→86→74%</button>
+    <button id="expTest1" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 1 · SP 50→72→60%</button>
     <button id="expTest2" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 2 · Drain ×0.62→×1→×1.25</button>
     <span id="expScores" style="white-space:nowrap;">This tuning: — + — = —</span>
     <span id="expBest" style="white-space:nowrap;">Best so far: —</span>
@@ -905,10 +921,10 @@ footer {
           <div class="tune-head"><span class="name">K<sub>c</sub> · PROPORTIONAL GAIN <span class="unit">%OP per %error</span></span><span class="tval" id="kcVal">1.80</span></div>
           <div class="tune-ctl">
             <button class="step-btn" id="kcMinus" aria-label="Decrease Kc">&minus;</button>
-            <input type="range" id="kc" min="0" max="55" step="0.05" value="1.8" aria-label="Proportional gain Kc, 0 to 55">
+            <input type="range" id="kc" min="0" max="30" step="0.05" value="1.8" aria-label="Proportional gain Kc, 0 to 30">
             <button class="step-btn" id="kcPlus" aria-label="Increase Kc">+</button>
           </div>
-          <div class="tune-scale"><span>0 · No reaction</span><span>27</span><span>55 · Blow up</span></div>
+          <div class="tune-scale"><span>0 · No reaction</span><span>15</span><span>30 · Blow up</span></div>
         </div>
         <div class="tune-block">
           <div class="tune-head"><span class="name">τ<sub>I</sub> <span class="unit">SECONDS PER REPEAT</span></span><span class="tval" id="tiVal">45 s</span></div>
@@ -933,13 +949,13 @@ footer {
     <h3>Math &amp; Optimization</h3>
     <div id="mathStage"><h4>Stage 1 · Lagged P-Only</h4>
     <p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p>
-    <p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 22
-    the actuator lag sustains oscillation. 45 s Set-and-Run horizon
-    inside the teacher-paced 90 s window.</p></div>
+    <p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 11.5
+    the actuator lag sustains oscillation. Full 90 s horizon:
+    both SP steps (50→72→60%) occur.</p></div>
     <details id="mathDrawer"><summary>Equations so far</summary>
     <p>The friendly version of exactly what this page simulates — no hidden tricks.</p>
     <h4>The tank (one equation)</h4>
-    <p class="eq">dh/dt = 5.0·(u/100) − 2.93·drain·√(h/100)</p>
+    <p class="eq">dh/dt = 10.0·(u/100) − 5.86·drain·√(h/100)</p>
     <p>h = level %, u = actual valve stem %. Open the valve and the level
     rises; the drain pulls harder the fuller the tank is (√h). The stem
     itself lags your demand: three 0.55 s lags in series (the S-curve
@@ -954,9 +970,9 @@ footer {
     K<sub>u</sub> the lag sustains oscillation.</p>
     <h4>IMC starting values (Stage 3)</h4>
     <p class="eq">K<sub>c</sub> = τ / (K<sub>p</sub>(λ+θ)),&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ))</p>
-    <p>From the step-test model K<sub>p</sub> = 2.65 %/%, τ = 55.8 s,
+    <p>From the step-test model K<sub>p</sub> = 2.70 %/%, τ = 29.6 s,
     θ = 1.65 s (the actuator lag), with closed-loop speed λ = 5 s:
-    K<sub>c</sub> ≈ 3.17, τ<sub>I</sub> ≈ 26.6 s. A model-based
+    K<sub>c</sub> ≈ 1.65, τ<sub>I</sub> ≈ 26.6 s. A model-based
     <i>start</i> for fine-tuning — not the searched optimum.</p>
     <h4>The Final Boss: MPC optimization</h4>
     <p>Every 0.2 s, MPC plans 12 s ahead through the <i>same</i> lagged
@@ -965,7 +981,8 @@ footer {
     in the plan) and estimates the drain online from level movement —
     it never peeks at future SP or drain moves.</p>
     <p class="eq">minimise&nbsp; Σ [max(0,|e|−2) + 0.02|e|]·Δt
-      + rim penalty + terminal error + 0.01·|Δdemand|</p>
+      + rim penalty + saturation-band penalty + terminal error
+      + 0.01·|Δdemand|</p>
     <ul>
       <li>Tracking: error outside the ±2% band costs full price; inside
       it, a gentle 0.02·|e| centring pull remains.</li>
@@ -973,6 +990,9 @@ footer {
       not a hard wall. Touching 100% still scores zero, for everyone.</li>
       <li>Terminal: ending the 12 s plan off-target costs extra, so it
       brakes <i>before</i> SP instead of overshooting.</li>
+      <li>Saturation band: demand outside 15–85% pays
+      0.3 per %OP beyond the band, per second — MPC keeps valve
+      headroom instead of flat-lining at a rail.</li>
       <li>Valve moves: yes, there is a small move penalty —
       0.01 per %OP of first-move demand change, plus +0.03
       hysteresis a rival policy must beat. It stops demand jitter;
@@ -991,7 +1011,7 @@ footer {
 <footer class="tank-footer"><span class="version-stamp" data-moeterm-version title="MoeTerm version"></span></footer>
 
 <script type="module">
-import {simulatePiTest,simulatePOnlyTest,simulateMpcTest,stepValve,stepTank,newValve,imcInitialTuning,threeWayShowdown,U200_STAGES,u200StageGate,resolveShowdown,U200_REVEAL_MANUAL}
+import {simulatePiTest,simulatePOnlyTest,simulateMpcTest,stepValve,stepTank,newValve,imcInitialTuning,threeWayShowdown,U200_STAGES,u200StageGate,resolveShowdown,U200_REVEAL_MANUAL,AUTOTUNE,PI_TESTS,PI_REMATCH,KC_MAX,oscillationStats}
   from './pi-tuning-core.js';
 (function(){
 window.__u200StageGate=u200StageGate;window.__resolveShowdown=resolveShowdown;window.__U200_STAGES=U200_STAGES;
@@ -1118,21 +1138,21 @@ addEventListener('resize',function(){draw();});
 function scoreOf(sim){return sim.ovf!==null?0:Math.max(0,1000-sim.iae);}
 function testState(which){
  return which===1
-  ? {sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,aw:true}
+  ? {sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:90,aw:true}
   : {sp0:60,sp1:60,spStep:null,distT:14,dist:0.62,distSchedule:[[0,1],[14,0.62],[48,1],[68,1.25]],scoreFrom:14,endT:90,aw:true};}
 function combinedOf(kc,ti){
  var s1=scoreOf(simulate(testState(1),kc,ti));
  var s2=scoreOf(simulate(testState(2),kc,ti));
  return {s1:s1,s2:s2,combined:s1+s2};}
 function rematchState(){
- return {sp0:55,sp1:82,spStep:10,schedule:[[0,55],[10,82],[52,70]],scoreFrom:10,
+ return {sp0:55,sp1:75,spStep:10,schedule:[[0,55],[10,75],[52,63]],scoreFrom:10,
   distT:30,dist:0.8,distSchedule:[[0,1],[30,0.8],[62,1],[76,1.15]],endT:90,aw:true};}
 function competitorTuning(){
  var c=(window.__PI&&window.__PI.competitor)||null;
- return (c&&isFinite(c.kc)&&isFinite(c.tauI))?c:{kc:8,tauI:8};}
+ return (c&&isFinite(c.kc)&&isFinite(c.tauI))?c:{kc:AUTOTUNE.kc,tauI:AUTOTUNE.tauI};}
 var AUTOTUNE_SCORES=null;
 function autotuneScores(){
- if(!AUTOTUNE_SCORES)AUTOTUNE_SCORES=combinedOf(8,8);
+ if(!AUTOTUNE_SCORES)AUTOTUNE_SCORES=combinedOf(AUTOTUNE.kc,AUTOTUNE.tauI);
  return AUTOTUNE_SCORES;}
 /* Rematch benchmark choice is LOCAL to this laptop: competitor PI
    (teacher-armed tuning) or the fixed fair MPC. It changes only
@@ -1147,7 +1167,7 @@ function applyRematchBenchmark(){
    var mpcSim=simulateMpc(rematchState());
    STATE.competitorRows=mpcSim.rows;STATE.competitorLabel='MPC';
    brake.innerHTML=
-     'Rematch: unseen SP 55% → 82% at 10 s, down to 70% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
+     'Rematch: unseen SP 55% → 75% at 10 s, down to 63% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
      'Purple dashed: MPC benchmark (local, not recorded), scored '+
      Math.round(scoreOf(mpcSim))+' — beat it. Same valve lag/slew and scoring as your PI; '+
      'it estimates the drain online and never sees future SP or drain moves. Live retuning allowed; your trace redraws with your tuning.';
@@ -1156,7 +1176,7 @@ function applyRematchBenchmark(){
    var compSim=simulate(rematchState(),comp.kc,comp.tauI);
    STATE.competitorRows=compSim.rows;STATE.competitorLabel='Competitor';
    brake.innerHTML=
-     'Rematch: unseen SP 55% → 82% at 10 s, down to 70% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
+     'Rematch: unseen SP 55% → 75% at 10 s, down to 63% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
      'Purple dashed: competitor K<sub>c</sub> '+comp.kc+', τ<sub>I</sub> '+comp.tauI+' s, scored '+
      Math.round(scoreOf(compSim))+' — beat it. Live retuning allowed; your trace redraws with your tuning.';
  }
@@ -1167,10 +1187,10 @@ function applyRematchBenchmark(){
    b.style.background=on?'#e00122':'';b.style.color=on?'#fff':'';});
 }
 var STATES={
- 0:{kind:'standby',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.2,ti:60,phase:'STANDBY · PREVIEW',phaseClass:'pill',clock:'WAITING',
+ 0:{kind:'standby',sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:90,kc:1.2,ti:60,phase:'STANDBY · PREVIEW',phaseClass:'pill',clock:'WAITING',
     mode:'AUTO · PREVIEW — NOT SCORED',locked:false,
-    banner:['Standby — preview your tuning','This is a practice simulation of Test 1 (SP 50% → 86% at 10 s, down to 74% at 52 s). Drag K<sub>c</sub> and τ<sub>I</sub>, or run Autotune (standby only), and watch PV and OP respond. Nothing here is scored.'],
-    brake:'Preview: Test 1 SP steps 50% → 86% at 10 s, down to 74% at 52 s. Find tuning that is fast without saturating OP.',
+    banner:['Standby — preview your tuning','This is a practice simulation of Test 1 (SP 50% → 72% at 10 s, down to 60% at 52 s). Drag K<sub>c</sub> and τ<sub>I</sub>, or run Autotune (standby only), and watch PV and OP respond. Nothing here is scored.'],
+    brake:'Preview: Test 1 SP steps 50% → 72% at 10 s, down to 60% at 52 s. Find tuning that is fast without saturating OP.',
     note:'Preview redraws the response.'},
  1:{sp0:50,sp1:70,spStep:10,endT:36,kc:1.8,ti:45,clock:'0:54 LEFT',
     mode:'AUTO · LIVE TUNING',locked:false,
@@ -1181,45 +1201,45 @@ var STATES={
     mode:'AUTO · LIVE TUNING',locked:false,disturbance:true,
     brake:'SP stays at 60%. Drain ×0.62 at 14 s, back to normal at 48 s, ×1.25 at 68 s — your PI tuning, not your hand, must reject each move.',
     note:'Tuning rejects the disturbance.'},
- 3:{sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:40,kc:2.5,ti:30,clock:'0:50 LEFT',
+ 3:{sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:40,kc:2.5,ti:30,clock:'0:50 LEFT',
     mode:'AUTO · TUNING LOCKED',locked:true,
-    brake:'SP steps 50% → 86% at 10 s, down to 74% at 52 s, and your tuning is locked. Overshoot now is the integral you chose — no rescue.',
+    brake:'SP steps 50% → 72% at 10 s, down to 60% at 52 s, and your tuning is locked. Overshoot now is the integral you chose — no rescue.',
     note:'Committed tuning; sliders locked.'},
  4:{sp0:50,sp1:88,spStep:10,endT:26.5,kc:4.5,ti:15,aw:false,clock:'1:04 LEFT',
     mode:'AUTO · LIVE TUNING',locked:false,
-    brake:'K<sub>c</sub> 4.5, τ<sub>I</sub> 15 s, anti-windup OFF (demo): OP pinned at 100%, integral still winding. With anti-windup on, this same tuning peaks near 88%.',
+    brake:'K<sub>c</sub> 4.5, τ<sub>I</sub> 15 s, anti-windup OFF (demo): OP pinned at 100%, integral still winding — it overflows. With anti-windup on, this same tuning peaks near 89%.',
     note:'AW off demo: windup visible early.'},
- 5:{kind:'autotune',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'AUTOTUNE',phaseClass:'pill',clock:'STANDBY',
+ 5:{kind:'autotune',sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'AUTOTUNE',phaseClass:'pill',clock:'STANDBY',
     mode:'AUTO · AUTOTUNE',locked:false,
     brake:'Autotune: step test, first-order fit, IMC start, brute-force search around it.',
     note:'Step test → FOPDT → IMC → search.'},
- 6:{kind:'board',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:2.5,ti:30,phase:'FINAL BOARD',phaseClass:'pill',clock:'UNIT 200 COMPLETE',
+ 6:{kind:'board',sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:90,kc:2.5,ti:30,phase:'FINAL BOARD',phaseClass:'pill',clock:'UNIT 200 COMPLETE',
     mode:'AUTO · PI',locked:true,
     brake:'Final board: top student vs the autotune benchmark score.',
     note:'Autotune benchmark, not ranked.'},
- 7:{sp0:55,sp1:82,spStep:10,schedule:[[0,55],[10,82],[52,70]],scoreFrom:10,
+ 7:{sp0:55,sp1:75,spStep:10,schedule:[[0,55],[10,75],[52,63]],scoreFrom:10,
     distT:30,dist:0.8,distSchedule:[[0,1],[30,0.8],[62,1],[76,1.15]],
     endT:90,kc:2.5,ti:30,clock:'90 s TEST',
     mode:'AUTO · LIVE TUNING · REMATCH',locked:false,disturbance:true,rematch:true,
     brake:'Rematch.',
     note:'Rematch: unseen two-move scenario vs the competitor tuning.'},
- 8:{kind:'replay',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:45,kc:8,ti:8,phase:'REPLAY',phaseClass:'pill',clock:'REPLAY',
+ 8:{kind:'replay',sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:45,kc:AUTOTUNE.kc,ti:AUTOTUNE.tauI,phase:'REPLAY',phaseClass:'pill',clock:'REPLAY',
     mode:'AUTOTUNE TUNING · LOCKED',locked:true,
     brake:'Watch autotune run Test 1.',
     note:'Watch autotune run: replay on the student screen.'},
- 9:{kind:'servant',sp0:50,sp1:50,spStep:null,endT:0,kc:8,ti:8,phase:'YOU ARE THE OPERATOR',phaseClass:'pill',clock:'NO CLOCK · NO SCORE',
+ 9:{kind:'servant',sp0:50,sp1:50,spStep:null,endT:0,kc:AUTOTUNE.kc,ti:AUTOTUNE.tauI,phase:'YOU ARE THE OPERATOR',phaseClass:'pill',clock:'NO CLOCK · NO SCORE',
     mode:'AUTOTUNE SERVING · YOU DEMAND SP',locked:true,schedule:[[0,50]],distSchedule:[[0,1]],
-    brake:'Demand any level from 20% to 92%. You never touch the valve — the autotuned PI controller (K<sub>c</sub> 8, τ<sub>I</sub> 8 s) is your servant. Try demanding 88%, then restrict the drain.',
+    brake:'Demand any level from 20% to 92%. You never touch the valve — the autotuned PI controller (K<sub>c</sub> 3, τ<sub>I</sub> 8 s) is your servant. Try demanding 88%, then restrict the drain.',
     note:'Your tuned PI controller: student demands setpoints, controller serves.'},
- 10:{kind:'race',sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,kc:8,ti:8,phase:'MANUAL vs AUTOTUNE',phaseClass:'pill',clock:'SAME TEST',
+ 10:{kind:'race',sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,kc:AUTOTUNE.kc,ti:AUTOTUNE.tauI,phase:'MANUAL vs AUTOTUNE',phaseClass:'pill',clock:'SAME TEST',
     mode:'AUTOTUNE PI',locked:true,
     brake:'Manual vs autotuned PI on the Unit 100 Round 4 lagged schedule you played by hand (45 s): 40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s.',
     note:'Manual vs autotune: same-test head-to-head.'},
- 11:{kind:'experiment',sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'EXPERIMENT',phaseClass:'pill',clock:'TEACHER ENDS THE WINDOW',
+ 11:{kind:'experiment',sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:90,kc:1.8,ti:45,phase:'EXPERIMENT',phaseClass:'pill',clock:'TEACHER ENDS THE WINDOW',
     mode:'AUTO · LIVE TUNING',locked:false,
-    brake:'Experiment freely: Test 1 SP 50% → 86% at 10 s, down to 74% at 52 s; Test 2 drain ×0.62 at 14 s, normal at 48 s, ×1.25 at 68 s. One tuning, scored on both tests.',
+    brake:'Experiment freely: Test 1 SP 50% → 72% at 10 s, down to 60% at 52 s; Test 2 drain ×0.62 at 14 s, normal at 48 s, ×1.25 at 68 s. One tuning, scored on both tests.',
     note:'Experiment: unlimited trials, submit best tuning.'},
- 12:{kind:'replay',mpc:true,sp0:50,sp1:86,spStep:10,schedule:[[0,50],[10,86],[52,74]],scoreFrom:10,endT:45,kc:8,ti:8,phase:'REPLAY · MPC',phaseClass:'pill',clock:'REPLAY',
+ 12:{kind:'replay',mpc:true,sp0:50,sp1:72,spStep:10,schedule:[[0,50],[10,72],[52,60]],scoreFrom:10,endT:45,kc:AUTOTUNE.kc,ti:AUTOTUNE.tauI,phase:'REPLAY · MPC',phaseClass:'pill',clock:'REPLAY',
     mode:'MPC · PREDICTIVE · LOCKED',locked:true,
     brake:'Watch MPC run Test 1.',
     note:'Watch MPC run: fair predictive control on the student screen.'}
@@ -1291,7 +1311,10 @@ function refresh(){
    ' percent, actual stem '+fmt(cur.op,1)+' percent');
  var sat=document.getElementById('satNote');
  sat.textContent=STATE.mpc?'MPC · 12 s LOOKAHEAD · CURRENT SP ONLY — NO PEEKING AT FUTURE SP OR DRAIN'
-   :cur.sat?(STATE.aw===false?'OP SATURATED — INTEGRAL WINDING (AW OFF)':'OP SATURATED — ANTI-WINDUP HOLDING INTEGRAL'):'OP NOT SATURATED';
+   :cur.sat?(pOnly?'OP SATURATED — P-ONLY: NO INTEGRAL TO WIND UP'
+     :STATE.aw===false?'OP SATURATED — INTEGRAL WINDING (AW OFF)'
+     :'OP SATURATED — ANTI-WINDUP HOLDING INTEGRAL')
+   :(pOnly?'OP NOT SATURATED · P-ONLY (τI = ∞)':'OP NOT SATURATED');
  sat.className='sat'+(!STATE.mpc&&cur.sat?' on':'');
  var liq=document.getElementById('liquid'), H=238*pv/100;
  liq.setAttribute('y',(348-H).toFixed(1)); liq.setAttribute('height',H.toFixed(1));
@@ -1334,12 +1357,12 @@ function setHeat(n){
    if(STATE.mpc){RP.speed=4;
      document.getElementById('rpSpeed').textContent='Speed 4×';}
    document.getElementById('brakeText').innerHTML=STATE.mpc
-     ? 'Watch MPC run Test 1 on the same screen you played: SP 50% → 86% at 10 s, down to 74% at 52 s. '+
+     ? 'Watch MPC run Test 1 on the same screen you played: SP 50% → 72% at 10 s, down to 60% at 52 s. '+
        'Orange: OP demand it plans 12 s ahead · Grey dashed: lagged valve stem · Black: tank level. '+
        'Fair: same actuator lag, slew and scoring as your PI; it sees only the current SP and estimates the drain online — no peeking at future moves. '+
        'Its final score is '+Math.round(mpcScores().s1)+' (autotune PI: '+Math.round(autotuneScores().s1)+').'
-     : 'Watch autotune run Test 1 on the same screen you played: SP 50% → 86% at 10 s, down to 74% at 52 s, '+
-     'K<sub>c</sub> 8, τ<sub>I</sub> 8 s. Its final score is '+Math.round(autotuneScores().s1)+'.';
+     : 'Watch autotune run Test 1 on the same screen you played: SP 50% → 72% at 10 s, down to 60% at 52 s, '+
+     'K<sub>c</sub> 3, τ<sub>I</sub> 8 s. Its final score is '+Math.round(autotuneScores().s1)+'.';
  }
  if(STATE.kind==='experiment'){
    var ab=autotuneScores();
@@ -1484,7 +1507,7 @@ function runAutotune(){
  L=48;R=12;T=12;B=30;pw=W-L-R;ph=H-T-B;
  var cw=pw/NK,ch=ph/NT;
  for(var yy=0;yy<NT;yy++)for(var xx=0;xx<NK;xx++){
-   var sc=grid[yy][xx],f=Math.max(0,Math.min(1,(sc-700)/950));
+   var sc=grid[yy][xx],f=Math.max(0,Math.min(1,(sc-900)/1000));
    g.fillStyle=sc===0?'#3d3d3d':'rgb('+Math.round(240-190*f)+','+
      Math.round(200-60*f)+','+Math.round(190-150*f)+')';
    g.fillRect(L+xx*cw,T+ph-(yy+1)*ch,Math.ceil(cw),Math.ceil(ch));}
@@ -1590,7 +1613,7 @@ function renderReveal(){
      sp.textContent=v; d.appendChild(sp);});
    return d;}
  rowsEl.textContent='';
- rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 8, τI 8 s, tuned offline on the exact model)',
+ rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 3, τI 8 s, tuned offline on the exact model)',
    auto.s1,auto.s2,auto.combined,true));
  var mpc=mpcScores();
  if(BOSS.unleashed)
@@ -1657,7 +1680,7 @@ function renderReveal(){
 function drawBoard(top){
  var bt=document.getElementById('boardTrendTitle');
  if(bt)bt.textContent=(top?(top.name||'Top student'):'Top student')+
-   ' vs autotune'+(BOSS.unleashed?' vs MPC':'')+' — Test 1 trend (SP 50→86→74%)';
+   ' vs autotune'+(BOSS.unleashed?' vs MPC':'')+' — Test 1 trend (SP 50→72→60%)';
  var cv4=document.getElementById('boardCv'),dpr=devicePixelRatio||1;
  var W=cv4.clientWidth,H=cv4.clientHeight;cv4.width=W*dpr;cv4.height=H*dpr;
  var g=cv4.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -1672,14 +1695,14 @@ function drawBoard(top){
  g.textAlign='left';g.fillStyle='#4d4d4d';
  g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('90 s',X(90),H-8);g.textAlign='left';
  var heat=testState(1);
- var series=[['#e00122',null,'sp'],['#5b4a8a',[7,4],8,8]];
+ var series=[['#e00122',null,'sp'],['#5b4a8a',[7,4],AUTOTUNE.kc,AUTOTUNE.tauI]];
  if(BOSS.unleashed)series.push(['#b7791f',[2,3],'mpc']);
  if(top&&isFinite(+top.kc)&&isFinite(+top.tauI))series.push(['#1a1a1a',null,+top.kc,+top.tauI]);
  series.forEach(function(cfg){
   var sim=cfg[2]==='sp'?null:cfg[2]==='mpc'?simulateMpc(heat):simulate(heat,cfg[2],cfg[3]);
   g.beginPath();g.setLineDash(cfg[1]||[]);
   for(var t=0;t<=90;t+=0.5){
-   var v=cfg[2]==='sp'?(t>=52?74:t>=10?86:50):Math.min(100,sim.rows[Math.round(t/0.1)].h);
+   var v=cfg[2]==='sp'?(t>=52?60:t>=10?72:50):Math.min(100,sim.rows[Math.round(t/0.1)].h);
    t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v));}
   g.strokeStyle=cfg[0];g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;});
  /* End labels (F11): fixed 72%/80% anchors overprint when the plot
@@ -1705,13 +1728,13 @@ function drawBoard(top){
  endLbl(autoLbl,'#5b4a8a',yAuto);
  if(topLbl)endLbl(topLbl,'#111',yTop);
  document.getElementById('boardTrendNote').textContent=(top
-   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Same plant, same step, same scoring.'
-   : 'Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Top-student trace appears with the recorded results.')
+   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 3, τI 8 s) · Red: SP. Same plant, same step, same scoring.'
+   : 'Purple dashed: autotune PI (Kc 3, τI 8 s) · Red: SP. Top-student trace appears with the recorded results.')
    +(BOSS.unleashed?' Gold dotted: MPC Final Boss — three-way showdown on the identical lagged plant.':'');
 }
 document.getElementById('applyBest').addEventListener('click',function(){
  if(!AT)return; setHeat(0);
- kcEl.value=Math.min(55,AT.best.Kc); tiEl.value=tiToSlider(Math.max(1,Math.min(180,AT.best.Ti)));
+ kcEl.value=Math.min(KC_MAX,AT.best.Kc); tiEl.value=tiToSlider(Math.max(1,Math.min(180,AT.best.Ti)));
  refresh();
 });
 document.querySelectorAll('.mockbar button').forEach(function(b){
@@ -1769,9 +1792,10 @@ var RACE_SCORES=null;
 function raceScores(){
  if(RACE_SCORES)return RACE_SCORES;
  var heat={sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,aw:true};
- var autoSim=simulate(heat,8,8);
+ var autoSim=simulate(heat,AUTOTUNE.kc,AUTOTUNE.tauI);
  var auto=scoreOf(autoSim);
  var h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7,iae=0,ovf=false;
+ var mv=newValve(u); /* manual demand also travels through the lagged stem */
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
  for(var i=0;i<=450;i++){
   var t=i*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
@@ -1781,7 +1805,7 @@ function raceScores(){
    u=Math.max(0,Math.min(100,u));}
   if(h>=100)ovf=true;
   if(t>=4)iae+=Math.max(0,Math.abs(sp-h)-2)*dt;
-  h=stepTank(h,u,1,dt);}
+  h=stepTank(h,stepValve(mv,u,dt),1,dt);}
  RACE_SCORES={manual:ovf?0:Math.max(0,1000-iae),auto:auto};
  return RACE_SCORES;
 }
@@ -1801,11 +1825,12 @@ function drawRace(){
  g.fillText('0 s',X(0),H-8);g.textAlign='right';g.fillText('45 s',X(45),H-8);g.textAlign='left';
  /* autotune PI */
  var heat={sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,aw:true};
- var auto=simulate(heat,8,8).rows;
+ var auto=simulate(heat,AUTOTUNE.kc,AUTOTUNE.tauI).rows;
  /* manual human: adjusts valve every 2 s toward steady-state valve
     for SP plus proportional move, with reaction lag and imperfect
     steady-state estimate; deterministic wobble. */
  var man=[],h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7;
+ var mv2=newValve(u);
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
  for(var i2=0;i2<=450;i2++){
   var t=i2*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
@@ -1814,7 +1839,7 @@ function drawRace(){
    u+=Math.max(-14,Math.min(14,target-u));
    u=Math.max(0,Math.min(100,u));}
   man.push({t:t,h:h});
-  h=stepTank(h,u,1,dt);}
+  h=stepTank(h,stepValve(mv2,u,dt),1,dt);}
  function trace(rows,color,dash){
   g.beginPath();g.setLineDash(dash||[]);
   rows.forEach(function(r,i){var v=Math.min(100,r.h);
@@ -1837,23 +1862,23 @@ var EXP={test:1,best:null,trials:0,mode:'p',manualRun:false,imcUsed:false};
 var U200={stage:1,locked:false,topName:null};
 window.__U200=U200;
 var MATH_STAGE={
- 1:'<h4>Stage 1 · Lagged P-Only</h4><p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p><p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 22 the actuator lag sustains oscillation. 45 s Set-and-Run horizon inside the teacher-paced 90 s window.</p>',
+ 1:'<h4>Stage 1 · Lagged P-Only</h4><p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p><p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 11.5 the actuator lag sustains oscillation. Full 90 s test horizon: both SP steps occur, with time to watch ringing settle or not.</p>',
  2:'<h4>Stage 2 · Lagged Manual PI</h4><p class="eq">OP = bias + K<sub>c</sub>·(e + (1/τ<sub>I</sub>)∫e dt)</p><p>Integral memory removes the P-only offset. Smaller τ<sub>I</sub> = stronger integral. Set-and-Run both tests; one tuning, combined score.</p>',
- 3:'<h4>Stage 3 · IMC Starter + Fine-Tune</h4><p class="eq">K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ 3.17,&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ 26.6 s</p><p>Model K<sub>p</sub> 2.65, τ 55.8 s, θ 1.65 s, λ 5 s. A strong start — fine-tune it and beat it.</p>',
- 4:'<h4>Stage 4 · Showdown + Final Boss MPC</h4><p class="eq">minimise Σ[max(0,|e|−2)+0.02|e|]Δt + rim + terminal + 0.01·|Δdemand|</p><p>Act 1: top student vs autotuned PI. Act 2 (instructor unleash): MPC joins — 12 s plan, current SP only, drain estimated online, +0.03 hysteresis, soft rim h&gt;96, hard demand 0–100% / slew 10%/s / h≥100 scores zero.</p>'};
+ 3:'<h4>Stage 3 · IMC Starter + Fine-Tune</h4><p class="eq">K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ 1.65,&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ 26.6 s</p><p>Model K<sub>p</sub> 2.70, τ 29.6 s, θ 1.65 s, λ 5 s. A strong start — fine-tune it and beat it.</p>',
+ 4:'<h4>Stage 4 · Showdown + Final Boss MPC</h4><p class="eq">minimise Σ[max(0,|e|−2)+0.02|e|]Δt + rim + saturation-band + terminal + 0.01·|Δdemand|</p><p>Act 1: top student vs autotuned PI. Act 2 (instructor unleash): MPC joins — 12 s plan, current SP only, drain estimated online, +0.03 hysteresis, soft rim h&gt;96, hard demand 0–100% / slew 10%/s / h≥100 scores zero.</p>'};
 function updateMathStage(){
  var el=document.getElementById('mathStage');
  if(el)el.innerHTML=MATH_STAGE[U200.stage]||MATH_STAGE[1];}
-function stageHorizon(){return U200.stage===1?45:90;}
+function stageHorizon(){return U200_STAGES[U200.stage-1].simHorizonS;}
 function applyU200Stage(stage,locked){
  U200.stage=stage;U200.locked=!!locked;
  EXP.mode=stage===1?'p':'pi';
  if(locked&&stage===3)EXP.manualRun=true; /* instructor armed IMC */
  var log=document.getElementById('expScaffoldLog');
  if(log)log.innerHTML={
-  1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Set-and-Run 45 s horizon inside the teacher-paced 90 s window. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> ≈ 22. Not submittable.',
+  1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Full 90 s horizon — both SP steps (50→72→60%) occur. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> ≈ 11.5. Not submittable.',
   2:'Stage 2: Lagged Manual PI — Set-and-Run K<sub>c</sub> + τ<sub>I</sub> on both tests. Integral removes the offset P-only left behind.',
-  3:'Stage 3: IMC Starter + Fine-Tune — unlock K<sub>c</sub> 3.17, τ<sub>I</sub> 26.6 s from the step-test model, then fine-tune and beat it.',
+  3:'Stage 3: IMC Starter + Fine-Tune — unlock K<sub>c</sub> 1.65, τ<sub>I</sub> 26.6 s from the step-test model, then fine-tune and beat it.',
   4:'Stage 4: Showdown — top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).'}[stage];
  var title=document.getElementById('expTitle');
  if(title&&locked)title.textContent='STAGE '+stage+' · '+
@@ -1876,7 +1901,6 @@ window.__setFinalBoss=setFinalBoss;
 function expScores(){
  var Kc=Number(kcEl.value),Ti=tiFromSlider();
  var st1=testState(1),st2=testState(2);
- if(EXP.mode==='p'){st1.duration=45;st1.endT=45;st2.duration=45;st2.endT=45;}
  var t1=EXP.mode==='p'?simulateP(st1,Kc):simulate(st1,Kc,Ti);
  var t2=EXP.mode==='p'?simulateP(st2,Kc):simulate(st2,Kc,Ti);
  var s1=t1.ovf!==null?0:Math.max(0,1000-t1.iae);
@@ -1921,7 +1945,7 @@ function expUpdate(){
 }
 function expShow(test){
  EXP.test=test;EXP.trials++;
- if(test===1){STATE.sp0=50;STATE.sp1=86;STATE.spStep=10;STATE.schedule=[[0,50],[10,86],[52,74]];STATE.scoreFrom=10;STATE.distT=null;STATE.distSchedule=null;}
+ if(test===1){STATE.sp0=50;STATE.sp1=72;STATE.spStep=10;STATE.schedule=[[0,50],[10,72],[52,60]];STATE.scoreFrom=10;STATE.distT=null;STATE.distSchedule=null;}
  else{STATE.sp0=60;STATE.sp1=60;STATE.spStep=null;STATE.schedule=null;STATE.scoreFrom=14;STATE.distT=14;STATE.dist=0.62;STATE.distSchedule=[[0,1],[14,0.62],[48,1],[68,1.25]];}
  STATE.duration=stageHorizon();STATE.endT=stageHorizon();refresh();expUpdate();
 }
@@ -1966,9 +1990,18 @@ document.getElementById('expImc').addEventListener('click',function(){
    if(EXP.mode==='pi'&&!EXP.manualRun){EXP.manualRun=true;
      document.getElementById('expScaffoldLog').innerHTML=
       'Manual PI run recorded — Stage 3 unlocked: IMC starting values are available when you want a model-based start.';}
-   if(EXP.mode==='p'&&Number(kcEl.value)>=20)
-     document.getElementById('expScaffoldLog').innerHTML=
-      'That ringing is not settling — you are at/past K<sub>u</sub>. The lag, not the tank, sets that limit. Note the offset that remains even before it rings: integral action (Stage 2) is what removes it.';
+   if(EXP.mode==='p'){
+     /* Coaching keys on OBSERVED chart behaviour, never knob
+        position alone: sustained ringing = >=2 full SP-crossing
+        cycles with >=2% tail amplitude still present. */
+     var osc=oscillationStats(SIM.rows,STATE.spStep||10);
+     if(osc.cycles>=2&&osc.tailAmp>=2)
+       document.getElementById('expScaffoldLog').innerHTML=
+        'That ringing is not settling ('+osc.cycles+' full cycles, still ±'+(osc.tailAmp/2).toFixed(1)+'% at the end) — you are at/past K<sub>u</sub> ≈ 11.5. The lag, not the tank, sets that limit. Note the offset that remains even before it rings: integral action (Stage 2) is what removes it.';
+     else if(Number(kcEl.value)>=8)
+       document.getElementById('expScaffoldLog').innerHTML=
+        'High gain: watch whether each swing is smaller than the last (settling) or the same size (at/past K<sub>u</sub> ≈ 11.5). The chart, not the knob, tells you.';
+   }
    expUpdate();}});});
 window.__setHeat=setHeat;window.__EXP=EXP;window.__tiFromSlider=tiFromSlider;
 setHeat(0);
@@ -2015,7 +2048,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   var ti=b?b.ti:(window.__tiFromSlider?window.__tiFromSlider():45);
   var pv=parseFloat(document.getElementById('roPv').textContent);
   var sp=parseFloat(document.getElementById('roSp').textContent);
-  return {kc:Math.max(0,Math.min(55,kc)),tauI:Math.max(1,Math.min(180,ti)),
+  return {kc:Math.max(0,Math.min(KC_MAX,kc)),tauI:Math.max(3,Math.min(180,ti)) /* rules bound */,
    bestScore:b?Math.max(0,Math.min(2000,b.combined)):0,
    scoreStep:b?Math.max(0,Math.min(1000,b.s1)):0,
    scoreDist:b?Math.max(0,Math.min(1000,b.s2)):0,

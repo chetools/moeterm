@@ -915,8 +915,8 @@
           <button id="piSubmitBtn">Close experiment → submissions</button>
           <button id="piRevealBtn">Close submissions → reveal</button>
           <button id="piReopenBtn">Reopen experiment</button>
-          <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="55" step="0.05" value="8" style="width:5.5rem"></label>
-          <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="1" max="180" step="1" value="8" style="width:5.5rem"></label>
+          <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="3" style="width:5.5rem"></label>
+          <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="8" style="width:5.5rem"></label>
           <button id="piRematchBtn">Arm rematch (send competitor tuning)</button>
           <button id="piEndBtn">End / abort competition</button>
         </div>
@@ -1062,7 +1062,7 @@ const rankSubmissions = piCore?.rankSubmissions ??
   (() => ({ ranked: [], excluded: [] }));
 const buildPiSnapshot = piCore?.buildPiSnapshot ?? null;
 const validTuning = piCore?.validTuning ?? (() => false);
-const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 8, tauI: 8 };
+const AUTOTUNE = piCore?.AUTOTUNE ?? { kc: 3, tauI: 8 };
 
 const params = new URLSearchParams(location.search);
 const room = params.get("room") || DEFAULT_ROOM;
@@ -4793,9 +4793,9 @@ async function piRevealInner() {
 const piRematch = () => withConsoleAction("Arm rematch", async () => {
   const kc = Number(document.getElementById("piCompKc").value);
   const tauI = Number(document.getElementById("piCompTauI").value);
-  if (!validTuning(kc, tauI)) {
+  if (!validTuning(kc, tauI) || tauI < 3) { // rules: competitorTauI>=3
     showActionError(localRefusal(
-      "Competitor tuning out of range: Kc 0-55, τI 1-180 s"));
+      "Competitor tuning out of range: Kc 0-30, τI 3-180 s"));
     return;
   }
   clearActionError();

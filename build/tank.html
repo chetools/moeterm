@@ -1838,8 +1838,9 @@
     Still rising = too open; falling = too closed.</p>
     <p><b>Four rounds.</b> R1 manual, instant valve. R2/R3 set-and-run:
     pick K<sub>c</sub> (and τ<sub>I</sub> in R3), press Run, watch the
-    45 s play back, iterate, submit your best. R4 manual again — but
-    the real valve lags (actuator lag), so brake much earlier.</p>
+    60 s play back, iterate, submit your best. From R2 the valve
+    is real and lags the demand (actuator lag). R4 manual again —
+    now your hand must brake much earlier.</p>
     <p><b>Rush, then brake.</b> Open wide, ease back before the red
     target, trim to hold. Brake late and you overflow. Touching
     100% ends your round.</p>
@@ -1954,8 +1955,10 @@
 
         <div class="mb-stage" data-stage="2" hidden>
           <h3>Round 2 · P-only control</h3>
-          <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · e</div>
-          <p>The controller opens the valve in proportion to the
+          <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
+          <p>From this round the valve is real: demand travels
+          through the actuator lag (3 × 0.55 s S-curve, ≤10%/s)
+          before the stem moves. The controller opens the valve in proportion to the
           error <b>e</b>. Holding a higher level needs a permanently
           higher OP than bias, so a leftover error must stay to
           supply it — the level parks below SP. That gap is
@@ -1965,7 +1968,7 @@
 
         <div class="mb-stage" data-stage="3" hidden>
           <h3>Round 3 · PI control</h3>
-          <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · (e + (1/τ<sub>I</sub>)∫e dt)</div>
+          <div class="mb-eq">OP demand = bias + K<sub>c</sub> · (e + (1/τ<sub>I</sub>)∫e dt)</div>
           <p>Integral action remembers past error: while any error
           remains, the ∫e term keeps nudging OP until the offset
           is gone. <b>τ<sub>I</sub></b> is the reset time
@@ -1973,8 +1976,8 @@
         </div>
 
         <div class="mb-stage" data-stage="4" hidden>
-          <h3>Round 4 · Actuator lag</h3>
-          <div class="mb-eq">demand → stem (S-curve, τ ≈ 2 s)</div>
+          <h3>Round 4 · Manual with actuator lag</h3>
+          <div class="mb-eq">demand → stem (S-curve, 3 × 0.55 s lags, ≤10%/s)</div>
           <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
           <p>The real stem travels: it starts slowly, gathers speed,
           then eases in, so where you demand the valve go is not
@@ -1990,15 +1993,15 @@
           </div>
           <div data-sofar="2" hidden>
             <p><b>R2</b> — P-only (offset stays):</p>
-            <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · e</div>
+            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
           </div>
           <div data-sofar="3" hidden>
             <p><b>R3</b> — PI (integral erases offset):</p>
-            <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · (e + (1/τ<sub>I</sub>)∫e dt)</div>
+            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · (e + (1/τ<sub>I</sub>)∫e dt)</div>
           </div>
           <div data-sofar="4" hidden>
             <p><b>R4</b> — actuator lag:</p>
-            <div class="mb-eq">demand → stem, S-curve τ ≈ 2 s, ≤10%/s</div>
+            <div class="mb-eq">demand → stem, S-curve 3 × 0.55 s, ≤10%/s</div>
           </div>
         </details>
       </div>
@@ -2012,16 +2015,16 @@
       </div>
       <div class="auto-ctl" id="autoCtl" hidden>
         <div class="mb-ctl"><label for="autoKc">K<sub>c</sub> gain</label>
-          <input type="range" id="autoKc" min="0.2" max="60" step="0.1" value="1.2"
-            aria-label="Controller gain Kc, 0.2 to 60">
+          <input type="range" id="autoKc" min="0.2" max="30" step="0.1" value="1.2"
+            aria-label="Controller gain Kc, 0.2 to 30">
           <output id="autoKcVal">1.2</output></div>
         <div class="mb-ctl" id="autoTauRow" hidden><label for="autoTauI">τ<sub>I</sub> s/rep</label>
           <input type="range" id="autoTauI" min="1" max="30" step="1" value="12"
             aria-label="Reset time tau I, 1 to 30 seconds per repeat">
           <output id="autoTauIVal">12</output></div>
-        <button type="button" class="auto-btn" id="autoRun">▶ Run 45 s</button>
+        <button type="button" class="auto-btn" id="autoRun">▶ Run 60 s</button>
         <button type="button" class="auto-btn submit" id="autoSubmit" disabled>Submit best</button>
-        <div class="auto-read" id="autoRead" role="status" aria-live="polite">Set K<sub>c</sub>, press Run — the 45 s round plays back in ~3 s. Iterate, then submit your best score.</div>
+        <div class="auto-read" id="autoRead" role="status" aria-live="polite">Set K<sub>c</sub>, press Run — the 60 s round plays back in ~3 s. Iterate, then submit your best score.</div>
       </div>
       <div class="valve-ctl" id="valveCtl">
         <button class="step-btn" id="btnMinus" aria-label="Close valve 2 percent" disabled>−2</button>
@@ -2075,7 +2078,7 @@ import { createState, advanceTo, applyLateEntry, recomputeLateEntry,
          metrics, statusOf, score, serialize, restore, DEADBAND,
          deriv, validStepDelay, effectiveSteps, uSteady, valveTau,
          scoreChargeFor, isAutoHeat,
-         simulateIdealAuto } from "./tank-core.js";
+         simulateAutoRun } from "./tank-core.js";
 
 const $ = (id) => document.getElementById(id);
 const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
@@ -2851,7 +2854,7 @@ const autoLive = () => !!state && isAutoHeat(state.heat) &&
 // the copy says "press Run" (KC audit P1, 2026-12-30).
 function autoLockReason() {
   if (autoLive()) return null;
-  if (autoPlaying) return "Run playing — watch the 45 s round play back.";
+  if (autoPlaying) return "Run playing — watch the 60 s round play back.";
   if (spectator)
     return "Run is locked in this tab — another tab is controlling " +
       "this round. Use that tab.";
@@ -2882,9 +2885,9 @@ function autoLockReason() {
   return "Run is locked right now.";
 }
 const autoDefaultRead = (heatNo) => heatNo === 3
-  ? "Set K_c and τ_I, press Run — the 45 s round plays back " +
+  ? "Set K_c and τ_I, press Run — the 60 s round plays back " +
     "in ~3 s. Iterate, then submit your best score."
-  : "Set K_c, press Run — the 45 s round plays back in ~3 s. " +
+  : "Set K_c, press Run — the 60 s round plays back in ~3 s. " +
     "Iterate, then submit your best score.";
 const autoBestSuffix = () => autoBest
   ? ` Best ${Math.round(autoBest.score)} at ` +
@@ -2942,8 +2945,8 @@ function syncAutoUI(heatNo) {
   runBtn.setAttribute("aria-disabled", String(!live));
   runBtn.classList.toggle("locked", !live);
   runBtn.textContent = autoPlaying ? "▶ Running…"
-    : live ? "▶ Run 45 s" : "🔒 Run locked";
-  runBtn.title = reason || "Run the 45 s round with these settings";
+    : live ? "▶ Run 60 s" : "🔒 Run locked";
+  runBtn.title = reason || "Run the 60 s round with these settings";
   // autoRead ownership: refresh on round/mode transition (key
   // change) or lock-reason change only — never on every tick, so a
   // run result is not overwritten. A key change with no restored
@@ -2973,9 +2976,22 @@ function updateAutoRead(r) {
     ? "steady-state offset erased (0.0%)"
     : `parks ${Math.abs(r.offset).toFixed(1)}% ` +
       `${r.offset > 0 ? "below" : "above"} SP at steady state`;
+  const coach = r.overflowT !== null
+    ? " Overflow — the loop blew up."
+    : r.cycles >= 2 && r.tailAmp >= 2
+      ? ` Ringing is not settling (${r.cycles} cycles, still ` +
+        `±${(r.tailAmp / 2).toFixed(1)}% at the end) — past the ` +
+        `gain the lag allows.`
+      : r.satPct >= 25
+        ? ` OP demand was saturated ${Math.round(r.satPct)}% of ` +
+          `the round — the valve had nothing left to give.`
+        : r.satPct >= 5
+          ? ` OP demand saturated ${Math.round(r.satPct)}% of ` +
+            `the round.`
+          : "";
   $("autoRead").textContent =
     `Run ${autoRunCount}: score ${Math.round(r.score)} · ${offsetText}.` +
-    best + (autoSubmitted
+    coach + best + (autoSubmitted
       ? " Submitted — further runs will not change your submitted best."
       : " Adjust and run again, or Submit best.");
 }
@@ -2997,7 +3013,7 @@ function playAutoRun(r) {
       Math.floor((f * r.duration) / 0.1));
     const pt = r.trace[idx];
     state.t = pt.t; state.h = pt.h;
-    state.u = pt.op; state.uAct = pt.op;
+    state.u = pt.demand ?? pt.op; state.uAct = pt.op;
     state.peak = Math.max(state.peak, pt.h);
     state.softIae = cumSoft[idx];
     history = r.trace.slice(0, idx + 1)
@@ -3033,7 +3049,7 @@ $("autoRun").addEventListener("click", () => {
       (reason || "Run is locked right now.") + autoBestSuffix();
     return;
   }
-  playAutoRun(simulateIdealAuto({
+  playAutoRun(simulateAutoRun({
     heat: state.heat,
     kc: parseFloat($("autoKc").value),
     tauI: parseFloat($("autoTauI").value),
@@ -3329,7 +3345,7 @@ function reportState() {
     // is the board score once a run exists; submitted latches it.
     data.kc = +(autoBest?.kc ?? parseFloat($("autoKc").value)).toFixed(2);
     if (heatNo === 3)
-      data.tauI = autoBest?.tauI ?? Math.round(parseFloat($("autoTauI").value));
+      data.tauI = Math.max(3, autoBest?.tauI ?? Math.round(parseFloat($("autoTauI").value))); // rules bound tauI>=3
     data.bestScore = autoBest ? +autoBest.score.toFixed(2) : 0;
     data.submitted = autoSubmitted;
     if (autoBest) {
@@ -3357,7 +3373,7 @@ function scheduleText(heatNo) {
 const glossText = (heatNo) => isAutoHeat(heatNo)
   ? "<b>Set-and-run.</b> LIC-101 is in AUTO: set " +
     (heatNo === 2 ? "K<sub>c</sub>" : "K<sub>c</sub> and τ<sub>I</sub>") +
-    ", press Run, and the 45 s round plays back in ~3 s. No tweaking " +
+    ", press Run, and the 60 s round plays back in ~3 s. No tweaking " +
     "mid-run — iterate between runs and submit your best score. " +
     "PV is the level, SP the target, OP the valve the controller sets."
   : "<b>You are the controller.</b> LIC-101 is the level controller, in " +
@@ -3385,15 +3401,17 @@ const rulesText = (heatNo) =>
 // Per-round change disclosure, named in standby/countdown so the
 // next round's change is no surprise.
 const lagText = (heatNo) => heatNo === 1
-  ? " <b>Valve is instant this round.</b> Next round a P-only " +
-    "controller drives it — watch for proportional offset."
+  ? " <b>Valve is instant this round only.</b> Next round a P-only " +
+    "controller drives the real lagged valve — watch for offset."
   : heatNo === 2
-  ? " <b>P-only:</b> the level will park below SP (proportional " +
-    "offset). Bigger K<sub>c</sub> shrinks the gap, never closes it."
+  ? " <b>P-only, real lagged valve:</b> the level will park below " +
+    "SP (proportional offset). Bigger K<sub>c</sub> shrinks the " +
+    "gap — until the lag makes it ring."
   : heatNo === 3
-  ? " <b>PI:</b> integral action (τ<sub>I</sub>) can erase the " +
-    "offset entirely — tune it fast enough without overshooting."
-  : " <b>Actuator lag:</b> the stem travels in an S-curve (τ ≈ 2 s) " +
+  ? " <b>PI, real lagged valve:</b> integral action (τ<sub>I</sub>) " +
+    "can erase the offset entirely — too small a τ<sub>I</sub> rings."
+  : " <b>Actuator lag, by hand:</b> the stem travels in an S-curve " +
+    "(3 × 0.55 s lags) " +
     "and takes seconds to catch your slider — the red fill is the " +
     "stem, hatched amber is still travelling. Brake much earlier " +
     "than in Round 1.";

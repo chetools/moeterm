@@ -196,7 +196,7 @@ with sync_playwright() as pw:
     st = run_state(p)
     check("practice R2 Run live (aria-disabled=false, not disabled)",
           st["aria"] == "false" and st["disabled"] is False
-          and "Run 45" in st["text"], st)
+          and "Run 60" in st["text"], st)
     set_slider(p, "#autoKc", "3.0"); p.click("#autoRun")
     p.wait_for_timeout(3400)
     check("practice R2 Run plays + scores", "Run 1" in txt(p, "#autoRead"),
@@ -286,7 +286,7 @@ with sync_playwright() as pw:
     student.wait_for_timeout(6500)  # countdown
     st = run_state(student)
     check("Arm+Start R2 Run live", st["aria"] == "false"
-          and "Run 45" in st["text"], st)
+          and "Run 60" in st["text"], st)
     set_slider(student, "#autoKc", "2.5")
     student.click("#autoRun"); student.wait_for_timeout(3400)
     check("Arm+Start R2 Run plays + scores",

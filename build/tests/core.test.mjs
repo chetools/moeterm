@@ -21,12 +21,12 @@ for (const level of [30, 35, 42, 55, 60, 40, 48, 68, 75, 50, 58, 65, 85]) {
 check("u_ss table matches spec §3/A39 (holding unchanged)",
   [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>Math.round(core.uSteady(h))).join() === "32,35,38,43,45,37,41,48,51,41,45,47,54",
   [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>core.uSteady(h).toFixed(1)).join("/"));
-check("dynamics constants (45 s rounds, per-round charge)",
-  core.ALPHA === 10.0 && core.BETA === 5.86 && core.VALVE_TAU === 2.0 &&
-  core.SCORE_CHARGE === 1.25 && core.scoreChargeFor(2) === 0.85 &&
-  core.scoreChargeFor(3) === 0.85 && core.scoreChargeFor(4) === 0.7 &&
-  core.valveTau(1) === 0 && core.valveTau(2) === 0 &&
-  core.valveTau(3) === 0 && core.valveTau(4) === 2.0 &&
+check("dynamics constants (per-round charge, lagged from R2)",
+  core.ALPHA === 10.0 && core.BETA === 5.86 && core.VALVE_TAU === 1.65 &&
+  core.SCORE_CHARGE === 1.25 && core.scoreChargeFor(2) === 1.4 &&
+  core.scoreChargeFor(3) === 1.4 && core.scoreChargeFor(4) === 0.7 &&
+  core.valveTau(1) === 0 && core.valveTau(2) === 1.65 &&
+  core.valveTau(3) === 1.65 && core.valveTau(4) === 1.65 &&
   core.isAutoHeat(2) && core.isAutoHeat(3) &&
   !core.isAutoHeat(1) && !core.isAutoHeat(4));
 
@@ -70,12 +70,13 @@ check("dynamics constants (45 s rounds, per-round charge)",
   check("scripted IAE=666 soft=594 score=257.5 (1.25 charge)",
     near(s.iae, 666, 0.6) && near(s.softIae, 594, 0.6) && near(core.score(s), 257.5, 0.6),
     `iae=${s.iae.toFixed(2)} soft=${s.softIae.toFixed(2)} score=${core.score(s).toFixed(2)} h=${s.h.toFixed(3)}`);
-  // Late-entry worked example (A1): Round 2 entry at the buzzer
-  // (45 s), stepDelay 4, level held at h0=30: soft =
-  // 12*23 + 12*3 + 9*28 + 8*10 = 644; iae = 300+60+270+96 = 726.
+  // Late-entry worked example (A1): Round 2 entry at 45 s,
+  // stepDelay 4, level held at h0=30: SP 55 (4-34, err25/soft23),
+  // 42 (34-45, err12/soft10): soft = 30*23 + 11*10 = 800;
+  // iae = 30*25 + 11*12 = 882.
   const late = core.lateEntryCharge(2, 45, 4);
   check("late-entry charge heat2@45 exact (schedule-derived)",
-    late.softIae === 644 && late.iae === 726,
+    late.softIae === 800 && late.iae === 882,
     JSON.stringify(late));
 }
 
@@ -111,7 +112,7 @@ check("dynamics constants (45 s rounds, per-round charge)",
   // Adversarial: running student early (score~1000) vs finisher low score
   const run = core.createState(3); run.softIae = 10;
   check("running rank in finisher band (1000+score)",
-    near(core.rankValue(run), 1991.5, 1e-9)); // 1000 + (1000-0.85*10)
+    near(core.rankValue(run), 1986, 1e-9)); // 1000 + (1000-1.4*10)
 }
 
 // 6. Award metrics on scripted traces
@@ -191,9 +192,9 @@ check("dynamics constants (45 s rounds, per-round charge)",
 }
 // Best Recovery threshold: peakSP + 5 = 65/65/65/80, crossed upward
 // from the peak step (t=28), return to the then-current band.
-check("recoveryThreshold = peakSP+5 (65/65/65/80)",
-  [1,2,3,4].map(h=>core.recoveryThreshold(h)).join() === "65,65,65,80" &&
-  [1,2,3,4].map(h=>core.peakSp(h)).join() === "60,60,60,75" &&
+check("recoveryThreshold = peakSP+5 (65/60/60/80)",
+  [1,2,3,4].map(h=>core.recoveryThreshold(h)).join() === "65,60,60,80" &&
+  [1,2,3,4].map(h=>core.peakSp(h)).join() === "60,55,55,75" &&
   [1,2,3,4].map(h=>core.finalSp(h)).join() === "42,42,42,55",
   [1,2,3,4].map(h=>core.recoveryThreshold(h)).join("/"));
 { // Round 1: peak 68 (>=65) from SP 60 drains back into 60±2
@@ -285,28 +286,27 @@ check("recoveryThreshold = peakSP+5 (65/65/65/80)",
     r3.overflowT === 10 && core.advance(r3, 5).t === r3.t);
 }
 
-// 8. Heat definitions vs the 7-step brief (4 rounds x 45 s)
-check("heats match 4-round schedules (7-step interactive)",
+// 8. Heat definitions (holistic physics audit 2026-12-30)
+check("heats match 4-round schedules (lagged auto 60 s)",
   JSON.stringify(core.HEATS[1]) === JSON.stringify({heat:1,mode:"manual",valve:"ideal",h0:30,duration:45,steps:[[0,30],[4,55],[16,35],[28,60],[37,42]]}) &&
-  JSON.stringify(core.HEATS[2]) === JSON.stringify({heat:2,mode:"P",valve:"ideal",h0:30,duration:45,steps:[[0,30],[4,55],[16,35],[28,60],[37,42]]}) &&
-  JSON.stringify(core.HEATS[3]) === JSON.stringify({heat:3,mode:"PI",valve:"ideal",h0:30,duration:45,steps:[[0,30],[4,55],[16,35],[28,60],[37,42]]}) &&
+  JSON.stringify(core.HEATS[2]) === JSON.stringify({heat:2,mode:"P",valve:"lagged",h0:30,duration:60,steps:[[0,30],[4,55],[34,42]]}) &&
+  JSON.stringify(core.HEATS[3]) === JSON.stringify({heat:3,mode:"PI",valve:"lagged",h0:30,duration:60,steps:[[0,30],[4,55],[34,42]]}) &&
   JSON.stringify(core.HEATS[4]) === JSON.stringify({heat:4,mode:"manual",valve:"lagged",h0:40,duration:45,steps:[[0,40],[4,68],[16,48],[28,75],[37,55]]}));
 check("spAt step boundaries",
   core.spAt(1,3.99)===30 && core.spAt(1,4)===55 && core.spAt(1,16)===35 &&
   core.spAt(1,28)===60 && core.spAt(1,37)===42 &&
-  core.spAt(2,4)===55 && core.spAt(3,37)===42 &&
+  core.spAt(2,4)===55 && core.spAt(3,34)===42 &&
   core.spAt(4,4)===68 && core.spAt(4,16)===48 && core.spAt(4,28)===75 &&
   core.spAt(4,37)===55);
 check("advance caps at duration and finishes",
   (()=>{const s=core.createState(2); core.advance(s,1000);
-        return s.finished && s.t===45;})());
+        return s.finished && s.t===60;})());
 check("advance negative/zero dt no-op",
   (()=>{const s=core.createState(1); core.advance(s,-5); return s.t===0;})());
 
-// 8b. Valve: Rounds 1-3 ideal/instant; Round 4 pure-S actuator
-// package (3 lags, total mean lag tau=2.0 s, 10%/s slew). The
-// S-curve starts slowly: in 2 s the stem covers only ~29% of a
-// full step (a single first-order tau=2 lag would cover 63%).
+// 8b. Valve: Round 1 ideal/instant; from Round 2 pure-S actuator
+// package (3 x 0.55 s lags, total mean lag 1.65 s, 10%/s slew).
+// The S-curve starts slowly.
 {
   const s1 = core.createState(1); core.setValve(s1, 100); core.advance(s1, 0.05);
   check("Round 1 valve instantaneous (uAct = command)",
@@ -338,7 +338,7 @@ check("advance negative/zero dt no-op",
     ACTIVITIES.length === 5 &&
     ACTIVITIES.map(a=>a.unit).join() === "100,110,200,210,300");
   check("registry tank heats labels/targets (4 rounds, peak then down)",
-    tank.heats.map(h=>`${h.heat}:${h.peakTarget}->${h.target}:${h.duration}`).join() === "1:60->42:45,2:60->42:45,3:60->42:45,4:75->55:45" &&
+    tank.heats.map(h=>`${h.heat}:${h.peakTarget}->${h.target}:${h.duration}`).join() === "1:60->42:45,2:55->42:60,3:55->42:60,4:75->55:45" &&
     tank.heats[3].label === "Round 4 · to 75%, then down to 55%",
     tank.heats.map(h=>h.label).join(" | "));
   const b = boardConfigFor("tank-level");
@@ -383,8 +383,8 @@ check("advance negative/zero dt no-op",
   for (const heat of [1, 2, 3, 4]) {
     const def = core.heatDef(heat);
     const moves = def.steps.slice(1).map(([, v], i) => v - def.steps[i][1]);
-    check(`Round ${heat}: every SP move bold 15-30%, up and down`,
-      moves.every(m => Math.abs(m) >= 15 && Math.abs(m) <= 30) &&
+    check(`Round ${heat}: every SP move bold 12-30%, up and down`,
+      moves.every(m => Math.abs(m) >= 12 && Math.abs(m) <= 30) &&
       moves.some(m => m > 0) && moves.some(m => m < 0),
       `moves=${moves.join(",")}`);
     check(`Round ${heat}: peak headroom >=25% below rim, recovery thr <100`,
@@ -444,49 +444,50 @@ check("advance negative/zero dt no-op",
 
 // 12. Set-and-run auto rounds: R2 P-only offset, R3 PI zero offset
 {
-  // Acceptance: steady-state offset 5-12% below SP at EVERY
-  // allowed K_c in [0.2, 6.0] (swept, not just endpoints).
+  // Acceptance: steady-state offset visible (>1.2%) and shrinking
+  // across the sane gain band K_c in [0.2, 3.0] (swept); past it
+  // the lag rings instead of parking (holistic audit regimes).
   let minOff = Infinity, maxOff = -Infinity, prevOff = Infinity, mono = true;
-  for (let kc = 0.2; kc <= 6.001; kc += 0.2) {
-    const r = core.simulateIdealAuto({ heat: 2, kc });
+  for (let kc = 0.2; kc <= 3.001; kc += 0.2) {
+    const r = core.simulateAutoRun({ heat: 2, kc });
     minOff = Math.min(minOff, r.offset); maxOff = Math.max(maxOff, r.offset);
     if (r.offset > prevOff + 1e-9) mono = false;
     prevOff = r.offset;
   }
-  check("R2 P-only: offset 5-12% below SP for all K_c in [0.2, 6.0]",
-    minOff >= 5 && maxOff <= 12 && mono,
+  check("R2 P-only: offset 1.2-9% below SP, shrinking, K_c in [0.2, 3.0]",
+    minOff >= 1.2 && maxOff <= 9 && mono,
     `offset range ${minOff.toFixed(2)}..${maxOff.toFixed(2)}%`);
-  const r2lo = core.simulateIdealAuto({ heat: 2, kc: 0.2 });
-  const r2hi = core.simulateIdealAuto({ heat: 2, kc: 6.0 });
+  const r2lo = core.simulateAutoRun({ heat: 2, kc: 0.2 });
+  const r2hi = core.simulateAutoRun({ heat: 2, kc: 3.0 });
   check("R2: bigger K_c scores better, never overflows, hides bias",
     r2hi.score > r2lo.score && r2hi.overflowT === null &&
     !("bias" in r2hi) && r2hi.mode === "P" && r2hi.tauI === null &&
-    r2hi.trace.length > 400 && r2hi.trace.at(-1).t === 45,
+    r2hi.trace.length > 400 && r2hi.trace.at(-1).t === 60,
     `score kc0.2=${r2lo.score.toFixed(0)} kc6=${r2hi.score.toFixed(0)} trace=${r2hi.trace.length}`);
   check("R2: K_c clamped to the allowed band",
-    core.simulateIdealAuto({ heat: 2, kc: 99 }).kc === 60.0 &&
-    core.simulateIdealAuto({ heat: 2, kc: 0 }).kc === 0.2);
+    core.simulateAutoRun({ heat: 2, kc: 99 }).kc === 30.0 &&
+    core.simulateAutoRun({ heat: 2, kc: 0 }).kc === 0.2);
   // Acceptance: R3 PI offset drops to 0.0% (defaults and a firm
   // tuning); integral action is what does it, same K_c in R2
   // still parks ~9% below.
-  const r3 = core.simulateIdealAuto({ heat: 3 });
-  const r3firm = core.simulateIdealAuto({ heat: 3, kc: 6, tauI: 30 });
+  const r3 = core.simulateAutoRun({ heat: 3 });
+  const r3firm = core.simulateAutoRun({ heat: 3, kc: 6, tauI: 30 });
   check("R3 PI: offset 0.0% at defaults and firm tuning",
     Math.abs(r3.offset) < 0.05 && Math.abs(r3firm.offset) < 0.05 &&
     r3.mode === "PI" && r3.tauI === 12 && !("bias" in r3),
     `offset default=${r3.offset.toFixed(3)} kc6/tauI30=${r3firm.offset.toFixed(3)} score=${r3.score.toFixed(0)}`);
   let best2 = 0, best3 = 0;
   for (let kc = 0.2; kc <= 6.001; kc += 0.4) {
-    best2 = Math.max(best2, core.simulateIdealAuto({ heat: 2, kc }).score);
+    best2 = Math.max(best2, core.simulateAutoRun({ heat: 2, kc }).score);
     for (let tauI = 3; tauI <= 30; tauI += 3)
       best3 = Math.max(best3,
-        core.simulateIdealAuto({ heat: 3, kc, tauI }).score);
+        core.simulateAutoRun({ heat: 3, kc, tauI }).score);
   }
   check("R3 best score beats R2 best (integral action pays)",
     best3 > best2, `best R2=${best2.toFixed(0)} best R3=${best3.toFixed(0)}`);
   let threw = false;
-  try { core.simulateIdealAuto({ heat: 1 }); } catch { threw = true; }
-  check("simulateIdealAuto rejects manual rounds", threw);
+  try { core.simulateAutoRun({ heat: 1 }); } catch { threw = true; }
+  check("simulateAutoRun rejects manual rounds", threw);
 }
 
 console.log(`\n${pass} pass, ${fail} fail`);

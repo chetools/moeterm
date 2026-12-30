@@ -24,32 +24,32 @@ for (const [f, t] of [["locked","submit"],["locked","reveal"],
   ["countdown","experiment"],["running","submit"],["ended","reveal"]])
   check(`illegal ${f}->${t}`, !pi.piTransitionLegal(f, t));
 
-// Re-simulation known values (A46 denser tests: step 50->86@10
-// ->74@52; drain x0.62@14 ->1.0@48 ->x1.25@68)
-const auto = pi.evaluateTuning(8, 8);
-check("autotune step ≈643", near(auto.scoreStep, 643, 1), auto.scoreStep.toFixed(1));
-check("autotune dist ≈1000", near(auto.scoreDist, 1000, 1), auto.scoreDist.toFixed(1));
-check("autotune combined ≈1643", near(auto.combined, 1643, 1), auto.combined.toFixed(1));
-check("typical 2.5/30 combined ≈1445",
-  near(pi.evaluateTuning(2.5, 30).combined, 1445, 2),
+// Re-simulation known values (aligned plant: step 50->72@10
+// ->60@52; drain x0.62@14 ->1.0@48 ->x1.25@68)
+const auto = pi.evaluateTuning(pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI);
+check("autotune step ≈875", near(auto.scoreStep, 875, 1), auto.scoreStep.toFixed(1));
+check("autotune dist ≈962", near(auto.scoreDist, 962, 1), auto.scoreDist.toFixed(1));
+check("autotune combined ≈1837", near(auto.combined, 1837, 1), auto.combined.toFixed(1));
+check("typical 2.5/30 combined ≈1718",
+  near(pi.evaluateTuning(2.5, 30).combined, 1718, 2),
   pi.evaluateTuning(2.5, 30).combined.toFixed(1));
-check("IMC step ≈385", near(pi.evaluateTuning(1.15, 55).scoreStep, 385, 1));
+check("IMC step ≈837", near(pi.evaluateTuning(pi.imcInitialTuning(5).kc, 26.6).scoreStep, 837, 1));
 check("test labels disclose second move",
-  pi.PI_TESTS[0].label.includes("down to 74%") &&
+  pi.PI_TESTS[0].label.includes("down to 60%") &&
   pi.PI_TESTS[1].label.includes("×1.25"),
   pi.PI_TESTS.map(t=>t.label).join(" | "));
-check("rematch same two-move shape, autotune ≈768",
+check("rematch same two-move shape, autotune ≈879",
   pi.PI_REMATCH.spSchedule.length === 3 &&
   pi.PI_REMATCH.distSchedule.length === 4 &&
-  near(pi.simulatePiTest(pi.PI_REMATCH, 8, 8).score, 768, 1),
-  pi.simulatePiTest(pi.PI_REMATCH, 8, 8).score.toFixed(1));
+  near(pi.simulatePiTest(pi.PI_REMATCH, pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).score, 879, 1),
+  pi.simulatePiTest(pi.PI_REMATCH, pi.AUTOTUNE.kc, pi.AUTOTUNE.tauI).score.toFixed(1));
 check("determinism", pi.evaluateTuning(2.5, 30).combined ===
   pi.evaluateTuning(2.5, 30).combined);
 check("overflow scores 0", (() => {
   const r = pi.simulatePiTest({ sp0: 50, sp1: 100, stepAt: 0, distAt: null,
     dist: 1, duration: 90 }, 5, 10);
   return r.overflowAt !== null && r.score === 0; })());
-for (const [k, t] of [[-0.1, 17], [55.1, 17], [3, 0.9], [3, 181], [NaN, 17], [3, Infinity]])
+for (const [k, t] of [[-0.1, 17], [30.1, 17], [3, 0.9], [3, 181], [NaN, 17], [3, Infinity]])
   check(`reject tuning ${k}/${t}`, pi.evaluateTuning(k, t) === null);
 check("boundary tuning accepted", pi.evaluateTuning(0, 3) !== null &&
   pi.evaluateTuning(30, 180) !== null);
@@ -60,8 +60,8 @@ check("boundary tuning accepted", pi.evaluateTuning(0, 3) !== null &&
   for (let kc = 0; kc <= 30; kc += 1)
     for (let ti = 3; ti <= 180; ti *= 1.35)
       best = Math.max(best, pi.evaluateTuning(kc, ti).combined);
-  check("autotune within 30 pts of coarse-grid optimum",
-    auto.combined >= best - 30, `auto ${auto.combined.toFixed(0)} best ${best.toFixed(0)}`);
+  check("autotune within 40 pts of coarse-grid optimum (sat-constrained pick)",
+    auto.combined >= best - 40, `auto ${auto.combined.toFixed(0)} best ${best.toFixed(0)}`);
   const extreme = pi.evaluateTuning(30, 3);
   check("extreme Kc30/tauI3 scores worse than autotune",
     extreme.combined < auto.combined - 40,
@@ -80,7 +80,7 @@ const { ranked, excluded } = pi.rankSubmissions([
     submitted: true, bestScore: 9999 },
   { uid: "b", name: "Ben", code: "BBB222", kc: 2.5, tauI: 30,
     submitted: true, bestScore: 1 },
-  { uid: "c", name: "Cat", code: "CCC333", kc: 56, tauI: 30, submitted: true },
+  { uid: "c", name: "Cat", code: "CCC333", kc: 31, tauI: 30, submitted: true },
   { uid: "d", name: "Dan", code: "DDD444", kc: 3, tauI: 20, submitted: false },
 ]);
 check("forged bestScore does not win", ranked[0].uid === "b");
@@ -110,9 +110,10 @@ check("zero submissions: empty snapshot, no award",
 
 // Registry
 const act = activityById("pi-tuning");
-check("registry kcRange 0-55 (slider/core/rules seam)",
-  act.experiment.kcRange[0] === 0 && act.experiment.kcRange[1] === 55 &&
-  pi.KC_MAX === 55 && act.experiment.tauIRange[0] === 1 && pi.TAUI_MIN === 1);
+check("registry kcRange 0-30 (slider/core/rules seam)",
+  act.experiment.kcRange[0] === 0 && act.experiment.kcRange[1] === 30 &&
+  pi.KC_MAX === 30 && act.experiment.tauIRange[0] === 1 && pi.TAUI_MIN === 1 &&
+  act.experiment.autotune.kc === pi.AUTOTUNE.kc);
 check("registry pi-tuning defined, unlocked v3.3.0", act && act.available &&
   act.page === "pi-tuning.html" && act.heats.length === 0 &&
   act.experiment.tests.length === 2 && act.experiment.phases.length === 4);
@@ -158,36 +159,36 @@ check("rules results never-overwrite unchanged",
 {
   const p2 = pi.simulatePOnlyTest(pi.PI_TESTS[0], 2);
   const p4 = pi.simulatePOnlyTest(pi.PI_TESTS[0], 4);
-  // Offset: P-only settles below the 86% SP (no integral memory).
-  check("P-only offset at Kc2 (>4% below SP86)",
-    86 - p2.rows[519].h > 4, (86 - p2.rows[519].h).toFixed(2));
+  // Offset: P-only settles below the 72% SP (no integral memory).
+  check("P-only offset at Kc2 (>3% below SP72)",
+    72 - p2.rows[519].h > 3, (72 - p2.rows[519].h).toFixed(2));
   check("P-only offset shrinks with Kc but persists at Kc4",
-    86 - p4.rows[519].h > 2 && 86 - p4.rows[519].h < 86 - p2.rows[519].h,
-    (86 - p4.rows[519].h).toFixed(2));
+    72 - p4.rows[519].h > 1.5 && 72 - p4.rows[519].h < 72 - p2.rows[519].h,
+    (72 - p4.rows[519].h).toFixed(2));
   check("P-only tauI=Infinity not submittable",
     pi.evaluateTuning(4, Infinity) === null &&
-    pi.simulatePOnlyTest(pi.PI_TESTS[0], 56) === null);
+    pi.simulatePOnlyTest(pi.PI_TESTS[0], 31) === null);
   const ku = pi.findUltimateGain();
-  check("Ku = 22 (first sustained P-only oscillation)",
-    ku.ku === 22 && ku.tailAmp >= 2, `Ku ${ku.ku} amp ${ku.tailAmp.toFixed(2)}`);
+  check("Ku = 11.5 (first sustained P-only oscillation)",
+    ku.ku === 11.5 && ku.tailAmp >= 2, `Ku ${ku.ku} amp ${ku.tailAmp.toFixed(2)}`);
   const below = pi.simulatePOnlyTest(
-    { sp0: 50, sp1: 86, stepAt: 10, duration: 240,
-      spSchedule: [[0, 50], [10, 86]], distSchedule: [[0, 1]] }, 12);
+    { sp0: 50, sp1: 72, stepAt: 10, duration: 240,
+      spSchedule: [[0, 50], [10, 72]], distSchedule: [[0, 1]] }, 8);
   const tail = below.rows.filter((r) => r.t >= 210).map((r) => r.h);
   check("below Ku oscillation decays (tail amp < 0.5)",
     Math.max(...tail) - Math.min(...tail) < 0.5);
   const imc = pi.imcInitialTuning(5);
-  check("IMC starter Kc 3.17 / tauI 26.6 (lambda 5)",
-    near(imc.kc, 3.17, 0.01) && near(imc.tauI, 26.6, 0.01),
+  check("IMC starter Kc 1.65 / tauI 26.6 (lambda 5)",
+    near(imc.kc, 1.65, 0.01) && near(imc.tauI, 26.6, 0.01),
     `${imc.kc.toFixed(2)}/${imc.tauI.toFixed(1)}`);
   const imcEv = pi.evaluateTuning(imc.kc, imc.tauI);
   check("IMC starter strong (combined >1500) but beatable (< autotune)",
     imcEv.combined > 1500 && imcEv.combined < auto.combined,
     imcEv.combined.toFixed(1));
-  check("IMC formula constants Kp2.65 tau55.8 theta1.65",
-    pi.PLANT_MODEL.kp === 2.65 && pi.PLANT_MODEL.tau === 55.8 &&
+  check("IMC formula constants Kp2.70 tau29.6 theta1.65",
+    pi.PLANT_MODEL.kp === 2.70 && pi.PLANT_MODEL.tau === 29.6 &&
     pi.PLANT_MODEL.theta === 1.65 &&
-    near(imc.kc, 55.8 / (2.65 * (5 + 1.65)), 1e-9));
+    near(imc.kc, 29.6 / (2.70 * (5 + 1.65)), 1e-9));
   const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
   check("Reveal Card 1 synced to U100 R4 (45s lagged 40/68/48/75/55)",
     JSON.stringify(pi.U200_REVEAL_MANUAL.steps) ===
@@ -207,7 +208,7 @@ check("rules results never-overwrite unchanged",
     html.includes("if(n===12&&!BOSS.unleashed)") &&
     html.includes("ACT 1") && html.includes("ACT 2"));
   check("Math panel present with ODE/PI/IMC/MPC",
-    html.includes('id="mathPanel"') && html.includes("dh/dt = 5.0") &&
+    html.includes('id="mathPanel"') && html.includes("dh/dt = 10.0") &&
     html.includes("0.01·|Δdemand|"));
 }
 
@@ -217,7 +218,7 @@ check("rules results never-overwrite unchanged",
     pi.U200_STAGES.length === 4 &&
     pi.U200_STAGES.map(x => x.stage).join(",") === "1,2,3,4" &&
     pi.U200_STAGES.map(x => x.mode).join(",") === "p,pi,imc,showdown" &&
-    pi.U200_STAGES[0].simHorizonS === 45 &&
+    pi.U200_STAGES[0].simHorizonS === 90 &&
     pi.U200_STAGES[0].softWindowS === 90 &&
     pi.U200_STAGES[0].submittable === false &&
     pi.U200_STAGES[3].submittable === false);
@@ -253,7 +254,7 @@ check("rules results never-overwrite unchanged",
   check("finalBoss strict boolean (truthy string does not unleash)",
     pi.resolveShowdown(room(4, { finalBoss: "true" })).act === 1);
   const soloShow = pi.resolveShowdown(null, { stage: 4 },
-    { kc: 3.17, tauI: 26.6 });
+    { kc: 1.65, tauI: 26.6 });
   check("solo Act 1 falls back to local best run",
     soloShow.act === 1 && soloShow.topStudent.name === "Your best run" &&
     soloShow.topStudent.source === "local");
