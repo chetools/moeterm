@@ -68,14 +68,46 @@ check("metrics", m.sp === 60 && m.recoveryPeak === -1 &&
 // stem lags demand (pure-S): 1 s after slam, stem far from demand
 s = c.createState(1); c.setValve(s, 100); c.advance(s, 1);
 check("actuator lag", s.uAct < 70 && s.uAct > 45);
-// silent visual drain drops: same rate mapping as teacher sound
+// q_ref: drain flow at the 60% reference level, proportional
+// to k(t) only — flat between events, stepping at events, and
+// a function of past k only (no future schedule in the value).
+check("qRef base at k=1", Math.abs(c.Q_REF_BASE - 2.93 * Math.sqrt(0.6)) < 1e-12 &&
+  Math.abs(c.qRefForK(1) - c.Q_REF_BASE) < 1e-12);
+const evQ = [[8, 1.30], [26, 0.72], [42, 1.15]];
+check("qRef steps with k, past only",
+  c.qRefAt(evQ, 0) === c.Q_REF_BASE &&
+  c.qRefAt(evQ, 7.999) === c.Q_REF_BASE &&
+  Math.abs(c.qRefAt(evQ, 8) - 1.30 * c.Q_REF_BASE) < 1e-12 &&
+  Math.abs(c.qRefAt(evQ, 30) - 0.72 * c.Q_REF_BASE) < 1e-12 &&
+  Math.abs(c.qRefAt(evQ, 55) - 1.15 * c.Q_REF_BASE) < 1e-12);
+check("qRef axis headroom", c.qRefForK(1.30) < c.Q_REF_AXIS_MAX &&
+  c.Q_REF_AXIS_MAX === 3.3);
+check("qRef non-finite k falls back to baseline",
+  c.qRefForK(NaN) === c.Q_REF_BASE);
+// Chart wiring pins (html): progressive clip t<=now, live only
+// when measured, revealed post-round; history carries qRef.
+{
+  const html = await import("node:fs").then((fs) =>
+    fs.readFileSync(new URL("../unit110.html", import.meta.url), "utf8"));
+  check("chart clips q_ref to t<=now",
+    html.includes("if (p.t > nowT + 1e-9) break;"));
+  check("chart q_ref measured-live / unmeasured-reveal",
+    html.includes("state.measured || qRevealed"));
+  check("history records qRef",
+    html.includes("qRef: qRefAt(state.events, state.t)"));
+}
+// silent visual drain drops: same rate mapping as teacher sound.
+// Clamp raised to k=1.35 so k=1.28/1.30 do not saturate.
 check("drop rate endpoints", c.drainDropRate(0.55) === 36 &&
-  c.drainDropRate(1.25) === 240 && Math.abs(c.drainDropRate(1) - 122) < 1);
+  c.drainDropRate(1.35) === 240 && Math.abs(c.drainDropRate(1) - 105) < 1);
+check("drop rate 1.28/1.30 distinct, unsaturated",
+  c.drainDropRate(1.28) < c.drainDropRate(1.30) &&
+  c.drainDropRate(1.30) < 240);
 check("drop rate clamps", c.drainDropRate(0.3) === 36 &&
   c.drainDropRate(1.6) === 240 &&
   c.drainDropRate(NaN) === c.drainDropRate(1));
 let mono = true;
-for (let k = 0.56; k <= 1.251; k += 0.01)
+for (let k = 0.56; k <= 1.351; k += 0.01)
   if (!(c.drainDropRate(k) > c.drainDropRate(k - 0.01))) mono = false;
 check("drop rate monotonic", mono);
 // impact schedule: first at 0, baseline spacing, steps at events,
@@ -85,8 +117,8 @@ check("impact after 0 is one baseline interval",
   Math.abs(c.nextDrainImpact(ev2, 0) - 60 / c.drainDropRate(1)) < 1e-9);
 const join1 = c.nextDrainImpact(ev2, 30), join2 = c.nextDrainImpact(ev2, 30.01);
 check("late join phase stable", join1 > 30 && join2 === join1);
-check("impact spacing at k=1.25 is 0.25 s",
-  Math.abs(c.nextDrainImpact([[0, 1.25]], 10) - 10.25) < 1e-9);
+check("impact spacing at k=1.35 is 0.25 s",
+  Math.abs(c.nextDrainImpact([[0, 1.35]], 10) - 10.25) < 1e-9);
 check("impact spacing at k=0.55 is 60/36 s",
   Math.abs(c.nextDrainImpact([[0, 0.55]], 10) - 7 * (60 / 36)) < 1e-9);
 console.log(`${pass} pass, ${fail} fail`);

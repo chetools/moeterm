@@ -23,11 +23,14 @@ const tankHeats = Object.values(HEATS).map((def) => ({
   // instant inside 3-15 s is randomized per heat (config.stepDelay,
   // Amendments A2/A3) and is not announced. Later steps are at
   // fixed, disclosed instants.
+  // Bold-step schedules (2026-12-30 overhaul): all rounds 75 s,
+  // steps at 5 (randomized 3-15 live)/24/43/60 s; strings mirror
+  // tank-core HEATS exactly.
   schedule: def.heat === 1
-    ? "start 30% → 45% sometime 3–15 s after the start → 57% at 30 s → down to 49% at 54 s"
+    ? "start 30% → 55% sometime 3–15 s after the start → 35% at 24 s → 60% at 43 s → down to 42% at 60 s"
     : def.heat === 2
-      ? "start 45% → 74% sometime 3–15 s after the start → 83% at 30 s → down to 75% at 50 s"
-      : "start 62% → 88% sometime 3–15 s after the start → 93% at 30 s → down to 85% at 50 s",
+      ? "start 40% → 68% sometime 3–15 s after the start → 48% at 24 s → 75% at 43 s → down to 55% at 60 s"
+      : "start 50% → 78% sometime 3–15 s after the start → 58% at 24 s → 85% at 43 s → down to 65% at 60 s",
 }));
 
 export const ACTIVITIES = [
@@ -124,7 +127,7 @@ export const ACTIVITIES = [
     id: "pi-tuning",
     unit: 200,
     title: "PI Controller Tuning",
-    subtitle: "Experiment, submit your best Kc + \u03c4I, beat autotune",
+    subtitle: "Stage 1 P-only (find Ku) → Manual PI → IMC starter · submit your best Kc + \u03c4I, beat autotune, then unleash the Final Boss: MPC",
     // Student page built (pi-tuning.html); heats[] empty: the two
     // EVALUATION tests live under experiment.tests, not timed heats.
     // UNLOCKED 2026-12-28 (v3.3.0, user go after finish+audit;
@@ -138,6 +141,13 @@ export const ACTIVITIES = [
         { id: "dist", label: "Test 2 · drain disturbance at SP 60%: drain ×0.62 at 14 s, back to normal at 48 s, ×1.25 at 68 s", duration: 90 },
       ],
       phases: ["experiment", "submit", "reveal", "rematch"],
+      // 3-act experiment flow (2026-12-30 overhaul): Stage 1
+      // lagged P-only to find Ku, Stage 2 Manual PI, Stage 3 IMC
+      // starter values; MPC stays locked until the explicit
+      // "Unleash Final Boss: MPC" step in Reveal (Rematch MPC
+      // benchmark gated the same way).
+      stages: ["p-only", "manual-pi", "imc-starter"],
+      finalBoss: "mpc-unleash-in-reveal",
       kcRange: [0, 30], tauIRange: [3, 180],
       autotune: { kc: 8, tauI: 8 },
       combinedScoreMax: 2000,

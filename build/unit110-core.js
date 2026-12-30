@@ -49,15 +49,33 @@ export const kAt = (events, t) => {
 export const finalK = (n) => roundDef(n).events.at(-1)[1];
 export const holdingU = (k) => HOLD_U * k; // valve holding SP at drain k
 
+// Reference drain flow q_ref(t): the drain outflow the tank would
+// have at the 60% reference level, in the same flow units as the
+// deriv() outflow term k*2.93*sqrt(h/100) with h pinned at SP.
+// q_ref is proportional to k(t) only — it deliberately does NOT
+// use the actual level, so it is a pure disturbance trace: flat
+// between drain changes, stepping exactly when the drain steps,
+// and directly comparable across students/rounds. At k=1,
+// q_ref = 2.93*sqrt(0.60) ~= 2.27; the chart's right axis is
+// 0..Q_REF_AXIS_MAX so the largest scheduled step (k=1.30,
+// q_ref ~= 2.95) keeps clear headroom below the plot top.
+export const Q_REF_BASE = 2.93 * Math.sqrt(SP / 100);
+export const Q_REF_AXIS_MAX = 3.3;
+export const qRefForK = (k) =>
+  (Number.isFinite(+k) ? +k : 1) * Q_REF_BASE;
+export const qRefAt = (events, t) => qRefForK(kAt(events, t));
+
 // Silent visual drain drops (student page) use the SAME rate
 // mapping as the teacher-only drip sound in drain-sound.js
 // (drainSoundParams): exponential in k, 36/min at k=0.55,
-// ~122/min at k=1.00, 240/min at k=1.25. Duplicated here as a
-// pure function so the student page loads no audio code; tests
-// pin both mappings to identical rates.
+// ~105/min at k=1.00, 240/min at k=1.35. The k-clamp sits at
+// 1.35 (raised from 1.25) so the scheduled k=1.28/1.30 steps
+// stay distinct instead of both saturating at the ceiling rate.
+// Duplicated here as a pure function so the student page loads
+// no audio code; tests pin both mappings to identical rates.
 export function drainDropRate(k) {
   const kk = Number.isFinite(+k) ? +k : 1;
-  const f = clamp((kk - 0.55) / 0.70, 0, 1);
+  const f = clamp((kk - 0.55) / 0.80, 0, 1);
   return 36 * Math.pow(240 / 36, f); // drops/min
 }
 // Next drop impact time (round-elapsed seconds) strictly after

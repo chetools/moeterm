@@ -3985,37 +3985,64 @@ function syncArmedBanner() {
 // starts at startAt, never during the countdown, and stops when
 // the round leaves countdown/running (end/abort/disarm/activity
 // change) or at the round duration.
+// Hard stop, called directly by every end/abort/disarm/arm
+// (activity-switch) handler so no drip can linger past game
+// over waiting for the next config tick. Clearing the sync key
+// lets a still-live round (declined confirm) re-sync phase-
+// anchored on the next updateActivityStates, with no burst.
+function stopDrainSound() {
+  drainSyncKey = null;
+  drainPlayer?.stop();
+  const stateEl = document.getElementById("drainSoundState");
+  if (stateEl && stateEl.textContent !== "READY")
+    stateEl.textContent = "READY";
+}
 function syncDrainSound() {
   if (!drainPlayer) return;
+  // Teacher-only: the confined ?projector=1 tab never plays.
+  const heat = +config.heat;
+  const duration = heatDuration("disturbance-rejection", heat);
   const live = !PROJECTOR &&
     config.activeActivity === "disturbance-rejection" &&
     ["countdown", "running"].includes(roundState()) &&
-    Number.isFinite(+config.startAt);
+    Number.isFinite(+config.startAt) &&
+    // No stale duration fallback and no heat clamp: the round
+    // must name a registry heat with a known duration. Until
+    // the registry/core load, stay silent; readiness is in the
+    // sync key below, so loading re-syncs a live round.
+    duration !== null;
   const stateEl = document.getElementById("drainSoundState");
   if (!live) {
-    if (drainSyncKey !== null) { drainSyncKey = null; drainPlayer.stop(); }
+    if (drainSyncKey !== null) stopDrainSound();
     if (stateEl && stateEl.textContent !== "READY")
       stateEl.textContent = "READY";
     return;
   }
-  const heat = [1, 2, 3].includes(+config.heat) ? +config.heat : 1;
   const key = `${config.roundId || ""}|${config.startAt}|${heat}|` +
     `${JSON.stringify(config.disturbances || null)}|` +
-    `${serverOffsetKnown ? serverOffset : "?"}`;
+    `${serverOffsetKnown ? serverOffset : "?"}|` +
+    `registry:${registryLoaded ? 1 : 0}|` +
+    `core110:${validEvents110Fn ? 1 : 0}|dur:${duration}`;
   if (key === drainSyncKey) return;
   drainSyncKey = key;
-  const duration = heatDuration("disturbance-rejection", heat) ??
-    [95, 95, 115][heat - 1];
   const events = validEvents110Fn
     ? validEvents110Fn(heat, config.disturbances)
     : (registry.find((x) => x.id === "disturbance-rejection")
         ?.heats.find((h) => h.n === heat)?.events || []);
   const startAtMs = +config.startAt - serverOffset;
+  // Phase-anchored q_ref(t) scheduler (drain-sound.js): impacts
+  // on the deterministic t=0 schedule, hard stop at endAtMs.
   drainPlayer.syncRound({ startAtMs,
     endAtMs: startAtMs + duration * 1000, events });
   if (stateEl) stateEl.textContent = "DRIPPING";
 }
 async function initDrainSoundControls() {
+  // Teacher-only: never even load the player on ?projector=1.
+  if (PROJECTOR) {
+    const panel = document.getElementById("drainSoundPanel");
+    if (panel) panel.hidden = true;
+    return;
+  }
   const statusEl = document.getElementById("drainSoundStatus");
   try {
     const mod = await import("./drain-sound.js");
@@ -4048,7 +4075,7 @@ async function initDrainSoundControls() {
     drainPlayer.setMuted(!drainPlayer.muted); showMute();
   };
   showMute();
-  if (testBtn) testBtn.onclick = () => drainPlayer.testDrip();
+  if (testBtn) testBtn.onclick = () => { if (!PROJECTOR) drainPlayer.testDrip(); };
   drainSyncKey = null;   // force sync if a round is already live
   syncDrainSound();
 }
@@ -4662,6 +4689,7 @@ function practiceChoiceFor(id) {
   return completedHeatKeys().has(`${id}|${heat}`);
 }
 async function armActivityInner(id) {
+  stopDrainSound();   // activity switch: zero lingering drip
   const a = registry.find((x) => x.id === id);
   if (PROJECTOR || armInFlight || !a || (!a.available && !TEST) || !a.heats.length ||
       pendingSnapshot) return;
@@ -4896,6 +4924,7 @@ const disarmActivity = (id, opts) => withConsoleAction("Disarm", () => disarmAct
 async function disarmActivityInner(id, opts = {}) {
   if (PROJECTOR || disarmInFlight || !id || config.activeActivity !== id ||
       pendingSnapshot) return;
+  stopDrainSound();
   // Recovery disarm confirms first (rounds 14/24 — leftover,
   // unknown activity/heat, and registry-failure fallback alike):
   // it can clear a LIVE round from any state, so one misclick must
@@ -4963,6 +4992,7 @@ async function disarmActivityInner(id, opts = {}) {
 const abortHeat = (id) => withConsoleAction("Abort", () => abortHeatInner(id));
 async function abortHeatInner(id) {
   if (PROJECTOR || !id || !isLiveRound(id) || pendingSnapshot || endInFlight) return;
+  stopDrainSound();
   // Round 21: name what is being discarded — elapsed/remaining and
   // how many students are in the heat — so a misclick beside End
   // at 84 s of an 85 s heat cannot be reflexively confirmed blind.
@@ -6601,6 +6631,7 @@ async function endHeat(id, opts = {}) {
 }
 async function endHeatInner(id, opts = {}) {
   if (PROJECTOR || !isLiveRound(id) || pendingSnapshot || endInFlight) return;
+  stopDrainSound();   // game over: cut drips now, not next tick
   // Round 25: a declined auto-end confirm is final for the round
   // (banner + manual End instead of a repeating modal).
   if (opts.auto && autoEndDeclinedRound === config.roundId) return;

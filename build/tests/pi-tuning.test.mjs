@@ -152,5 +152,58 @@ check("rules results never-overwrite unchanged",
   parsed.rules.rooms.$room.results.$roundId[".write"]
     .includes("data.exists() === false"));
 
+
+// --- Playtest overhaul Track C: P-only Ku, IMC starter, R3 sync ---
+{
+  const p2 = pi.simulatePOnlyTest(pi.PI_TESTS[0], 2);
+  const p4 = pi.simulatePOnlyTest(pi.PI_TESTS[0], 4);
+  // Offset: P-only settles below the 86% SP (no integral memory).
+  check("P-only offset at Kc2 (>4% below SP86)",
+    86 - p2.rows[519].h > 4, (86 - p2.rows[519].h).toFixed(2));
+  check("P-only offset shrinks with Kc but persists at Kc4",
+    86 - p4.rows[519].h > 2 && 86 - p4.rows[519].h < 86 - p2.rows[519].h,
+    (86 - p4.rows[519].h).toFixed(2));
+  check("P-only tauI=Infinity not submittable",
+    pi.evaluateTuning(4, Infinity) === null &&
+    pi.simulatePOnlyTest(pi.PI_TESTS[0], 31) === null);
+  const ku = pi.findUltimateGain();
+  check("Ku = 22 (first sustained P-only oscillation)",
+    ku.ku === 22 && ku.tailAmp >= 2, `Ku ${ku.ku} amp ${ku.tailAmp.toFixed(2)}`);
+  const below = pi.simulatePOnlyTest(
+    { sp0: 50, sp1: 86, stepAt: 10, duration: 240,
+      spSchedule: [[0, 50], [10, 86]], distSchedule: [[0, 1]] }, 12);
+  const tail = below.rows.filter((r) => r.t >= 210).map((r) => r.h);
+  check("below Ku oscillation decays (tail amp < 0.5)",
+    Math.max(...tail) - Math.min(...tail) < 0.5);
+  const imc = pi.imcInitialTuning(5);
+  check("IMC starter Kc 3.17 / tauI 26.6 (lambda 5)",
+    near(imc.kc, 3.17, 0.01) && near(imc.tauI, 26.6, 0.01),
+    `${imc.kc.toFixed(2)}/${imc.tauI.toFixed(1)}`);
+  const imcEv = pi.evaluateTuning(imc.kc, imc.tauI);
+  check("IMC starter strong (combined >1500) but beatable (< autotune)",
+    imcEv.combined > 1500 && imcEv.combined < auto.combined,
+    imcEv.combined.toFixed(1));
+  check("IMC formula constants Kp2.65 tau55.8 theta1.65",
+    pi.PLANT_MODEL.kp === 2.65 && pi.PLANT_MODEL.tau === 55.8 &&
+    pi.PLANT_MODEL.theta === 1.65 &&
+    near(imc.kc, 55.8 / (2.65 * (5 + 1.65)), 1e-9));
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  check("R3 schedule synced (50/78/58/85/65, no old 62/88/93)",
+    html.includes("schedule:[[0,50],[5,78],[24,58],[43,85],[60,65]]") &&
+    html.includes("SP 50% → 78% → 58% → 85% → 65%") &&
+    !html.includes("[30,93]") && !html.includes("62% → 88%"));
+  check("scaffold stages wired (P-only / Manual PI / IMC gated)",
+    html.includes('id="expModeP"') && html.includes('id="expModePi"') &&
+    html.includes('id="expImc" type="button" disabled') &&
+    html.includes("EXP.manualRun") && html.includes("simulatePOnlyTest"));
+  check("Final Boss gating wired (unleash before MPC)",
+    html.includes("Unleash Final Boss: MPC") &&
+    html.includes("if(n===12&&!BOSS.unleashed)") &&
+    html.includes("ACT 1") && html.includes("ACT 3"));
+  check("Math panel present with ODE/PI/IMC/MPC",
+    html.includes('id="mathPanel"') && html.includes("dh/dt = 5.0") &&
+    html.includes("0.01·|Δdemand|"));
+}
+
 console.log(`\n${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

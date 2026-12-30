@@ -126,6 +126,20 @@ export function schedAt(sched, t, fallback) {
 // it deeper. Fixed dt=0.1 substeps; identical inputs -> identical rows.
 export function simulatePiTest(test, kc, tauI) {
   if (!validTuning(kc, tauI)) return null;
+  return simulatePiInternal(test, kc, tauI);
+}
+
+// P-only experiment (tauI = infinity): integral action OFF, so the
+// level settles with a steady offset and, past the ultimate gain
+// Ku, the actuator lag makes it ring without settling. Not a
+// submittable tuning (validTuning still rejects tauI=Infinity);
+// this is the Stage-1 scaffold students explore before Manual PI.
+export function simulatePOnlyTest(test, kc) {
+  if (!Number.isFinite(kc) || kc < KC_MIN || kc > KC_MAX) return null;
+  return simulatePiInternal(test, kc, Infinity);
+}
+
+function simulatePiInternal(test, kc, tauI) {
   const dt = 0.1;
   let h = test.sp0, integral = 0, iae = 0, peak = h, overflowAt = null;
   const bias = steadyValve(test.sp0);
@@ -140,7 +154,7 @@ export function simulatePiTest(test, kc, tauI) {
     const drain = schedAt(test.distSchedule, t,
       (test.distAt != null && t >= test.distAt) ? test.dist : 1);
     const e = sp - h;
-    const p = kc * e, iTerm = (kc / tauI) * integral;
+    const p = kc * e, iTerm = tauI === Infinity ? 0 : (kc / tauI) * integral;
     const opRaw = bias + p + iTerm;
     const opDemand = clampOp(opRaw);
     const op = stepValve(valve, opDemand, dt);
@@ -185,6 +199,29 @@ export function simulatePiTest(test, kc, tauI) {
 //    as simulatePiTest. No lag-free manual shortcut.
 export const MPC_HORIZON_S = 12;
 export const MPC_CONTROL_DT = 0.2;
+// Exact planner objective, exported so the student Math panel and
+// tests state it truthfully (mpc_valve_penalty_check): per plan,
+// cost = MOVE_PENALTY*|first demand - current demand|
+//      + sum over the 12 s horizon of
+//        (max(0,|e|-2) + 0.02*|e|)*dt          (tracking + centring)
+//      + sum of (h-96)*50*dt while h > 96       (soft rim penalty;
+//        h<100 is NOT a hard planner constraint — overflow is
+//        scored 0 by the shared scoring, and the rim term keeps
+//        plans off it)
+//      + 2*(max(0,|eT|-2) + 0.1*|eT|)          (terminal error).
+// So YES, a valve-move penalty exists beyond the hard constraints
+// (demand clamp 0-100%, actuator lag + 10%/s slew in the plant):
+// a small 0.01 per %OP of first-move demand change, plus a 0.03
+// hysteresis a rival policy must beat. It is deliberately tiny —
+// it stops demand chatter, it does not trade away tracking.
+export const MPC_OBJECTIVE = Object.freeze({
+  horizonS: MPC_HORIZON_S, controlDt: MPC_CONTROL_DT,
+  softBand: 2, centreWeight: 0.02,
+  rimThreshold: 96, rimWeight: 50,
+  terminalWeight: 2, terminalCentreWeight: 0.1,
+  movePenalty: 0.01, hysteresis: 0.03,
+  demandMin: 0, demandMax: 100, slewPerS: VALVE_SLEW,
+});
 // Candidate (Kp, Kd) braking policies: Kp %OP/%error, Kd %OP per
 // (%level/s). Kd/Kp is the braking look-ahead time (0.7/1.4/2.8 s).
 const MPC_POLICIES = Object.freeze(
@@ -217,7 +254,7 @@ export function simulateMpcTest(test) {
     predValve.lag[2] = valve.lag[2];
     predValve.op = valve.op;
     let ph = h, prate = rate;
-    let cost = 0.01 * Math.abs(
+    let cost = MPC_OBJECTIVE.movePenalty * Math.abs(
       clampOp(trimHat + kp * (spNow - h) - kd * rate) - demand);
     for (let j = 0; j < horizonSteps; j++) {
       const dem = clampOp(trimHat + kp * (spNow - ph) - kd * prate);
@@ -226,12 +263,17 @@ export function simulateMpcTest(test) {
       prate = (nh - ph) / dt;
       ph = nh;
       const ae = Math.abs(spNow - ph);
-      cost += (Math.max(0, ae - 2) + 0.02 * ae) * dt;
-      if (ph > 96) cost += (ph - 96) * 50 * dt;  // stay off the rim
+      cost += (Math.max(0, ae - MPC_OBJECTIVE.softBand) +
+        MPC_OBJECTIVE.centreWeight * ae) * dt;
+      if (ph > MPC_OBJECTIVE.rimThreshold)  // stay off the rim
+        cost += (ph - MPC_OBJECTIVE.rimThreshold) *
+          MPC_OBJECTIVE.rimWeight * dt;
       if (cost > limit) return cost;
     }
     const aeT = Math.abs(spNow - ph);
-    return cost + 2 * (Math.max(0, aeT - 2) + 0.1 * aeT);
+    return cost + MPC_OBJECTIVE.terminalWeight *
+      (Math.max(0, aeT - MPC_OBJECTIVE.softBand) +
+       MPC_OBJECTIVE.terminalCentreWeight * aeT);
   }
 
   function plan(spNow) {
@@ -246,8 +288,9 @@ export function simulateMpcTest(test) {
     let bestCost = policyCost(bestPolicy, spNow, trimHat, Infinity);
     for (let idx = 0; idx < MPC_POLICIES.length; idx++) {
       if (idx === bestPolicy) continue;
-      const c = policyCost(idx, spNow, trimHat, bestCost - 0.03);
-      if (c < bestCost - 0.03) { bestCost = c; best = idx; }
+      const c = policyCost(idx, spNow, trimHat,
+        bestCost - MPC_OBJECTIVE.hysteresis);
+      if (c < bestCost - MPC_OBJECTIVE.hysteresis) { bestCost = c; best = idx; }
     }
     bestPolicy = best;
     const [kp, kd] = MPC_POLICIES[best];
@@ -282,6 +325,84 @@ export function simulateMpcTest(test) {
     if (h > peak) peak = h;
   }
   return { rows, iae, score: scoreFromIae(iae, overflowAt), peak, overflowAt };
+}
+
+
+// ---- Experiment scaffold: plant model, IMC starter, Ku ----
+// FOPDT model of the lagged tank around 50%, from the +10% OP step
+// test the Autotune view runs: Kp = dPV/dOP at the new steady
+// state, tau = time to 63.2% of the rise, theta = effective dead
+// time of the pure-S actuator lag (3 x 0.55 s). Measured on the
+// exact shared plant; pinned by tests.
+export const PLANT_MODEL = Object.freeze({
+  kp: 2.65,    // %PV per %OP
+  tau: 55.8,   // s
+  theta: 1.65, // s (3 x 0.55 s actuator lags)
+});
+
+// IMC (SIMC form) starting values, unlocked after a manual run:
+//   Kc   = tau / (Kp * (lambda + theta))
+//   tauI = min(tau, 4 * (lambda + theta))
+// lambda = desired closed-loop time constant (s); smaller is
+// faster/more aggressive. Default lambda=5 s gives Kc 3.17,
+// tauI 26.6 s — a strong start students then fine-tune, not the
+// searched optimum (autotune Kc 8 / tauI 8 s still beats it).
+export function imcInitialTuning(lambda = 5) {
+  if (!Number.isFinite(lambda) || lambda <= 0) return null;
+  const { kp, tau, theta } = PLANT_MODEL;
+  const kc = clamp(tau / (kp * (lambda + theta)), KC_MIN, KC_MAX);
+  const tauI = clamp(Math.min(tau, 4 * (lambda + theta)),
+    TAUI_MIN, TAUI_MAX);
+  return { kc, tauI, lambda, kp, tau, theta };
+}
+
+// Ultimate gain Ku for P-only control on the lagged tank, found by
+// scanning Kc on a long single step (50% -> 86% at 10 s, 240 s):
+// Ku is the smallest Kc whose level oscillation is SUSTAINED
+// (peak-to-peak >= 2% in the last 30 s), not merely ringing that
+// decays. On this plant Ku = 22 %OP/%error: below it P-only
+// settles with offset, at/above it the actuator lag sustains a
+// limit cycle (demand saturates, so amplitude stays bounded and
+// the tank does not overflow — students can safely find it).
+export function findUltimateGain() {
+  const test = { sp0: 50, sp1: 86, stepAt: 10, duration: 240,
+    spSchedule: [[0, 50], [10, 86]], distSchedule: [[0, 1]],
+    scoreFrom: 10 };
+  const amp = (rows, a, b) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const r of rows) if (r.t >= a && r.t < b) {
+      if (r.h < lo) lo = r.h;
+      if (r.h > hi) hi = r.h;
+    }
+    return hi - lo;
+  };
+  for (let kc = 1; kc <= KC_MAX; kc += 0.5) {
+    const rows = simulatePOnlyTest(test, kc).rows;
+    const tailAmp = amp(rows, 210, 240);
+    if (tailAmp >= 2)
+      return { ku: kc, tailAmp, offset: 86 - rows[rows.length - 1].h };
+  }
+  return { ku: null, tailAmp: 0, offset: null };
+}
+
+// 3-Act Final Boss showdown on the identical lagged plant/tests:
+// best student tuning vs Autotuned PI vs fair MPC, combined over
+// both PI_TESTS. Same simulatePiTest/simulateMpcTest, same
+// scoring — parity is by construction, pinned by tests.
+export function threeWayShowdown(kc, tauI) {
+  const student = evaluateTuning(kc, tauI);
+  if (!student) return null;
+  const autotune = evaluateTuning(AUTOTUNE.kc, AUTOTUNE.tauI);
+  const mpcTests = PI_TESTS.map((t) => simulateMpcTest(t));
+  return {
+    student: { kc, tauI, combined: student.combined,
+      scoreStep: student.scoreStep, scoreDist: student.scoreDist },
+    autotune: { kc: AUTOTUNE.kc, tauI: AUTOTUNE.tauI,
+      combined: autotune.combined, scoreStep: autotune.scoreStep,
+      scoreDist: autotune.scoreDist },
+    mpc: { combined: mpcTests[0].score + mpcTests[1].score,
+      scoreStep: mpcTests[0].score, scoreDist: mpcTests[1].score },
+  };
 }
 
 // Combined evaluation of one tuning on both tests.

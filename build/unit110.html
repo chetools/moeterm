@@ -120,6 +120,16 @@
     margin-left: .35rem; }
   .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
   .readout.sp .val { color: #b8011c; }
+  /* q_ref callout (right/trend column, under the readouts):
+     always in flow so the trend never resizes when a round
+     starts; yields only on very short viewports. */
+  .qref-callout { flex: 0 0 auto; margin-top: .45rem;
+    background: #fff8ec; border: 1px solid #d9b36c;
+    border-left: 5px solid #b7791f; border-radius: 3px;
+    padding: .32rem .65rem; font-size: .78rem; line-height: 1.35;
+    font-weight: 700; color: #4a3405; }
+  .qref-callout b { color: #7a4d00; }
+  @media (max-height: 640px) { .qref-callout { display: none; } }
 
   .valve-row { grid-column: 1 / -1; background: #f7f7f7;
     border: 1px solid #b5b5b5; border-radius: 3px; padding: .5rem .9rem .45rem; }
@@ -1957,14 +1967,19 @@
     </section>
 
     <section class="trend-card" aria-label="Level trend">
-      <div class="card-title"><span>LIC-101 Trend — PV / SP · red = scored error · green = ±2% band</span><span id="iaeVal">Error area 0.0 %·s · Score = 1000 − 0.0</span></div>
-      <canvas id="trend" role="img" aria-label="Trend plot of tank level PV against setpoint SP"></canvas>
+      <div class="card-title"><span>LIC-101 Trend — PV / SP · amber step = q_ref drain (right axis) · green = ±2% band</span><span id="iaeVal">Error area 0.0 %·s · Score = 1000 − 0.0</span></div>
+      <canvas id="trend" role="img" aria-label="Trend plot of tank level PV against setpoint SP, with reference drain flow q_ref on the right axis when measured or revealed"></canvas>
       <div class="readouts">
         <div class="readout" id="pvBox"><div class="lbl">PV · Level <span class="rate" id="rateVal"></span></div><div class="val" id="roPv">—%</div></div>
         <div class="readout sp" id="spBox"><div class="lbl">SP · Target</div><div class="val" id="roSp">—%</div></div>
         <div class="readout"><div class="lbl">ERROR (SP-PV) %</div><div class="val" id="roErr">—</div></div>
         <div class="readout"><div class="lbl" id="opLbl">OP · Valve</div><div class="val" id="roOp">—%</div></div>
       </div>
+      <p class="qref-callout"><b>Why automate?</b> Holding level by
+        hand means re-trimming the valve after every drain change —
+        tedious, and the stem lags your demand. A controller models
+        that actuator lag plus the tank mass balance (inflow −
+        q_ref outflow) and moves early, every second.</p>
     </section>
 
     <section class="valve-row" aria-label="Valve control">
@@ -2024,7 +2039,7 @@ import { createState, advanceTo, applyLateEntry, recomputeLateEntry,
          setValve, spAt, heatDef,
          metrics, statusOf, score, serialize, restore, DEADBAND,
          deriv, validStepDelay, effectiveSteps, uSteady, valveTau, kAt, validEvents, ROUNDS,
-         drainDropRate, nextDrainImpact,
+         drainDropRate, nextDrainImpact, qRefAt, Q_REF_AXIS_MAX,
          SCORE_CHARGE } from "./unit110-core.js";
 
 const $ = (id) => document.getElementById(id);
@@ -2038,7 +2053,7 @@ let state = null;           // tank-core state for the current round
 let roundKey = null;        // roundId the state belongs to
 let phase = "STANDBY";      // STANDBY|COUNTDOWN|RUNNING|ENDED
 let removed = false, waiting = false;
-let history = [];           // {t, pv, sp} at 10 Hz for the trend
+let history = [];           // {t, pv, sp, qRef} at 10 Hz for the trend
 let lastSampleWall = -1;
 let lastSpectatorMirrorWall = 0;    // performance.now() of last reporter sample
 let lastSaveWall = 0;
@@ -3635,10 +3650,20 @@ function drawTrend() {
   const heatNo = state?.heat || noResultHeat ||
     ([1,2].includes(config.heat) ? config.heat : 1), def = heatDef(heatNo), dur = def.duration;
   const narrow = W < 560; // phone: shrink margins/labels, no collisions
+  // q_ref drain trace (right axis): live only in the measured
+  // round; in the unmeasured round it stays hidden while running
+  // (teacher audio is the live cue) and is revealed post-round.
+  // Either way it is drawn strictly progressively, t <= now —
+  // the future drain schedule is never pre-plotted.
+  const qRevealed = phase === "ENDED" || !!state?.finished ||
+    state?.overflowT !== null && state?.overflowT !== undefined;
+  const showQ = !!state && (state.measured || qRevealed);
+  const nowT = state ? state.t : 0;
   // Margins keep every label clear of plot lines and canvas borders:
   // left fits right-aligned "100 OVERFLOW", top fits the legend row
-  // above the overflow line, right/bottom inset the end labels.
-  const L = narrow ? 66 : 104, R = 18;
+  // above the overflow line, right fits the q_ref tick labels +
+  // rotated axis title when shown, else just insets the end labels.
+  const L = narrow ? 66 : 104, R = showQ ? (narrow ? 46 : 60) : 18;
   const T = H < 150 ? 18 : 30, B = H < 150 ? 18 : 28;
   const pw = W - L - R, ph = Math.max(10, H - T - B);
   const tiny = H < 70; // landscape squeeze: traces only, no label pile-up
@@ -3648,6 +3673,7 @@ function drawTrend() {
   // keep 0/50/100 + legend + time readable instead of all-or-none.
   const sparse = H < 110;
   const X = (t) => L + (t / dur) * pw, Y = (v) => T + (1 - v / 100) * ph;
+  const Yq = (q) => T + (1 - q / Q_REF_AXIS_MAX) * ph; // right axis
   g.font = `${narrow ? 10 : 11}px Montserrat, Arial, sans-serif`;
   // In-plot annotations (round 28): deferred and drawn last on an
   // opaque plate, so no SP/grid/PV line can strike through the text
@@ -3743,6 +3769,26 @@ function drawTrend() {
       g.textAlign = "left";
     }
   }
+  if (showQ && !tiny) {
+    // Right-hand q_ref axis: tick marks + labels in the expanded
+    // right margin only (no extra gridlines crossing the PV
+    // trace), amber to match the step trace.
+    g.fillStyle = "#7a4d00"; g.strokeStyle = "#b7791f"; g.lineWidth = 1;
+    g.textAlign = "left";
+    for (const q of [0, 1, 2, 3]) {
+      g.beginPath();
+      g.moveTo(L + pw, Yq(q)); g.lineTo(L + pw + 5, Yq(q)); g.stroke();
+      if (!sparse || q % 2 === 0)
+        g.fillText(String(q), L + pw + 8, Yq(q) + 4);
+    }
+    if (!narrow && !sparse) {
+      g.save();
+      g.translate(W - 7, T + ph / 2); g.rotate(-Math.PI / 2);
+      g.textAlign = "center";
+      g.fillText("q_ref drain @60%", 0, 0);
+      g.restore(); g.textAlign = "left";
+    }
+  }
   if (!tiny) {
   g.fillStyle = "#4d4d4d";
   // Time labels inset from both canvas borders.
@@ -3781,12 +3827,39 @@ function drawTrend() {
     g.strokeStyle = "#1a1a1a"; g.lineWidth = 2.5; g.stroke();
     g.lineWidth = 1;
   }
+  if (showQ) {
+    // Amber q_ref step trace, superimposed on PV/SP, clipped to
+    // t <= now: history only ever holds the past, and the clip
+    // is explicit so no future schedule can leak. Step shape:
+    // horizontal at the old q, vertical at the change instant.
+    // Older saved history without qRef recomputes from events.
+    const qPts = [];
+    for (const p of history) {
+      if (p.t > nowT + 1e-9) break;
+      qPts.push({ t: p.t,
+        q: Number.isFinite(p.qRef) ? p.qRef : qRefAt(state.events, p.t) });
+    }
+    if (qPts.length) {
+      g.beginPath();
+      qPts.forEach((p, i) => {
+        if (!i) g.moveTo(X(p.t), Yq(p.q));
+        else { g.lineTo(X(p.t), Yq(qPts[i - 1].q)); g.lineTo(X(p.t), Yq(p.q)); }
+      });
+      g.strokeStyle = "#b7791f"; g.lineWidth = 2; g.stroke();
+      g.lineWidth = 1;
+      // End dot at "now" so the progressive edge is unambiguous.
+      const last = qPts.at(-1);
+      g.beginPath(); g.arc(X(last.t), Yq(last.q), 3, 0, Math.PI * 2);
+      g.fillStyle = "#b7791f"; g.fill();
+    }
+  }
   // Legend: solid = actual PV/SP history, dashed = scheduled SP
   // (future setpoint schedule preview, incl. step window).
   const legend = [
     ["PV", "#1a1a1a", []],
     ["SP", "#e00122", []],
     [narrow ? "sched SP" : "scheduled SP", "#a8001a", [5, 4]],
+    ...(showQ ? [[narrow ? "q_ref" : "q_ref drain", "#b7791f", []]] : []),
   ];
   // Band label (round 28): in the top margin beside the legend,
   // where no plot line runs — at its old in-plot offset the dashed
@@ -4244,7 +4317,8 @@ function advanceWithHistory(targetT) {
         state.overflowT !== null || state.finished) {
       if (history.length && state.t <= history.at(-1).t) continue;
       history.push({ t: state.t, pv: state.h,
-                     sp: spAt(state.heat, state.t, state.stepDelay) });
+                     sp: spAt(state.heat, state.t, state.stepDelay),
+                     qRef: qRefAt(state.events, state.t) });
       if (history.length > 1200) history = history.slice(-1000);
     }
   }

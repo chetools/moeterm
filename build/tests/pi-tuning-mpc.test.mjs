@@ -124,16 +124,66 @@ test("page wiring: dedup import, Watch MPC, local Rematch benchmark", () => {
   // simulate() deduplicated into the core; no page-local physics.
   assert.ok(html.includes("from './pi-tuning-core.js'"));
   assert.ok(html.includes("simulateMpcTest"));
-  assert.ok(!html.includes("2.93"), "tank constant must live in core only");
+  // 2.93 may appear only as displayed ODE text in the Math panel,
+  // never as page physics code.
+  assert.ok(!html.includes("2.93*") && !html.includes("2.93 *"),
+    "tank constant must live in core only (panel equation text excepted)");
   assert.ok(!/lag\[q\]\+=/.test(html), "actuator lag must live in core only");
   // Watch MPC view alongside Watch autotune, allowed in Reveal.
   assert.ok(html.includes('data-view="12">Watch MPC'));
   assert.ok(html.includes("12:{kind:'replay',mpc:true"));
-  assert.ok(html.includes("ph==='reveal'?[6,8,12,10,9]"));
+  // Watch MPC gated behind Final Boss unleash in Reveal/ended.
+  assert.ok(html.includes("bossOn?[6,8,12,10,9]:[6,8,10,9]"));
+  assert.ok(html.includes("if(n===12&&!BOSS.unleashed)"));
   assert.ok(html.includes("OP demand (MPC)"));
   assert.ok(html.includes("Valve Stem (lagged)"));
   // Fixed local MPC benchmark option in Rematch (STATES[7] flow).
   assert.ok(html.includes('id="benchMpc"'));
   assert.ok(html.includes("REMATCH_BENCH"));
   assert.ok(html.includes("simulateMpc(rematchState())"));
+});
+
+test("mpc_valve_penalty_check: small move penalty exists, stated truthfully", () => {
+  const o = pi.MPC_OBJECTIVE;
+  assert.equal(o.movePenalty, 0.01);
+  assert.equal(o.hysteresis, 0.03);
+  assert.equal(o.horizonS, 12);
+  assert.equal(o.softBand, 2);
+  assert.equal(o.centreWeight, 0.02);
+  assert.equal(o.rimThreshold, 96);
+  assert.equal(o.rimWeight, 50);
+  assert.equal(o.demandMin, 0);
+  assert.equal(o.demandMax, 100);
+  assert.equal(o.slewPerS, 10);
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  assert.ok(html.includes("0.01·|Δdemand|"), "panel states move penalty");
+  assert.ok(html.includes("soft penalty"), "panel: rim is soft, not hard h<100");
+  assert.ok(html.includes("never peeks"), "panel: no-peeking stated");
+});
+
+test("3-way showdown parity: student vs autotune vs MPC, same tests", () => {
+  const sh = pi.threeWayShowdown(2.5, 30);
+  assert.ok(Math.abs(sh.student.combined -
+    pi.evaluateTuning(2.5, 30).combined) < 1e-9);
+  assert.ok(Math.abs(sh.autotune.combined -
+    pi.evaluateTuning(8, 8).combined) < 1e-9);
+  assert.ok(Math.abs(sh.mpc.combined -
+    (pi.simulateMpcTest(T1).score + pi.simulateMpcTest(T2).score)) < 1e-9);
+  assert.ok(sh.mpc.combined >= sh.autotune.combined);
+  assert.ok(sh.autotune.combined > sh.student.combined);
+  console.log(`showdown student ${sh.student.combined.toFixed(1)} ` +
+    `autotune ${sh.autotune.combined.toFixed(1)} MPC ${sh.mpc.combined.toFixed(1)}`);
+  assert.equal(pi.threeWayShowdown(31, 30), null);
+});
+
+test("Final Boss gating: MPC hidden until explicit unleash", () => {
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="unleashMpc"'));
+  assert.ok(html.includes("Unleash Final Boss: MPC"));
+  assert.ok(html.includes("if(BOSS.unleashed)"), "MPC row gated");
+  assert.ok(html.includes("bench.disabled=!BOSS.unleashed"),
+    "Rematch MPC benchmark gated");
+  assert.ok(html.includes("if(Number(b.dataset.view)===12)b.disabled=!BOSS.unleashed"),
+    "Watch MPC nav re-enabled on unleash (not one-way disable)");
+  assert.ok(html.includes("three-way showdown"), "Act 3 labelled");
 });

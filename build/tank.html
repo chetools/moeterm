@@ -1716,6 +1716,52 @@
   body:has(#phasePill.running) .wordmark { font-size: 1.2rem; }
   body:has(#phasePill.running) #connStatus { margin-top: .15rem; font-size: .75rem; }
   body:has(#phasePill.running) .tank-footer { display: none; }
+
+  /* Math & Ideal-Valve Bridge (playtest overhaul): right-side
+     column on wide screens so the trend still dominates; below
+     1100px it stacks under the valve row. Panel scrolls inside
+     itself — it must never squeeze tank/trend at 1366x768. */
+  .math-bridge { background: #f7f7f7; border: 1px solid #b5b5b5;
+    border-radius: 3px; padding: .6rem .75rem; min-height: 0;
+    overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; }
+  .math-bridge h2 { font-size: .8rem; font-weight: 900; margin: 0;
+    letter-spacing: .06em; text-transform: uppercase; color: #111; }
+  .math-bridge p { margin: 0; font-size: .82rem; line-height: 1.35; color: #222; }
+  .mb-tabs { display: flex; gap: .35rem; flex: 0 0 auto; }
+  .mb-tab { flex: 1; padding: .4rem .2rem; font-size: .76rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    cursor: pointer; }
+  .mb-tab[aria-selected="true"] { background: #111; color: #fff; }
+  .mb-eq { background: #fff; border: 1px solid #b5b5b5; border-left: 5px solid #1455a5;
+    border-radius: 3px; padding: .45rem .6rem; font-size: 1.02rem;
+    font-weight: 900; color: #111; text-align: center; }
+  .mb-eq .in { color: #1455a5; } .mb-eq .out { color: #b8011c; }
+  .mb-ctl { display: grid; grid-template-columns: 86px 1fr 52px;
+    align-items: center; gap: .45rem; font-size: .8rem; font-weight: 800; }
+  .mb-ctl output { text-align: right; font-variant-numeric: tabular-nums; }
+  .mb-ctl input[type="range"] { --slider-h: 30px; --thumb-w: 24px; width: 100%; }
+  #mbTrend { width: 100%; height: 94px; flex: 0 0 auto; display: block;
+    background: #fff; border: 1px solid #c9c9c9; }
+  .mb-read { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .4rem; }
+  .mb-read > div { background: #fff; border: 1px solid #b5b5b5; border-radius: 3px;
+    padding: .3rem .45rem; }
+  .mb-read .lbl { font-size: .6rem; font-weight: 900; letter-spacing: .08em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .mb-read .val { font-size: 1.05rem; font-weight: 900; color: #111; }
+  .mb-note { background: #fdf3e0; border: 1px solid #b7791f; border-radius: 3px;
+    padding: .4rem .55rem; font-size: .82rem; font-weight: 700; color: #5c3d00; }
+  .math-bridge [hidden] { display: none !important; }
+  @media (min-width: 1100px) {
+    .work, body:has(#phasePill.running) .work {
+      grid-template-columns: 240px minmax(0, 1fr) 302px; }
+    /* Panel spans both rows; valve row stops at column 3 so the
+       panel gets full work height and never scrolls at 768 tall. */
+    .math-bridge { grid-column: 3; grid-row: 1 / 3; }
+    .valve-row { grid-column: 1 / 3; }
+  }
+  @media (max-width: 1099px) {
+    .math-bridge { grid-column: 1 / -1; max-height: 420px; }
+  }
   @media (max-width: 760px) {
     body:has(#phasePill.running) .work { grid-template-columns: 1fr; }
     #lateNote { font-size: .8rem; line-height: 1.3; }
@@ -1859,6 +1905,61 @@
       </div>
     </section>
 
+
+    <aside class="math-bridge" aria-label="Math and ideal-valve bridge">
+      <h2>Math Bridge — why calculus?</h2>
+      <div class="mb-tabs" role="tablist" aria-label="Math bridge steps">
+        <button class="mb-tab" id="mbTab1" role="tab" aria-selected="true">1 · The rule</button>
+        <button class="mb-tab" id="mbTab2" role="tab" aria-selected="false">2 · P-only</button>
+        <button class="mb-tab" id="mbTab3" role="tab" aria-selected="false">3 · PI</button>
+      </div>
+
+      <div class="mb-step" id="mbStep1">
+        <p>One friendly rule runs your tank. <b>h</b> = level;
+        <b>dh/dt</b> = “how fast h is changing right now”:</p>
+        <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
+        <p>Tap beats drain → rises; drain wins → falls; equal →
+        holds. <b>Calculus</b> adds up tiny changes; an <b>ODE</b>
+        is a rule for the rate, stepped in tiny slices.</p>
+        <div class="mb-ctl"><label for="mbIn">Inflow %/s</label>
+          <input type="range" id="mbIn" min="0" max="10" step="0.5" value="6">
+          <output id="mbInVal">6.0</output></div>
+        <div class="mb-ctl"><label for="mbOut">Outflow %/s</label>
+          <input type="range" id="mbOut" min="0" max="10" step="0.5" value="4">
+          <output id="mbOutVal">4.0</output></div>
+        <p class="mb-note" id="mbRate">dh/dt = +2.0 %/s — level rising.</p>
+      </div>
+
+      <div class="mb-step" id="mbStep2" hidden>
+        <p>Let a controller drive an <b>ideal valve</b> (instant,
+        like Round 1), target 40% → 65%. <b>P-only</b>: OP grows
+        with <b>K<sub>c</sub> × error</b>.</p>
+        <div class="mb-ctl"><label for="mbKcP">K<sub>c</sub></label>
+          <input type="range" id="mbKcP" min="0.4" max="3" step="0.1" value="1.2">
+          <output id="mbKcPVal">1.2</output></div>
+      </div>
+
+      <div class="mb-step" id="mbStep3" hidden>
+        <p>Add <b>integral action</b>: remember past error and keep
+        nudging while any remains. <b>τ<sub>I</sub></b> = reset time
+        (s/repeat); smaller = faster nudging.</p>
+        <div class="mb-ctl"><label for="mbKcI">K<sub>c</sub></label>
+          <input type="range" id="mbKcI" min="0.4" max="3" step="0.1" value="1.2">
+          <output id="mbKcIVal">1.2</output></div>
+        <div class="mb-ctl"><label for="mbTauI">τ<sub>I</sub> s/rep</label>
+          <input type="range" id="mbTauI" min="4" max="30" step="1" value="12">
+          <output id="mbTauIVal">12</output></div>
+      </div>
+
+      <canvas id="mbTrend" role="img" aria-label="Ideal-valve demo trend: level against the 65 percent target" hidden></canvas>
+      <div class="mb-read" id="mbRead" hidden>
+        <div><div class="lbl">Target SP</div><div class="val">65%</div></div>
+        <div><div class="lbl">Final level</div><div class="val" id="mbFinal">—</div></div>
+        <div><div class="lbl">Offset</div><div class="val" id="mbOffset">—</div></div>
+      </div>
+      <p class="mb-note" id="mbVerdict" hidden></p>
+    </aside>
+
     <section class="valve-row" aria-label="Valve control">
       <div class="valve-head">
         <span class="t">LIC-101 Output — LV-101</span>
@@ -1916,13 +2017,107 @@ import { createState, advanceTo, applyLateEntry, recomputeLateEntry,
          setValve, spAt, heatDef,
          metrics, statusOf, score, serialize, restore, DEADBAND,
          deriv, validStepDelay, effectiveSteps, uSteady, valveTau,
-         SCORE_CHARGE } from "./tank-core.js";
+         SCORE_CHARGE, simulateIdealValve } from "./tank-core.js";
 
 const $ = (id) => document.getElementById(id);
 const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
 $("roomChip").textContent = `Room · ${room}`;
 const hubHref = `index.html?room=${encodeURIComponent(room)}`;
 $("hubLink").href = hubHref;
+
+// ── Math & Ideal-Valve Bridge (playtest overhaul) ─────────────
+// Self-contained: wired before any Firebase work so the panel
+// works in standby, offline, and during rounds. Bias/steady
+// valve numbers are never shown (simulateIdealValve hides them).
+{
+  const mbTabs = [$("mbTab1"), $("mbTab2"), $("mbTab3")];
+  const mbSteps = [$("mbStep1"), $("mbStep2"), $("mbStep3")];
+  let mbMode = 1; // 1 rule, 2 P-only, 3 PI
+  const drawBridge = () => {
+    const canvas = $("mbTrend");
+    const showSim = mbMode > 1;
+    canvas.hidden = !showSim;
+    $("mbRead").hidden = !showSim;
+    $("mbVerdict").hidden = !showSim;
+    if (!showSim) return;
+    const kc = parseFloat($(mbMode === 2 ? "mbKcP" : "mbKcI").value);
+    const tauI = parseFloat($("mbTauI").value);
+    const r = simulateIdealValve(
+      { mode: mbMode === 2 ? "P" : "PI", kc, tauI });
+    $("mbFinal").textContent = `${r.finalLevel.toFixed(1)}%`;
+    $("mbOffset").textContent =
+      `${r.offset >= 0 ? "" : "+"}${Math.abs(r.offset).toFixed(1)}%` +
+      (r.offset > 0.6 ? " below" : r.offset < -0.6 ? " above" : " ✓");
+    $("mbVerdict").textContent = mbMode === 2
+      ? `P-only parks ${r.offset.toFixed(1)}% below target — the ` +
+        `leftover error holds the valve open. Bigger K_c shrinks ` +
+        `the gap, never closes it. Try step 3.`
+      : Math.abs(r.offset) <= 0.6
+        ? `Integral action erased the offset — remembered error ` +
+          `kept nudging until it vanished.`
+        : `Still ${Math.abs(r.offset).toFixed(1)}% off at 60 s — ` +
+          `try a smaller τ_I (faster nudging).`;
+    // Trace: SP step (red) + level (blue), fixed 30-75% band.
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, hgt = canvas.clientHeight;
+    if (!w || !hgt) return;
+    canvas.width = w * dpr; canvas.height = hgt * dpr;
+    const g = canvas.getContext("2d");
+    g.scale(dpr, dpr);
+    const X = (t) => 26 + (t / 60) * (w - 34);
+    const Y = (v) => hgt - 16 - ((v - 30) / 45) * (hgt - 26);
+    g.strokeStyle = "#ddd"; g.lineWidth = 1;
+    for (const v of [40, 65]) {
+      g.beginPath(); g.moveTo(X(0), Y(v)); g.lineTo(X(60), Y(v)); g.stroke();
+      g.fillStyle = "#4d4d4d"; g.font = "700 10px system-ui";
+      g.fillText(`${v}%`, 2, Y(v) + 3);
+    }
+    g.strokeStyle = "#b8011c"; g.lineWidth = 2; g.beginPath();
+    g.moveTo(X(0), Y(40)); g.lineTo(X(5), Y(40));
+    g.lineTo(X(5), Y(65)); g.lineTo(X(60), Y(65)); g.stroke();
+    g.strokeStyle = "#1455a5"; g.lineWidth = 2.5; g.beginPath();
+    r.trace.forEach((pt, i) =>
+      i ? g.lineTo(X(pt.t), Y(pt.h)) : g.moveTo(X(pt.t), Y(pt.h)));
+    g.stroke();
+    g.fillStyle = "#1455a5"; g.font = "800 10px system-ui";
+    g.textAlign = "right";
+    g.fillText("level", w - 6, Y(r.finalLevel) - 5);
+    g.textAlign = "left";
+  };
+  const selectBridge = (mode) => {
+    mbMode = mode;
+    mbTabs.forEach((tab, i) =>
+      tab.setAttribute("aria-selected", String(i + 1 === mode)));
+    mbSteps.forEach((step, i) => { step.hidden = i + 1 !== mode; });
+    drawBridge();
+  };
+  mbTabs.forEach((tab, i) =>
+    tab.addEventListener("click", () => selectBridge(i + 1)));
+  const rateText = () => {
+    const inflow = parseFloat($("mbIn").value);
+    const outflow = parseFloat($("mbOut").value);
+    $("mbInVal").textContent = inflow.toFixed(1);
+    $("mbOutVal").textContent = outflow.toFixed(1);
+    const rate = inflow - outflow;
+    $("mbRate").textContent =
+      `dh/dt = ${rate >= 0 ? "+" : ""}${rate.toFixed(1)} %/s — ` +
+      (rate > 0 ? "level rising." : rate < 0 ? "level falling."
+        : "level holding steady.");
+  };
+  $("mbIn").addEventListener("input", rateText);
+  $("mbOut").addEventListener("input", rateText);
+  for (const [id, out, fmt] of [["mbKcP", "mbKcPVal", (v) => v.toFixed(1)],
+      ["mbKcI", "mbKcIVal", (v) => v.toFixed(1)],
+      ["mbTauI", "mbTauIVal", (v) => String(Math.round(v))]]) {
+    $(id).addEventListener("input", () => {
+      $(out).textContent = fmt(parseFloat($(id).value));
+      drawBridge();
+    });
+  }
+  window.addEventListener("resize", drawBridge);
+  rateText();
+}
+
 
 let config = {};            // room config: round-control keys (spec §2)
 let state = null;           // tank-core state for the current round
@@ -2881,12 +3076,12 @@ function scheduleText(heatNo) {
   const def = heatDef(heatNo);
   // Targets and step window disclosed; exact first-step instant
   // inside 3-15 s is not announced (Amendments A2/A3). Later steps
-  // (peak at 30 s, closing down-step) are fixed and disclosed (A46).
-  const steps = heatNo === 1
-    ? "start 30% → 45% sometime 3–15 s after the start → 57% at 30 s → down to 49% at 54 s"
-    : heatNo === 2
-      ? "start 45% → 74% sometime 3–15 s after the start → 83% at 30 s → down to 75% at 50 s"
-      : "start 62% → 88% sometime 3–15 s after the start → 93% at 30 s → down to 85% at 50 s";
+  // are fixed and disclosed. Derived from tank-core HEATS so the
+  // text can never drift from the simulated schedule.
+  const [first, ...rest] = def.steps;
+  const steps = `start ${first[1]}% → ${rest[0][1]}% sometime 3–15 s ` +
+    `after the start` + rest.slice(1).map(([t, v], i) =>
+      ` → ${v < rest[i][1] ? "down to " : ""}${v}% at ${t} s`).join("");
   return `Round ${heatNo}: ${steps} · ${def.duration} s`;
 }
 const GLOSS =
@@ -2908,7 +3103,7 @@ const ownMetricsText = () => {
     ` · raw error area ${m.iae.toFixed(1)} %·s.`;
 };
 const rulesText = (heatNo) =>
-  "Score = 1000 − 1.7 × shaded error area (error beyond ±2% of SP). " +
+  `Score = 1000 − ${SCORE_CHARGE} × shaded error area (error beyond ±2% of SP). ` +
   "Touching 100% overflows and ends your round; overflowed students rank " +
   "below finishers, by survival time. Award definitions are on the " +
   "activity hub.";
@@ -3424,7 +3619,7 @@ function renderPhase() {
       // the hub and countdown banner; long text clipped at 768 tall.
       `<b>${scheduleText(heatNo)}</b><br>` +
       "<b>You are the controller</b> (LIC-101 in MAN): PV = level, " +
-      "SP = target, OP = your valve. Score = 1000 − 1.7 × error area " +
+      `SP = target, OP = your valve. Score = 1000 − ${SCORE_CHARGE} × error area ` +
       "beyond ±2% of SP; touching 100% overflows and ends your round." +
       lagText(heatNo));
     // Auto-navigation from the hub fires once per arm and is already

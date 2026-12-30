@@ -11,19 +11,19 @@ const check = (name, cond, evidence = "") => {
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 // 1. Steady hold at each schedule level, 60 s, ±0.1 (spec §9)
-for (const level of [30, 45, 49, 57, 74, 75, 83, 85, 88, 93]) {
+for (const level of [30, 35, 42, 55, 60, 40, 48, 68, 75, 50, 58, 65, 85]) {
   const s = core.createState(1); s.h = level; s.u = core.uSteady(level);
   core.advance(s, 60);
   check(`steady hold ${level}%`, near(s.h, level, 0.1),
     `u_ss=${core.uSteady(level).toFixed(2)} h60=${s.h.toFixed(4)}`);
 }
-// spec §3 u_ss table (rounded), A46 schedule levels
+// spec §3 u_ss table (rounded), bold-step schedule levels
 check("u_ss table matches spec §3/A39 (holding unchanged)",
-  [30,45,49,57,74,75,83,85,88,93].map(h=>Math.round(core.uSteady(h))).join() === "32,39,41,44,50,51,53,54,55,57",
-  [30,45,49,57,74,75,83,85,88,93].map(h=>core.uSteady(h).toFixed(1)).join("/"));
+  [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>Math.round(core.uSteady(h))).join() === "32,35,38,43,45,37,41,48,51,41,45,47,54",
+  [30,35,42,55,60,40,48,68,75,50,58,65,85].map(h=>core.uSteady(h).toFixed(1)).join("/"));
 check("A39 dynamics constants",
   core.ALPHA === 10.0 && core.BETA === 5.86 && core.VALVE_TAU === 2.0 &&
-  core.SCORE_CHARGE === 1.7 && core.valveTau(1) === 0 && core.valveTau(2) === 2.0 &&
+  core.SCORE_CHARGE === 0.9 && core.valveTau(1) === 0 && core.valveTau(2) === 2.0 &&
   core.valveTau(3) === 2.0);
 
 // 2. Drain to empty: analytic empty time from 30%: sqrt(h) falls at
@@ -55,22 +55,22 @@ check("A39 dynamics constants",
   check("statusOf OVERFLOW", core.statusOf(s, "RUNNING") === "OVERFLOW");
 }
 
-// 4. Scripted IAE/score hand computation (A46): heat 1, valve left
-// at u_ss(30) so h=30 throughout. SP: 30 (0-5, err0), 45 (5-30,
-// err15/soft13), 57 (30-40, err27/soft25). IAE=25*15+10*27=645;
-// soft=25*13+10*25=575; score = 1000 - 1.7*575 = 22.5.
+// 4. Scripted IAE/score hand computation: Round 1, valve left
+// at u_ss(30) so h=30 throughout. SP: 30 (0-5, err0), 55 (5-24,
+// err25/soft23), 35 (24-40, err5/soft3). IAE=19*25+16*5=555;
+// soft=19*23+16*3=485; score = 1000 - 0.9*485 = 563.5.
 {
   const s = core.createState(1); // u=uSteady(30) by construction
   core.advanceTo(s, 40);
-  check("scripted IAE=645 soft=575 score=22.5 (1.7 charge)",
-    near(s.iae, 645, 0.6) && near(s.softIae, 575, 0.6) && near(core.score(s), 22.5, 0.6),
+  check("scripted IAE=555 soft=485 score=563.5 (0.9 charge)",
+    near(s.iae, 555, 0.6) && near(s.softIae, 485, 0.6) && near(core.score(s), 563.5, 0.6),
     `iae=${s.iae.toFixed(2)} soft=${s.softIae.toFixed(2)} score=${core.score(s).toFixed(2)} h=${s.h.toFixed(3)}`);
-  // Late-entry worked example (A1/A46): heat 2 entry at 60 s,
-  // stepDelay 5: 74 (5-30, soft27), 83 (30-50, soft36), 75
-  // (50-60, soft28) at h0=45: soft=675+720+280=1675, iae=1785.
+  // Late-entry worked example (A1): Round 2 entry at 60 s,
+  // stepDelay 5: 68 (5-24, soft26), 48 (24-43, soft6), 75
+  // (43-60, soft33) at h0=40: soft=494+114+561=1169, iae=1279.
   const late = core.lateEntryCharge(2, 60, 5);
   check("late-entry charge heat2@60 exact (schedule-derived)",
-    late.softIae === 1675 && late.iae === 1785,
+    late.softIae === 1169 && late.iae === 1279,
     JSON.stringify(late));
 }
 
@@ -106,7 +106,7 @@ check("A39 dynamics constants",
   // Adversarial: running student early (score~1000) vs finisher low score
   const run = core.createState(3); run.softIae = 10;
   check("running rank in finisher band (1000+score)",
-    near(core.rankValue(run), 1983, 1e-9)); // 1000 + (1000-1.7*10)
+    near(core.rankValue(run), 1991, 1e-9)); // 1000 + (1000-0.9*10)
 }
 
 // 6. Award metrics on scripted traces
@@ -123,126 +123,128 @@ check("A39 dynamics constants",
 // while its SP is in force. Pre-step anticipatory rise is not
 // overshoot; on the closing down-step, sitting ABOVE the new SP
 // is not overshoot — draining below it is.
-{ // pre-step: heat 3, level 70 held above starting SP 62 before t=5
+{ // pre-step: Round 3, level 70 held above starting SP 50 before t=5
   const s = core.createState(3); s.h = 70; s.u = core.uSteady(70); s.peak = 70;
   core.advanceTo(s, 5);
   check("A4: pre-step anticipatory rise is not overshoot",
     core.metrics(s).overshoot === 0 && s.peak >= 70,
     `overshoot=${core.metrics(s).overshoot} peak=${s.peak.toFixed(1)}`);
 }
-{ // up-step: heat 3 step at t=5 to SP 88, level 92
-  const s = core.createState(3); s.t = 5; s.h = 92; s.u = core.uSteady(92); s.uAct = s.u;
+{ // up-step: Round 3 step at t=5 to SP 78, level 82
+  const s = core.createState(3); s.t = 5; s.h = 82; s.u = core.uSteady(82); s.uAct = s.u;
   core.advance(s, 1);
-  check("A46: up-step overshoot = level - SP ~4",
+  check("up-step overshoot = level - SP ~4",
     near(core.metrics(s).overshoot, 4, 0.2),
     `overshoot=${core.metrics(s).overshoot} h=${s.h.toFixed(2)}`);
 }
-{ // A5 window: excursion at t=26 (21 s after step, before peak step)
-  const s = core.createState(3); s.t = 26; s.h = 92; s.u = core.uSteady(92); s.uAct = s.u;
-  core.advance(s, 2);
-  check("A5: excursion >20s after step is not overshoot",
-    core.metrics(s).overshoot === 0,
-    `overshoot=${core.metrics(s).overshoot} h=${s.h.toFixed(2)}`);
-  const s2 = core.createState(3); s2.t = 24; s2.h = 92; s2.u = core.uSteady(92); s2.uAct = s2.u;
-  core.advance(s2, 2);
-  check("A5: excursion inside 20s window counts even if it outlasts it",
-    near(core.metrics(s2).overshoot, 4, 0.2),
-    `overshoot=${core.metrics(s2).overshoot}`);
-}
-{ // worst step counts: heat 1, 50 vs SP45 (=5), then 60 vs SP57 (=3)
-  const s = core.createState(1); s.t = 5; s.h = 50; s.u = core.uSteady(50);
+{ // A5 window: Round 1 step t=5 to 55 (segment ends t=24).
+  // Excursion at t=22 inside the window counts; at t=25 the SP is
+  // the down-step 35, so sitting above it is not overshoot.
+  const s = core.createState(1); s.t = 22; s.h = 60; s.u = core.uSteady(60);
   core.advance(s, 1);
-  s.t = 30; s.h = 60; s.u = core.uSteady(60);
+  check("A5: excursion inside step window counts",
+    near(core.metrics(s).overshoot, 5, 0.2),
+    `overshoot=${core.metrics(s).overshoot}`);
+  const s2 = core.createState(1); s2.t = 25; s2.h = 40; s2.u = core.uSteady(40);
+  core.advance(s2, 2);
+  check("A5: above SP after down-step segment starts is not overshoot",
+    core.metrics(s2).overshoot === 0,
+    `overshoot=${core.metrics(s2).overshoot} h=${s2.h.toFixed(2)}`);
+}
+{ // worst step counts: Round 1, 60 vs SP55 (=5), then 63 vs SP60 (=3)
+  const s = core.createState(1); s.t = 5; s.h = 60; s.u = core.uSteady(60);
+  core.advance(s, 1);
+  s.t = 43; s.h = 63; s.u = core.uSteady(63);
   core.advance(s, 1);
   check("A3: least-overshoot metric is worst per-step excess",
     near(core.metrics(s).overshoot, 5, 0.2),
     `overshoot=${core.metrics(s).overshoot}`);
 }
-{ // A46 down-step: heat 2 closing step t=50 to SP 75. Level 83
-  // (the peak, above new SP) is NOT overshoot; level 70 is 5.
-  const s = core.createState(2); s.t = 50; s.h = 83; s.u = core.uSteady(83); s.uAct = s.u;
+{ // down-step: Round 2 closing step t=60 to SP 55. Level 75
+  // (the peak, above new SP) is NOT overshoot; level 50 is 5.
+  const s = core.createState(2); s.t = 60; s.h = 75; s.u = core.uSteady(75); s.uAct = s.u;
   core.advance(s, 1);
-  check("A46: above SP after down-step is not overshoot",
+  check("above SP after down-step is not overshoot",
     core.metrics(s).overshoot === 0,
     `overshoot=${core.metrics(s).overshoot} h=${s.h.toFixed(2)}`);
-  const s2 = core.createState(2); s2.t = 50; s2.h = 70; s2.u = core.uSteady(70); s2.uAct = s2.u;
+  const s2 = core.createState(2); s2.t = 60; s2.h = 50; s2.u = core.uSteady(50); s2.uAct = s2.u;
   core.advance(s2, 1);
-  check("A46: below SP after down-step is overshoot ~5",
+  check("below SP after down-step is overshoot ~5",
     near(core.metrics(s2).overshoot, 5, 0.2),
     `overshoot=${core.metrics(s2).overshoot} h=${s2.h.toFixed(2)}`);
 }
 { // never past SP post-step: overshoot 0
-  const s = core.createState(3); s.t = 5; s.h = 85; s.u = core.uSteady(85); s.uAct = s.u; s.peak = 85;
+  const s = core.createState(3); s.t = 5; s.h = 75; s.u = core.uSteady(75); s.uAct = s.u; s.peak = 75;
   core.advance(s, 5);
   check("overshoot 0 when level stays below SP",
     core.metrics(s).overshoot === 0);
 }
-// Best Recovery threshold (A46): peakSP + 5 = 62/88/98, crossed
-// upward from the peak step (t=30), return to the then-current band.
-check("A46: recoveryThreshold = peakSP+5 (62/88/98)",
-  [1,2,3].map(h=>core.recoveryThreshold(h)).join() === "62,88,98" &&
-  [1,2,3].map(h=>core.peakSp(h)).join() === "57,83,93" &&
-  [1,2,3].map(h=>core.finalSp(h)).join() === "49,75,85",
+// Best Recovery threshold: peakSP + 5 = 65/80/90, crossed upward
+// from the peak step (t=43), return to the then-current band.
+check("recoveryThreshold = peakSP+5 (65/80/90)",
+  [1,2,3].map(h=>core.recoveryThreshold(h)).join() === "65,80,90" &&
+  [1,2,3].map(h=>core.peakSp(h)).join() === "60,75,85" &&
+  [1,2,3].map(h=>core.finalSp(h)).join() === "42,55,65",
   [1,2,3].map(h=>core.recoveryThreshold(h)).join("/"));
-{ // heat 1: peak 65 (>=62) from SP 57 drains back into 57±2
-  const s = core.createState(1); s.t = 31; s.h = 57; core.setValve(s, 100);
-  while (s.h < 65 && s.overflowT === null) core.advance(s, 0.05);
+{ // Round 1: peak 68 (>=65) from SP 60 drains back into 60±2
+  const s = core.createState(1); s.t = 44; s.h = 60; core.setValve(s, 100);
+  while (s.h < 68 && s.overflowT === null) core.advance(s, 0.05);
   core.setValve(s, 0);
-  while (s.h > 59) core.advance(s, 0.05);
-  check("A46: heat1 peak 65 qualifies (threshold 62)",
-    core.metrics(s).recoveryPeak >= 62 && Math.abs(s.h - 57) <= 2,
+  while (s.h > 62) core.advance(s, 0.05);
+  check("Round1 peak 68 qualifies (threshold 65)",
+    core.metrics(s).recoveryPeak >= 65 && Math.abs(s.h - 60) <= 2,
     `recoveryPeak=${core.metrics(s).recoveryPeak} h=${s.h.toFixed(2)}`);
-  const s2 = core.createState(1); s2.t = 31; s2.h = 61; core.setValve(s2, 0);
-  while (s2.h > 59) core.advance(s2, 0.05); // into band, peak 61 < 62
-  check("A46: heat1 peak 61 does not qualify",
+  const s2 = core.createState(1); s2.t = 44; s2.h = 64; core.setValve(s2, 0);
+  while (s2.h > 62) core.advance(s2, 0.05); // into band, peak 64 < 65
+  check("Round1 peak 64 does not qualify",
     core.metrics(s2).recoveryPeak === -1,
     `recoveryPeak=${core.metrics(s2).recoveryPeak} h=${s2.h.toFixed(2)}`);
 }
-{ // heat 3: threshold 98; 97 no, 98.5 yes (both return to 93±2)
-  const s = core.createState(3); s.t = 31; s.h = 97; core.setValve(s, 0);
-  while (s.h > 95) core.advance(s, 0.05);
-  check("A46: heat3 peak 97 (<98) does not qualify",
+{ // Round 3: threshold 90; 89 no, 91 yes (both return to 85±2)
+  const s = core.createState(3); s.t = 44; s.h = 89; core.setValve(s, 0);
+  while (s.h > 87) core.advance(s, 0.05);
+  check("Round3 peak 89 (<90) does not qualify",
     core.metrics(s).recoveryPeak === -1,
     `recoveryPeak=${core.metrics(s).recoveryPeak} h=${s.h.toFixed(2)}`);
-  const s2 = core.createState(3); s2.t = 31; s2.h = 93; core.setValve(s2, 100);
-  while (s2.h < 98.5 && s2.overflowT === null) core.advance(s2, 0.05);
+  const s2 = core.createState(3); s2.t = 44; s2.h = 85; core.setValve(s2, 100);
+  while (s2.h < 91 && s2.overflowT === null) core.advance(s2, 0.05);
   core.setValve(s2, 0);
-  while (s2.h > 95) core.advance(s2, 0.05);
-  check("A46: heat3 peak 98.5 (>=98) returned to band qualifies",
-    core.metrics(s2).recoveryPeak >= 98 && Math.abs(s2.h - 93) <= 2,
+  while (s2.h > 87) core.advance(s2, 0.05);
+  check("Round3 peak 91 (>=90) returned to band qualifies",
+    core.metrics(s2).recoveryPeak >= 90 && Math.abs(s2.h - 85) <= 2,
     `recoveryPeak=${core.metrics(s2).recoveryPeak} h=${s2.h.toFixed(2)}`);
 }
-{ // A46: excursion crossing before the peak step earns nothing.
-  const s = core.createState(1); s.t = 10; s.h = 57; core.setValve(s, 100);
-  while (s.h < 65) core.advance(s, 0.05);
+{ // Excursion crossing before the peak step earns nothing.
+  const s = core.createState(1); s.t = 10; s.h = 55; core.setValve(s, 100);
+  while (s.h < 68) core.advance(s, 0.05);
   core.setValve(s, 0);
-  while (s.h > 47) core.advance(s, 0.05); // into 45±2 before t=30
-  check("A46: pre-peak-step excursion is not Best Recovery",
-    core.metrics(s).recoveryPeak === -1 && s.t < 30,
+  while (s.h > 57) core.advance(s, 0.05); // into 55±2 before t=43
+  check("pre-peak-step excursion is not Best Recovery",
+    core.metrics(s).recoveryPeak === -1 && s.t < 43,
     `recoveryPeak=${core.metrics(s).recoveryPeak} h=${s.h.toFixed(2)} t=${s.t.toFixed(1)}`);
 }
-{ // A46: return to the CLOSING band counts — cross 88 in heat 2
-  // peak segment, hold, drain into 75±2 after the down-step.
-  const s = core.createState(2); s.t = 31; s.h = 83; core.setValve(s, 100);
-  while (s.h < 89 && s.overflowT === null) core.advance(s, 0.05);
-  s.u = core.uSteady(89); s.uAct = s.u;
-  core.advanceTo(s, 51);
+{ // Return to the CLOSING band counts — cross 80 in Round 2 peak
+  // segment, hold, drain into 55±2 after the down-step.
+  const s = core.createState(2); s.t = 44; s.h = 75; core.setValve(s, 100);
+  while (s.h < 82 && s.overflowT === null) core.advance(s, 0.05);
+  s.u = core.uSteady(82); s.uAct = s.u;
+  core.advanceTo(s, 61);
   core.setValve(s, 0);
-  while (s.h > 77) core.advance(s, 0.05);
-  check("A46: recovery returning to closing band qualifies",
-    core.metrics(s).recoveryPeak >= 88 && Math.abs(s.h - 75) <= 2,
+  while (s.h > 57) core.advance(s, 0.05);
+  check("recovery returning to closing band qualifies",
+    core.metrics(s).recoveryPeak >= 80 && Math.abs(s.h - 55) <= 2,
     `recoveryPeak=${core.metrics(s).recoveryPeak} h=${s.h.toFixed(2)} t=${s.t.toFixed(1)}`);
 }
-{ // settle on the closing segment: heat 3 final step t=50 to 85
-  const s = core.createState(3); s.t = 50; s.h = 86; s.u = core.uSteady(86); s.uAct = s.u;
+{ // settle on the closing segment: Round 3 final step t=60 to 65
+  const s = core.createState(3); s.t = 60; s.h = 66; s.u = core.uSteady(66); s.uAct = s.u;
   core.advance(s, 10);
   check("settleTime ~0 when in closing band at down-step and stays",
     s.settleT !== null && s.settleT <= 0.1, `settleT=${s.settleT}`);
-  const s2 = core.createState(3); s2.t = 50; s2.h = 70; s2.u = core.uSteady(70); s2.uAct = s2.u;
+  const s2 = core.createState(3); s2.t = 60; s2.h = 50; s2.u = core.uSteady(50); s2.uAct = s2.u;
   core.advance(s2, 15);
   check("settleTime -1 in metrics when never in closing band",
     core.metrics(s2).settleTime === -1, `h=${s2.h.toFixed(1)}`);
-  const s3 = core.createState(3); s3.t = 50; s3.h = 86; s3.u = core.uSteady(86); s3.uAct = s3.u;
+  const s3 = core.createState(3); s3.t = 60; s3.h = 66; s3.u = core.uSteady(66); s3.uAct = s3.u;
   core.advance(s3, 3); core.setValve(s3, 0); core.advance(s3, 10);
   check("leaving band before 5s resets settle clock",
     s3.settleT === null, `h=${s3.h.toFixed(1)} settleT=${s3.settleT}`);
@@ -268,18 +270,19 @@ check("A46: recoveryThreshold = peakSP+5 (62/88/98)",
 }
 
 // 8. Heat definitions vs spec §4
-check("heats match spec §4/A46",
-  JSON.stringify(core.HEATS[1]) === JSON.stringify({heat:1,h0:30,duration:75,steps:[[0,30],[5,45],[30,57],[54,49]]}) &&
-  JSON.stringify(core.HEATS[2]) === JSON.stringify({heat:2,h0:45,duration:65,steps:[[0,45],[5,74],[30,83],[50,75]]}) &&
-  JSON.stringify(core.HEATS[3]) === JSON.stringify({heat:3,h0:62,duration:65,steps:[[0,62],[5,88],[30,93],[50,85]]}));
+check("heats match bold-step schedules (playtest overhaul)",
+  JSON.stringify(core.HEATS[1]) === JSON.stringify({heat:1,h0:30,duration:75,steps:[[0,30],[5,55],[24,35],[43,60],[60,42]]}) &&
+  JSON.stringify(core.HEATS[2]) === JSON.stringify({heat:2,h0:40,duration:75,steps:[[0,40],[5,68],[24,48],[43,75],[60,55]]}) &&
+  JSON.stringify(core.HEATS[3]) === JSON.stringify({heat:3,h0:50,duration:75,steps:[[0,50],[5,78],[24,58],[43,85],[60,65]]}));
 check("spAt step boundaries",
-  core.spAt(1,4.99)===30 && core.spAt(1,5)===45 && core.spAt(1,30)===57 &&
-  core.spAt(1,54)===49 && core.spAt(2,5)===74 && core.spAt(2,30)===83 &&
-  core.spAt(2,50)===75 && core.spAt(3,5)===88 && core.spAt(3,30)===93 &&
-  core.spAt(3,50)===85);
+  core.spAt(1,4.99)===30 && core.spAt(1,5)===55 && core.spAt(1,24)===35 &&
+  core.spAt(1,43)===60 && core.spAt(1,60)===42 &&
+  core.spAt(2,5)===68 && core.spAt(2,24)===48 && core.spAt(2,43)===75 &&
+  core.spAt(2,60)===55 && core.spAt(3,5)===78 && core.spAt(3,24)===58 &&
+  core.spAt(3,43)===85 && core.spAt(3,60)===65);
 check("advance caps at duration and finishes",
   (()=>{const s=core.createState(2); core.advance(s,1000);
-        return s.finished && s.t===65;})());
+        return s.finished && s.t===75;})());
 check("advance negative/zero dt no-op",
   (()=>{const s=core.createState(1); core.advance(s,-5); return s.t===0;})());
 
@@ -311,8 +314,8 @@ check("advance negative/zero dt no-op",
     ACTIVITIES.length === 5 &&
     ACTIVITIES.map(a=>a.unit).join() === "100,110,200,210,300");
   check("registry tank heats labels/targets (peak then down)",
-    tank.heats.map(h=>`${h.heat}:${h.peakTarget}->${h.target}:${h.duration}`).join() === "1:57->49:75,2:83->75:65,3:93->85:65" &&
-    tank.heats[1].label === "Round 2 · to 83%, then down to 75%",
+    tank.heats.map(h=>`${h.heat}:${h.peakTarget}->${h.target}:${h.duration}`).join() === "1:60->42:75,2:75->55:75,3:85->65:75" &&
+    tank.heats[1].label === "Round 2 · to 75%, then down to 55%",
     tank.heats.map(h=>h.label).join(" | "));
   const b = boardConfigFor("tank-level");
   check("board config per spec §6",
@@ -350,6 +353,68 @@ check("advance negative/zero dt no-op",
       .every(a=>a.available && a.page==="unit300.html" && a.board) &&
     !activityById("cascade-reactor"));
 }
+
+// 10. Bold steps + score calibration (playtest overhaul)
+{
+  for (const heat of [1, 2, 3]) {
+    const def = core.heatDef(heat);
+    const moves = def.steps.slice(1).map(([, v], i) => v - def.steps[i][1]);
+    check(`Round ${heat}: every SP move bold 15-30%, up and down`,
+      moves.every(m => Math.abs(m) >= 15 && Math.abs(m) <= 30) &&
+      moves.some(m => m > 0) && moves.some(m => m < 0),
+      `moves=${moves.join(",")}`);
+    check(`Round ${heat}: peak headroom >=15% below rim, recovery thr <100`,
+      core.peakSp(heat) <= 85 && core.recoveryThreshold(heat) <= 90,
+      `peak=${core.peakSp(heat)} thr=${core.recoveryThreshold(heat)}`);
+  }
+  // Calibration policies (0.25 s control updates): do-nothing
+  // floors at 0 every round; skilled feedforward+P scores in a
+  // rewarding-but-not-trivial band at SCORE_CHARGE 0.9.
+  const clamp01 = (v) => Math.min(100, Math.max(0, v));
+  const runPolicy = (heat, policy) => {
+    const st = core.createState(heat); let nextCtl = 0;
+    while (!st.finished && st.overflowT === null) {
+      if (st.t >= nextCtl - 1e-9) { policy(st); nextCtl += 0.25; }
+      core.advance(st, 0.05);
+    }
+    return st;
+  };
+  for (const heat of [1, 2, 3]) {
+    const idle = runPolicy(heat, () => {});
+    const skilled = runPolicy(heat, (st) => {
+      const sp = core.spAt(st.heat, st.t, st.stepDelay);
+      core.setValve(st, clamp01(core.uSteady(sp) + 3.0 * (sp - st.h)));
+    });
+    check(`Round ${heat}: do-nothing scores 0, skilled 650-900, no overflow`,
+      core.score(idle) === 0 && core.score(skilled) >= 650 &&
+      core.score(skilled) <= 900 && skilled.overflowT === null &&
+      skilled.settleT !== null,
+      `idleSoft=${idle.softIae.toFixed(0)} skilledSoft=${skilled.softIae.toFixed(0)} skilledScore=${core.score(skilled).toFixed(0)}`);
+  }
+}
+
+// 11. Ideal-valve bridge: P-only offset, PI removes it
+{
+  const pOnly = core.simulateIdealValve({ mode: "P" });
+  check("ideal P-only: clear proportional offset, no oscillation",
+    pOnly.offset > 4 && pOnly.offset < 9 && pOnly.overshoot === 0 &&
+    pOnly.crossings === 0 && pOnly.finalLevel < pOnly.finalSp,
+    `offset=${pOnly.offset.toFixed(2)} final=${pOnly.finalLevel.toFixed(2)} peak=${pOnly.peak.toFixed(2)}`);
+  const pi = core.simulateIdealValve({ mode: "PI" });
+  check("ideal PI: integral action removes offset",
+    Math.abs(pi.offset) < 0.6 && pi.overshoot < 3.5 && pi.crossings <= 1,
+    `offset=${pi.offset.toFixed(3)} overshoot=${pi.overshoot.toFixed(2)} crossings=${pi.crossings}`);
+  const gentle = core.simulateIdealValve({ mode: "P", kc: 0.4 });
+  const firm = core.simulateIdealValve({ mode: "P", kc: 3.0 });
+  check("ideal P-only: larger K_c shrinks (never erases) offset",
+    gentle.offset > pOnly.offset && pOnly.offset > firm.offset &&
+    firm.offset > 1.5,
+    `kc0.4=${gentle.offset.toFixed(2)} kc1.2=${pOnly.offset.toFixed(2)} kc3=${firm.offset.toFixed(2)}`);
+  check("ideal bridge hides bias (no bias/steady valve in result)",
+    !("bias" in pOnly) && !("bias" in pi) &&
+    core.IDEAL_BRIDGE.sp1 - core.IDEAL_BRIDGE.sp0 === 25);
+}
+
 
 console.log(`\n${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);

@@ -6,18 +6,28 @@
 export const ALPHA = 10.0;   // %/s level rise at full valve, before drain (A39 v2: 2x)
 export const BETA = 5.86;    // gravity-drain coefficient (ratio preserved, holding unchanged)
 export const VALVE_TAU = 2.0; // s; actual valve chases command, Heats 2-3 only (A39)
-export const SCORE_CHARGE = 1.7; // points per soft %*s (A39)
+// Points per soft %*s. Recalibrated 1.7 -> 0.9 for the bold-step
+// schedules (2026-12-30, simulated): a skilled feedforward+P
+// policy accrues soft IAE ~203/344/348 (was 57/155/128), scoring
+// ~817/691/687; reactive P-only ~696/612/617; do-nothing still
+// floors at 0 in every round (soft >= 1120). Keeping 1.7 would
+// have capped skilled play near 410-655.
+export const SCORE_CHARGE = 0.9;
 export const DEADBAND = 2;   // ±% around SP that costs no points
 export const SCORE_BASE = 1000;
 export const MAX_SUBSTEP = 0.05; // s; top crossing detected when it happens
 
-// Amendment A46 (denser schedules, same durations): every round
-// peaks then steps DOWN for the close — close below the holding
-// position, let the drain pull it down, reopen to brake.
+// Playtest overhaul (2026-12-30): bold, tactile SP steps in every
+// round — every move is 18-28% (up AND down), so students feel a
+// real rush/brake and a real drain-down/brake each segment, with
+// safe headroom: peaks 60/75/85% leave 40/25/15% below the rim
+// (was 93% peak / 98% recovery threshold in Round 3). One rhythm
+// for all rounds (steps at 5/24/43/60 s, 75 s rounds), levels
+// escalate. Peak is the third move; the close steps down 18-20%.
 export const HEATS = {
-  1: { heat: 1, h0: 30, duration: 75, steps: [[0, 30], [5, 45], [30, 57], [54, 49]] },
-  2: { heat: 2, h0: 45, duration: 65, steps: [[0, 45], [5, 74], [30, 83], [50, 75]] },
-  3: { heat: 3, h0: 62, duration: 65, steps: [[0, 62], [5, 88], [30, 93], [50, 85]] },
+  1: { heat: 1, h0: 30, duration: 75, steps: [[0, 30], [5, 55], [24, 35], [43, 60], [60, 42]] },
+  2: { heat: 2, h0: 40, duration: 75, steps: [[0, 40], [5, 68], [24, 48], [43, 75], [60, 55]] },
+  3: { heat: 3, h0: 50, duration: 75, steps: [[0, 50], [5, 78], [24, 58], [43, 85], [60, 65]] },
 };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -53,8 +63,8 @@ export function spAt(heatNo, t, stepDelay = DEFAULT_STEP_DELAY) {
   return sp;
 }
 
-// finalSp is the CLOSING target (49/75/85): settle + finalError
-// are judged against it. peakSp is the highest target (57/83/93):
+// finalSp is the CLOSING target (42/55/65): settle + finalError
+// are judged against it. peakSp is the highest target (60/75/85):
 // the round label and Best Recovery are judged against it (A46).
 export const finalSp = (heatNo) => heatDef(heatNo).steps.at(-1)[1];
 export const finalStepT = (heatNo, stepDelay = DEFAULT_STEP_DELAY) =>
@@ -66,7 +76,7 @@ export const peakStepT = (heatNo, stepDelay = DEFAULT_STEP_DELAY) =>
     .find(([, v]) => v === peakSp(heatNo))[0];
 
 // Best Recovery threshold (A46, re-based from A4's final SP + 5):
-// peak >= peak SP + 5 (62% / 88% / 98% for heats 1-3) crossed
+// peak >= peak SP + 5 (65% / 80% / 90% for rounds 1-3) crossed
 // upward during/after the peak move, then return to the ±2% band
 // around the then-current SP.
 export const recoveryThreshold = (heatNo) => peakSp(heatNo) + 5;
@@ -302,7 +312,7 @@ export function advance(state, dt) {
         directionalExcess(state.h), 0);
     // Best Recovery (A46 peak segment; A3/A4/A6 shape): the
     // excursion must cross peak SP+5 upward during/after the PEAK
-    // move (t=30 s every round). Merely already being above the
+    // move (t=43 s every round). Merely already being above the
     // threshold when that step lands does not start an excursion;
     // the level must first be below it and then cross it. A
     // qualifying excursion later returns to the ±2% band around
@@ -528,4 +538,52 @@ export function restore(saved) {
     if (state.finished) state.t = def.duration;
   }
   return state;
+}
+
+// ── Ideal-valve bridge (playtest overhaul) ─────────────────────
+// A short, friendly auto-control demo for the Math panel: the
+// valve is IDEAL (tau = 0, stem = demand instantly — Round 1's
+// valve), SP steps once, and the controller is the textbook law
+//   OP = bias + K_c * (e + (1/tau_I) * integral of e dt)
+// with the integral term switched off for P-only. The bias is the
+// holding valve at the starting level and is deliberately NOT
+// returned: students should see that P-only parks below SP
+// (proportional offset — the error itself must supply the extra
+// valve opening) and that integral action slowly supplies it
+// instead, erasing the offset. Pure/DOM-free so tests can pin
+// offset-without-oscillation (P) and zero offset (PI).
+export const IDEAL_BRIDGE = {
+  h0: 40, sp0: 40, sp1: 65, stepT: 5, duration: 60,
+  kcDefault: 1.2, tauIDefault: 12,
+};
+
+export function simulateIdealValve({ mode = "P", kc = IDEAL_BRIDGE.kcDefault,
+    tauI = IDEAL_BRIDGE.tauIDefault } = {}) {
+  const { h0, sp0, sp1, stepT, duration } = IDEAL_BRIDGE;
+  const bias = uSteady(h0); // hidden from students by design
+  const dt = 0.05;
+  let h = h0, integral = 0, peak = h0, crossings = 0, prevErrSign = 0;
+  const trace = [{ t: 0, h, sp: sp0 }];
+  for (let t = 0; t < duration - 1e-9; t += dt) {
+    const sp = t + dt / 2 >= stepT ? sp1 : sp0;
+    const e = sp - h;
+    if (mode === "PI") integral += e * dt;
+    const op = clamp(bias + kc * (e + (mode === "PI" ? integral / tauI : 0)),
+      0, 100);
+    // Midpoint step on the same tank ODE the rounds use.
+    const hMid = h + deriv(h, op) * (dt / 2);
+    h = Math.max(0, h + deriv(Math.max(hMid, 0), op) * dt);
+    peak = Math.max(peak, h);
+    const sign = Math.sign(sp1 - h);
+    if (t >= stepT && prevErrSign !== 0 && sign !== 0 && sign !== prevErrSign)
+      crossings++;
+    if (sign !== 0) prevErrSign = sign;
+    if (Math.round((t + dt) * 20) % 5 === 0)
+      trace.push({ t: +(t + dt).toFixed(2), h, sp });
+  }
+  return {
+    mode, kc, tauI: mode === "PI" ? tauI : null,
+    finalLevel: h, finalSp: sp1, offset: sp1 - h,
+    peak, overshoot: Math.max(0, peak - sp1), crossings, trace,
+  };
 }

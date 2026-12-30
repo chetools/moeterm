@@ -423,12 +423,13 @@
             <span class="howto-hint">Read before your instructor arms it — the countdown is only 5 seconds</span></summary>
           <ul>
             <li><b>Objective:</b> follow the red target (SP) with the
-              level (PV). Round 1: 30% &rarr; 45% &rarr; 57%
-              &rarr; down to 49% (75 s). Round 2: 45% &rarr; 74% &rarr;
-              83% &rarr; down to 75% (65 s). Round 3: 62% &rarr; 88%
-              &rarr; 93% &rarr; down to 85% (65 s). First step lands
-              3–15 s in; peak step at 30 s; closing down-step at 54 s
-              (Round 1) / 50 s (Rounds 2–3).</li>
+              level (PV). Every round is 75 s with four bold moves.
+              Round 1: 30% &rarr; 55% &rarr; 35% &rarr; 60%
+              &rarr; down to 42%. Round 2: 40% &rarr; 68% &rarr;
+              48% &rarr; 75% &rarr; down to 55%. Round 3: 50%
+              &rarr; 78% &rarr; 58% &rarr; 85% &rarr; down to 65%.
+              First step lands 3–15 s in; then steps at 24 s and
+              43 s (the peak); closing down-step at 60 s.</li>
             <li><b>Valve % is not level %.</b> The valve sets inflow;
               the drain grows as the level rises. Holding steady
               takes less valve than the level number, and a higher
@@ -448,8 +449,8 @@
               Finishers rank above overflowed players; among those,
               surviving longer ranks higher.</li>
             <li><b>Score:</b> start at 1000. Inside &plusmn;2% of target
-              is free. Outside, you lose 1.7 points for each % beyond
-              the band, for each second — score = 1000 &minus; 1.7
+              is free. Outside, you lose 0.9 points for each % beyond
+              the band, for each second — score = 1000 &minus; 0.9
               &times; error area, never below 0. Fast <em>and</em>
               careful wins.</li>
             <li><b>Rounds 2–3: the valve lags.</b> Round 1 is instant, so
@@ -488,9 +489,9 @@
                   also score 500+, be settled at least 5 s before the
                   end, finish in the band, and finish at a setting
                   that holds the level steady.</li>
-                <li><b>Best Recovery:</b> from the peak step (30 s),
+                <li><b>Best Recovery:</b> from the peak step (43 s),
                   cross upward through 5 points above the peak target
-                  (62 / 88 / 98%), then get back into the band and
+                  (65 / 80 / 90%), then get back into the band and
                   finish there, no overflow. Highest peak survived
                   wins; score at least 300. Taking this forfeits
                   Fastest Settle and Least Overshoot.</li>
@@ -522,17 +523,43 @@
             <li><b>Actuator lag:</b> the stem travels after your
               slider — starts slowly, gathers speed, eases in. Move
               early; you cannot brake at the last instant.</li>
-            <li><b>Rounds 1–2</b> the amber HV-102 box names the
-              drain. <b>Round 3</b> HV-102 is not named — listen
-              to the drips and watch them fall: faster and louder
-              means the drain is more open.</li>
-            <li><b>Score</b> = 1000 &minus; 2 &times; error area
-              (beyond &plusmn;2%) &minus; 0.12 &times; valve travel.
+            <li><b>Round 1 (55 s)</b> the amber HV-102 box names
+              the drain, and the chart plots the reference drain
+              flow q<sub>ref</sub>(t). <b>Round 2 (60 s)</b> HV-102
+              is not named — listen to the drips and watch them
+              fall: faster and louder means the drain is more open.</li>
+            <li><b>Score</b> = 1000 &minus; 3.5 &times; error area
+              (beyond &plusmn;2%) &minus; 0.20 &times; valve travel.
               Smooth trims beat slamming.</li>
             <li><b>Awards:</b> Round Winner, Fastest Recovery (back
               in band after the last drain change), Least Overshoot,
               Smoothest Valve. Late entry is charged for the
               neglected tank; over 10 s late loses awards.</li>
+          </ul>
+        </details>
+        <details class="howto">
+          <summary><h3>Unit 200 — how to play</h3></summary>
+          <ul>
+            <li><b>Three stages, then submit.</b> Stage 1: P-only —
+              one knob (K<sub>c</sub>). Crank it up: the offset
+              shrinks, then the actuator lag makes the level ring.
+              Find K<sub>u</sub>, where the ringing never settles.
+              Stage 2: Manual PI — add integral action
+              (&tau;<sub>I</sub>) to kill the offset. Stage 3: IMC
+              starting values, a model-based first guess to beat.</li>
+            <li><b>Submit your best</b> K<sub>c</sub> +
+              &tau;<sub>I</sub> pair. It is scored on a setpoint-step
+              test and a drain-disturbance test (1000 points each).
+              Overflow scores zero on that test.</li>
+            <li><b>Reveal:</b> see how the class did against
+              autotune — then, only when your instructor says so,
+              <b>Unleash Final Boss: MPC</b>. The MPC plans ahead
+              with a model of the tank; it sees only the current
+              target, never future steps or the hidden drain.
+              The Rematch MPC benchmark unlocks the same way.</li>
+            <li><b>Math &amp; Optimization</b> panel on the Unit 200
+              page explains the PI equation, the IMC starting
+              values, and how MPC optimizes — open it any time.</li>
           </ul>
         </details>
         <details class="howto">
