@@ -655,10 +655,19 @@ export function simulateIdealValve({ mode = "P", kc = IDEAL_BRIDGE.kcDefault,
 // the level parks, so offset is where it settles, not wherever
 // the closing down-step transient happened to leave it at 45 s.
 // Score/IAE/trace cover the 45 s schedule only.
-export const AUTO_KC_MIN = 0.2, AUTO_KC_MAX = 6.0;
+// Kc max 60 (2026-12-30 blow-up range): the R2/R3 valve is IDEAL
+// (first-order tank, no actuator lag), so P-only has no finite
+// ultimate gain -- it cannot ring at any Kc; past ~30 the OP
+// simply bang-bangs between the rails (saturation >20% of the
+// round at Kc=60). PI does ring: zeta=(1+K)/(2*sqrt(K*tau/tauI))
+// with K=(Kc/10)*Kp, Kp~2.4, tau~24 s, so Kc=60/tauI=1 gives
+// zeta~0.3 and repeated SP crossings. The gentle 0.2-6 band
+// still shows the 5-12% P-only offset; beyond it students are
+// deliberately allowed to saturate/ring the loop.
+export const AUTO_KC_MIN = 0.2, AUTO_KC_MAX = 60.0;
 export const AUTO_KC_SCALE = 0.1; // %OP per %error per unit K_c
 export const AUTO_LOAD_BIAS = 0.3; // %OP over starting holding valve
-export const AUTO_TAUI_MIN = 3, AUTO_TAUI_MAX = 30; // s/repeat
+export const AUTO_TAUI_MIN = 1, AUTO_TAUI_MAX = 30; // s/repeat (min 1: integral blow-up)
 export const AUTO_HOLD_S = 240; // steady-state hold after the schedule
 
 export function simulateIdealAuto({ heat = 2, kc = 1.2, tauI = 12 } = {}) {

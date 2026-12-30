@@ -3,8 +3,11 @@
 // One submitted (Kc, tauI) is evaluated on BOTH tests; ranking and the
 // reveal use these re-simulated scores, never client-reported scores.
 
-export const KC_MIN = 0, KC_MAX = 30;          // %OP per %error (slider range)
-export const TAUI_MIN = 3, TAUI_MAX = 180;   // reset time, s (slider range)
+// Kc max 55 = 2.5 x Ku (Ku=22, findUltimateGain below): students
+// can push well past sustained oscillation into hard saturation
+// limit-cycling (2026-12-30 blow-up range; was 30 = 1.36 x Ku).
+export const KC_MIN = 0, KC_MAX = 55;          // %OP per %error (slider range)
+export const TAUI_MIN = 1, TAUI_MAX = 180;   // reset time, s (min 1: integral blow-up)
 export const AUTOTUNE = Object.freeze({ kc: 8, tauI: 8 }); // IMC vicinity search, S plant
 export const VALVE_SLEW = 10;  // %OP/s max valve slew (user decision 2026-12-27)
 // Pure S distributed lag (user decision 2026-12-27, workshop-wide):

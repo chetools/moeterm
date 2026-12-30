@@ -173,7 +173,7 @@ test("3-way showdown parity: student vs autotune vs MPC, same tests", () => {
   assert.ok(sh.autotune.combined > sh.student.combined);
   console.log(`showdown student ${sh.student.combined.toFixed(1)} ` +
     `autotune ${sh.autotune.combined.toFixed(1)} MPC ${sh.mpc.combined.toFixed(1)}`);
-  assert.equal(pi.threeWayShowdown(31, 30), null);
+  assert.equal(pi.threeWayShowdown(56, 30), null);
 });
 
 test("Final Boss gating: MPC hidden until explicit unleash", () => {

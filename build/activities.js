@@ -171,7 +171,7 @@ export const ACTIVITIES = [
         "Stage 3 · IMC Starter + Fine-Tune",
         "Stage 4 · Showdown"],
       finalBoss: "instructor-unleash-stage4",
-      kcRange: [0, 30], tauIRange: [3, 180],
+      kcRange: [0, 55], tauIRange: [1, 180],
       autotune: { kc: 8, tauI: 8 },
       combinedScoreMax: 2000,
     },

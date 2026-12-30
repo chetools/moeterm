@@ -2012,12 +2012,12 @@
       </div>
       <div class="auto-ctl" id="autoCtl" hidden>
         <div class="mb-ctl"><label for="autoKc">K<sub>c</sub> gain</label>
-          <input type="range" id="autoKc" min="0.2" max="6" step="0.1" value="1.2"
-            aria-label="Controller gain Kc, 0.2 to 6">
+          <input type="range" id="autoKc" min="0.2" max="60" step="0.1" value="1.2"
+            aria-label="Controller gain Kc, 0.2 to 60">
           <output id="autoKcVal">1.2</output></div>
         <div class="mb-ctl" id="autoTauRow" hidden><label for="autoTauI">τ<sub>I</sub> s/rep</label>
-          <input type="range" id="autoTauI" min="3" max="30" step="1" value="12"
-            aria-label="Reset time tau I, 3 to 30 seconds per repeat">
+          <input type="range" id="autoTauI" min="1" max="30" step="1" value="12"
+            aria-label="Reset time tau I, 1 to 30 seconds per repeat">
           <output id="autoTauIVal">12</output></div>
         <button type="button" class="auto-btn" id="autoRun">▶ Run 45 s</button>
         <button type="button" class="auto-btn submit" id="autoSubmit" disabled>Submit best</button>
@@ -2338,7 +2338,14 @@ const elapsed = () =>
 // Resumed state ahead of the class clock (skewed anchor on a previous
 // load): controls stay locked until elapsed catches up to state.t,
 // so the gap is not free valve-moving/planning time.
+// Set-and-run (auto) rounds are EXEMPT: a Run legitimately plays
+// the 45 s schedule back fast, so state.t runs ahead of wall-clock
+// elapsed by design. Locking on that showed a false "SYNCING THE
+// ROUND CLOCK" after every run/reload (2026-12-30). The guard
+// stays for real-time manual rounds (R1/R4), where state ahead of
+// the class clock really is gained planning time.
 const clockAhead = () => !!state && phase === "RUNNING" &&
+  !isAutoHeat(state.heat) &&
   Number.isFinite(elapsed()) && state.t > elapsed() + 0.25;
 const controlsLive = () =>
   phase === "RUNNING" && state && !isAutoHeat(state.heat) &&

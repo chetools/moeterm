@@ -905,10 +905,10 @@ footer {
           <div class="tune-head"><span class="name">K<sub>c</sub> · PROPORTIONAL GAIN <span class="unit">%OP per %error</span></span><span class="tval" id="kcVal">1.80</span></div>
           <div class="tune-ctl">
             <button class="step-btn" id="kcMinus" aria-label="Decrease Kc">&minus;</button>
-            <input type="range" id="kc" min="0" max="30" step="0.05" value="1.8" aria-label="Proportional gain Kc">
+            <input type="range" id="kc" min="0" max="55" step="0.05" value="1.8" aria-label="Proportional gain Kc, 0 to 55">
             <button class="step-btn" id="kcPlus" aria-label="Increase Kc">+</button>
           </div>
-          <div class="tune-scale"><span>0 · No reaction</span><span>15</span><span>30 · Aggressive</span></div>
+          <div class="tune-scale"><span>0 · No reaction</span><span>27</span><span>55 · Blow up</span></div>
         </div>
         <div class="tune-block">
           <div class="tune-head"><span class="name">τ<sub>I</sub> <span class="unit">SECONDS PER REPEAT</span></span><span class="tval" id="tiVal">45 s</span></div>
@@ -917,7 +917,7 @@ footer {
             <input type="range" id="ti" min="0" max="1000" step="1" value="675" aria-label="Tau I in seconds per repeat">
             <button class="step-btn" id="tiPlus" aria-label="Increase tau I, weaker integral">+</button>
           </div>
-          <div class="tune-scale"><span>3 s · Strong integral</span><span>23</span><span>180 s · Weak</span></div>
+          <div class="tune-scale"><span>1 s · Strong integral</span><span>13</span><span>180 s · Weak</span></div>
         </div>
       </div>
       <div class="op-strip" aria-label="Controller output breakdown">
@@ -997,9 +997,9 @@ import {simulatePiTest,simulatePOnlyTest,simulateMpcTest,stepValve,stepTank,newV
 window.__u200StageGate=u200StageGate;window.__resolveShowdown=resolveShowdown;window.__U200_STAGES=U200_STAGES;
 var cv=document.getElementById('trend');
 var kcEl=document.getElementById('kc'), tiEl=document.getElementById('ti');
-/* tauI slider is log scale 3..180 s */
-function tiFromSlider(){return Math.round(3*Math.pow(60,Number(tiEl.value)/1000));}
-function tiToSlider(ti){return Math.round(1000*Math.log(ti/3)/Math.log(60));}
+/* tauI slider is log scale 1..180 s */
+function tiFromSlider(){return Math.max(1,Math.round(Math.pow(180,Number(tiEl.value)/1000)));}
+function tiToSlider(ti){return Math.round(1000*Math.log(Math.max(1,ti))/Math.log(180));}
 /* Simulation is NOT re-implemented on this page: PI and MPC both
    run the shared core (pi-tuning-core.js simulatePiTest /
    simulateMpcTest — one valve, one tank, one scoring), so the
@@ -1711,7 +1711,7 @@ function drawBoard(top){
 }
 document.getElementById('applyBest').addEventListener('click',function(){
  if(!AT)return; setHeat(0);
- kcEl.value=Math.min(30,AT.best.Kc); tiEl.value=tiToSlider(Math.max(3,Math.min(180,AT.best.Ti)));
+ kcEl.value=Math.min(55,AT.best.Kc); tiEl.value=tiToSlider(Math.max(1,Math.min(180,AT.best.Ti)));
  refresh();
 });
 document.querySelectorAll('.mockbar button').forEach(function(b){
@@ -2015,7 +2015,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   var ti=b?b.ti:(window.__tiFromSlider?window.__tiFromSlider():45);
   var pv=parseFloat(document.getElementById('roPv').textContent);
   var sp=parseFloat(document.getElementById('roSp').textContent);
-  return {kc:Math.max(0,Math.min(30,kc)),tauI:Math.max(3,Math.min(180,ti)),
+  return {kc:Math.max(0,Math.min(55,kc)),tauI:Math.max(1,Math.min(180,ti)),
    bestScore:b?Math.max(0,Math.min(2000,b.combined)):0,
    scoreStep:b?Math.max(0,Math.min(1000,b.s1)):0,
    scoreDist:b?Math.max(0,Math.min(1000,b.s2)):0,

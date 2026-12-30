@@ -49,7 +49,7 @@ check("overflow scores 0", (() => {
   const r = pi.simulatePiTest({ sp0: 50, sp1: 100, stepAt: 0, distAt: null,
     dist: 1, duration: 90 }, 5, 10);
   return r.overflowAt !== null && r.score === 0; })());
-for (const [k, t] of [[-0.1, 17], [30.1, 17], [3, 2.9], [3, 181], [NaN, 17], [3, Infinity]])
+for (const [k, t] of [[-0.1, 17], [55.1, 17], [3, 0.9], [3, 181], [NaN, 17], [3, Infinity]])
   check(`reject tuning ${k}/${t}`, pi.evaluateTuning(k, t) === null);
 check("boundary tuning accepted", pi.evaluateTuning(0, 3) !== null &&
   pi.evaluateTuning(30, 180) !== null);
@@ -80,7 +80,7 @@ const { ranked, excluded } = pi.rankSubmissions([
     submitted: true, bestScore: 9999 },
   { uid: "b", name: "Ben", code: "BBB222", kc: 2.5, tauI: 30,
     submitted: true, bestScore: 1 },
-  { uid: "c", name: "Cat", code: "CCC333", kc: 31, tauI: 30, submitted: true },
+  { uid: "c", name: "Cat", code: "CCC333", kc: 56, tauI: 30, submitted: true },
   { uid: "d", name: "Dan", code: "DDD444", kc: 3, tauI: 20, submitted: false },
 ]);
 check("forged bestScore does not win", ranked[0].uid === "b");
@@ -110,9 +110,9 @@ check("zero submissions: empty snapshot, no award",
 
 // Registry
 const act = activityById("pi-tuning");
-check("registry kcRange 0-30 (slider/core/rules seam)",
-  act.experiment.kcRange[0] === 0 && act.experiment.kcRange[1] === 30 &&
-  pi.KC_MAX === 30);
+check("registry kcRange 0-55 (slider/core/rules seam)",
+  act.experiment.kcRange[0] === 0 && act.experiment.kcRange[1] === 55 &&
+  pi.KC_MAX === 55 && act.experiment.tauIRange[0] === 1 && pi.TAUI_MIN === 1);
 check("registry pi-tuning defined, unlocked v3.3.0", act && act.available &&
   act.page === "pi-tuning.html" && act.heats.length === 0 &&
   act.experiment.tests.length === 2 && act.experiment.phases.length === 4);
@@ -166,7 +166,7 @@ check("rules results never-overwrite unchanged",
     (86 - p4.rows[519].h).toFixed(2));
   check("P-only tauI=Infinity not submittable",
     pi.evaluateTuning(4, Infinity) === null &&
-    pi.simulatePOnlyTest(pi.PI_TESTS[0], 31) === null);
+    pi.simulatePOnlyTest(pi.PI_TESTS[0], 56) === null);
   const ku = pi.findUltimateGain();
   check("Ku = 22 (first sustained P-only oscillation)",
     ku.ku === 22 && ku.tailAmp >= 2, `Ku ${ku.ku} amp ${ku.tailAmp.toFixed(2)}`);

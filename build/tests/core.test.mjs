@@ -464,7 +464,7 @@ check("advance negative/zero dt no-op",
     r2hi.trace.length > 400 && r2hi.trace.at(-1).t === 45,
     `score kc0.2=${r2lo.score.toFixed(0)} kc6=${r2hi.score.toFixed(0)} trace=${r2hi.trace.length}`);
   check("R2: K_c clamped to the allowed band",
-    core.simulateIdealAuto({ heat: 2, kc: 99 }).kc === 6.0 &&
+    core.simulateIdealAuto({ heat: 2, kc: 99 }).kc === 60.0 &&
     core.simulateIdealAuto({ heat: 2, kc: 0 }).kc === 0.2);
   // Acceptance: R3 PI offset drops to 0.0% (defaults and a firm
   // tuning); integral action is what does it, same K_c in R2
