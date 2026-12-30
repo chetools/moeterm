@@ -1,0 +1,68 @@
+{
+ "role": "1b_stress_probes",
+ "generated_at": "2026-12-30T18:27:20.180993+00:00",
+ "probes": {
+  "backtrack": {
+   "status": "PASS",
+   "teacher_sequence": [
+    {
+     "arm": 2,
+     "heat": 2,
+     "roundState": "experiment"
+    },
+    {
+     "arm": 1,
+     "heat": 1,
+     "roundState": "experiment"
+    },
+    {
+     "arm": 4,
+     "heat": 4,
+     "roundState": "reveal"
+    },
+    {
+     "arm": 1,
+     "heat": 4,
+     "roundState": "reveal"
+    }
+   ],
+   "reveal_backtrack_notice": "Arm Stage 1 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 1 fresh.",
+   "student_solo_backtrack": {
+    "stage": 1,
+    "mode": "p",
+    "ti": "\u221e \u00b7 P only"
+   },
+   "note": "teacher reveal->Stage1 must refuse (heat stays 4)"
+  },
+  "rapid_double_click": {
+   "status": "PASS",
+   "teacher_after_double_arm": {
+    "activeActivity": "pi-tuning",
+    "heat": 2,
+    "roundState": "experiment",
+    "roundId": "rmyagw5a3-5a44ql"
+   },
+   "student_after_double_submit": {
+    "submitted": false,
+    "log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s."
+   }
+  },
+  "cross_client_sync": {
+   "status": "PASS",
+   "method": "simulated_config_handoff_no_firebase_in_test",
+   "teacher_config": {
+    "activeActivity": "pi-tuning",
+    "heat": 2,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "student_applied": {
+    "stage": 2,
+    "locked": true,
+    "mode": "pi",
+    "phase": "experiment",
+    "expbar": "flex"
+   }
+  }
+ }
+}

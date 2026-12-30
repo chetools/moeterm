@@ -1242,7 +1242,9 @@ function gateButton(btn, reason, kind = null) {
   }
 }
 const gateLabel = (btn) =>
-  (btn.textContent || btn.id || "That button").trim().replace(/\s+/g, " ");
+  ((btn.textContent || btn.id || "That button").trim()
+    .replace(/\s+/g, " ").split("·")[0].trim().slice(0, 42)) ||
+  "That button";
 function gateReasonNow(btn) {
   const label = gateLabel(btn);
   if (btn.dataset.gateKind === "busy" && consoleBusy()) {
@@ -4578,7 +4580,11 @@ function updatePiPanel() {
           "(projector, pending snapshot, or clock)."
       : piUnleashGateReason(), consoleBusy() ? "busy" : null);
   }
-  set("piSubmitBtn", mine && st === "experiment");
+  set("piSubmitBtn", mine && st === "experiment" && stage !== 1);
+  { const b = document.getElementById("piSubmitBtn");
+    if (b && stage === 1 && st === "experiment") b.disabled = true; }
+  { const b = document.getElementById("piStage4Btn");
+    if (b && (!mine || stage === 1)) b.disabled = true; }
   set("piRevealBtn", mine && st === "submit");
   set("piReopenBtn", mine && st === "submit");
   set("piRematchBtn", mine && st === "reveal");
@@ -4614,7 +4620,15 @@ function updatePiPanel() {
     const { ranked } = rankSubmissions(rows);
     const submittedX = rows.filter((r) => r.submitted).length;
     if (counter) counter.textContent =
-      `${submittedX}/${roster.size} submitted`;
+      `${submittedX}/${rows.length || roster.size} submitted`;
+    // Competitor fields always mirror the armed config (unless the
+    // teacher is typing in them right now).
+    if (config.competitorKc != null &&
+        document.activeElement?.id !== "piCompKc")
+      document.getElementById("piCompKc").value = config.competitorKc;
+    if (config.competitorTauI != null &&
+        document.activeElement?.id !== "piCompTauI")
+      document.getElementById("piCompTauI").value = config.competitorTauI;
     if (status) status.textContent = stage === 4
       ? (config.finalBoss === true
           ? "Stage 4 Showdown · Act 2 — Final Boss MPC is unleashed: top student vs autotune vs MPC."
@@ -4628,7 +4642,10 @@ function updatePiPanel() {
         reveal: "Submissions closed and snapshotted. Arm Stage 4 Showdown to race the top student.",
         rematch: `Rematch armed — competitor Kc ${config.competitorKc}, τI ${config.competitorTauI} s sent to student laptops.`,
       }[st];
-    if (compInfo) compInfo.textContent = stage !== 4 ? ""
+    if (compInfo) compInfo.textContent = stage !== 4
+      ? (config.competitorName
+          ? `Competitor: ${config.competitorName} (Kc ${config.competitorKc}, τI ${config.competitorTauI} s).`
+          : "")
       : config.competitorName
         ? `Top student: ${config.competitorName} ` +
           `(Kc ${config.competitorKc}, τI ${config.competitorTauI} s) ` +
@@ -4845,6 +4862,14 @@ const piEnd = () => withConsoleAction("End PI competition", async () => {
 // only piUnleash writes true.
 const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
   if (PROJECTOR || pendingSnapshot) return;
+  if (n === 4 && config.activeActivity === "pi-tuning" &&
+      +config.heat === 4 &&
+      ["reveal", "rematch"].includes(roundState())) {
+    showActionNotice(config.finalBoss === true
+      ? "Stage 4 Showdown already armed — Act 2 Final Boss stays unleashed."
+      : "Stage 4 Showdown already armed — nothing changed.");
+    return;
+  }
   const a = registry.find((x) => x.id === "pi-tuning");
   if (!a || !(a.available || TEST)) return;
   const reason = piStageGateReason(n);

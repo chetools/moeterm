@@ -108,4 +108,6 @@ design decision during the harness run, with date and one-line reason.
 Nothing is edited or removed; a reversed lock gets a new entry naming
 the entry it supersedes.
 
-<!-- (empty at Step 0 bootstrap, iteration 1) -->
+- LOCK-001 (2026-12-30): Collapse 4 header rows to 2 compact rows + flat non-button chips + single instructor-locked stage breadcrumb OVER 8-pill stepper bar BECAUSE 1280x720 must fit tank/chart/KPIs unclipped.
+- LOCK-002 (2026-12-30): Stage 1 hides Submit, 1837 score race, and Ku spoiler + adds Record-my-Ku input/check OVER observational-only Stage 1 BECAUSE students must discover and record Ku without competing score goals.
+- LOCK-003 (2026-12-30): Stage 3 hides numeric IMC values until clicking Load IMC starting values OVER upfront IMC numbers BECAUSE students should experience model-based values actively applying.

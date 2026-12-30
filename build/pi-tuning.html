@@ -623,6 +623,68 @@ footer {
     .op-strip .eq{white-space:normal;}
     #expBar span,#phaseNav button{white-space:normal;}
   }
+
+  /* Iter1 LOCK-001/UX-004/008/009: 2 compact header rows, flat
+     non-button chips, vertical budget fits 1280x720 unclipped. */
+  .masthead-inner{padding:.22rem 1rem .18rem !important;}
+  .wordmark{font-size:1.15rem !important;}
+  .tagline{display:none !important;}
+  .unit-bar{margin-bottom:.3rem !important;gap:.45rem .6rem !important;
+    flex-wrap:wrap;}
+  .unit-bar h1{font-size:1.02rem !important;}
+  .unit-bar .sub{display:none !important;}
+  #phaseNav{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;
+    margin:0 !important;}
+  #phaseNav button{padding:.16rem .55rem !important;font-size:.8rem !important;
+    min-height:28px;}
+  .stage-breadcrumb{font-weight:900;font-size:.82rem;color:#4d3400;
+    background:#fff7e6;padding:.22rem .6rem;border-radius:2px;}
+  .pill{border:none !important;border-radius:2px !important;
+    box-shadow:none !important;padding:.16rem .5rem !important;
+    font-size:.78rem !important;cursor:default;}
+  #expBar{padding:.3rem .6rem !important;font-size:.8rem !important;
+    gap:.3rem .5rem !important;margin-bottom:.35rem !important;}
+  #expBar button{min-height:30px !important;padding:.18rem .55rem !important;}
+  #expScaffoldLog{flex:1 1 240px;}
+  #expSubmit:disabled{background:#ececec !important;color:#5a5a5a !important;
+    border-color:#d5d5d5 !important;cursor:default;}
+  #connStatus2{margin:.15rem 0 0 !important;font-size:.78rem;color:#4d4d4d;}
+  @media (max-height:900px){
+    .banner{padding:.35rem .7rem !important;margin-bottom:.35rem !important;}
+    .banner h2{font-size:1rem !important;}
+    .banner p{font-size:.85rem !important;}
+    #brakeLine{margin-bottom:.35rem !important;padding:.25rem .7rem !important;}
+    .readout{padding:.22rem .55rem !important;}
+    .readout .val{font-size:1.08rem !important;}
+    .readouts{margin-top:.3rem !important;}
+    .valve-row{padding:.3rem .8rem .25rem !important;}
+    .tune-grid{margin-top:.1rem !important;gap:1rem !important;}
+    .tune-ctl .step-btn{height:32px !important;width:46px !important;}
+    .tune-ctl input[type="range"]{--slider-h:32px;--valve-h:32px;}
+    .tune-scale{display:none !important;}
+    .tune-head .tval{font-size:1.15rem !important;}
+    .op-strip{margin-top:.25rem !important;padding:.18rem .55rem !important;}
+    #trend{min-height:120px !important;}
+    .schematic,.trend-card{padding:.4rem .55rem !important;}
+    .board-verdict{padding:.4rem .65rem !important;margin-top:.35rem !important;
+      font-size:.85rem;}
+    .arc{gap:.45rem !important;}
+    .arc-box{padding:.35rem .55rem !important;font-size:.78rem !important;}
+    .arc-box .big{font-size:1.05rem !important;}
+    #board{gap:.45rem !important;}
+    .board-row{padding:.3rem .5rem !important;}
+  }
+
+  .identity-chip{padding:.12rem .5rem !important;font-size:.82rem;}
+  @media (max-height:900px){
+    .room-chip{display:none !important;}
+    #connStatus{display:none !important;}
+    #phaseNav button{font-size:.75rem !important;padding:.12rem .45rem !important;min-height:26px;}
+    .score-box .val{font-size:1.15rem !important;}
+    #expBar{font-size:.76rem !important;}
+    #expScaffoldLog{flex:1 1 300px;}
+    .banner{padding:.3rem .65rem !important;}
+  }
 </style>
 </head>
 <body>
@@ -644,9 +706,7 @@ footer {
     <span class="pill running" id="phasePill">RUNNING</span>
     <span class="pill" id="clockPill">0:32 LEFT</span>
     <div class="score-box"><div class="lbl" id="scoreLbl">Score</div><div class="val" id="scoreVal">—</div></div>
-  </div>
-
-  <!-- Phase nav (F10): fixed directly under the title in every phase,
+    <span id="stageBreadcrumb" class="stage-breadcrumb" hidden></span><!-- Phase nav (F10): fixed directly under the title in every phase,
        so it never jumps between top (Experiment) and bottom (Reveal). -->
   <nav id="phaseNav" style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.55rem" aria-label="Unit 200 phases">
 <button type="button" data-view="0">Standby</button>
@@ -659,6 +719,8 @@ footer {
 <button type="button" data-view="9">Your tuned PI controller</button>
 <span id="connStatus" style="margin-left:auto;font-weight:800">Connecting…</span>
 </nav>
+  </div>
+
 
   <section class="banner" id="banner" hidden>
     <div>
@@ -829,8 +891,9 @@ footer {
     <span style="flex-basis:100%;display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;">
       <b>Stage 1</b><button id="expModeP" type="button" style="min-height:38px;padding:.2rem .7rem;">P-only (find K<sub>u</sub>)</button>
       <b>Stage 2</b><button id="expModePi" type="button" style="min-height:38px;padding:.2rem .7rem;">Manual PI</button>
-      <b>Stage 3</b><button id="expImc" type="button" disabled style="min-height:38px;padding:.2rem .7rem;">IMC starting values</button>
+      <b>Stage 3</b><button id="expImc" type="button" disabled style="min-height:38px;padding:.2rem .7rem;">Load IMC starting values</button>
       <b>Stage 4</b><button id="expStage4" type="button" style="min-height:38px;padding:.2rem .7rem;">Showdown</button>
+      <span id="kuRecord" hidden style="white-space:nowrap;"><label for="kuInput">Record my K<sub>u</sub></label> <input id="kuInput" type="number" min="0" max="30" step="0.1" style="width:4.2rem" aria-label="Record my Ku"> <button id="kuCheck" type="button" style="min-height:32px;padding:.15rem .6rem;">Check</button> <span id="kuFeedback" role="status"></span></span>
       <span id="expScaffoldLog" style="font-weight:700;">Stage 1: P-only — one knob. Crank K<sub>c</sub> up: the offset shrinks, then the actuator lag makes it ring. Find K<sub>u</sub>, where the ringing never settles.</span>
     </span>
     <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
@@ -910,7 +973,7 @@ footer {
 
     <section class="valve-row" aria-label="Controller tuning">
       <div class="valve-head">
-        <span class="t">LIC-101 Tuning — you set <span style="text-transform:none;">K<sub>c</sub> &amp; τ<sub>I</sub></span>, the controller sets OP</span>
+        <span class="t" id="tuneTitle">LIC-101 Tuning — you set <span style="text-transform:none;">K<sub>c</sub> &amp; τ<sub>I</sub></span>, the controller sets OP</span>
         <button id="mathBtn" type="button" style="padding:.3rem .8rem" aria-expanded="false">Math &amp; Optimization</button>
         <button id="autotuneBtn" style="padding:.3rem .8rem">Autotune…</button>
         <span class="pill auto-pill" id="modePill">AUTO · LIVE TUNING</span>
@@ -949,7 +1012,7 @@ footer {
     <h3>Math &amp; Optimization</h3>
     <div id="mathStage"><h4>Stage 1 · Lagged P-Only</h4>
     <p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p>
-    <p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 11.5
+    <p>One knob, no memory: offset stays, and past K<sub>u</sub>
     the actuator lag sustains oscillation. Full 90 s horizon:
     both SP steps (50→72→60%) occur.</p></div>
     <details id="mathDrawer"><summary>Equations so far</summary>
@@ -970,10 +1033,12 @@ footer {
     K<sub>u</sub> the lag sustains oscillation.</p>
     <h4>IMC starting values (Stage 3)</h4>
     <p class="eq">K<sub>c</sub> = τ / (K<sub>p</sub>(λ+θ)),&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ))</p>
-    <p>From the step-test model K<sub>p</sub> = 2.70 %/%, τ = 29.6 s,
+    <p id="imcNumeric" hidden>From the step-test model K<sub>p</sub> = 2.70 %/%, τ = 29.6 s,
     θ = 1.65 s (the actuator lag), with closed-loop speed λ = 5 s:
     K<sub>c</sub> ≈ 1.65, τ<sub>I</sub> ≈ 26.6 s. A model-based
     <i>start</i> for fine-tuning — not the searched optimum.</p>
+    <p id="imcNumericHint">Numeric IMC values appear here after you
+    load them in Stage 3.</p>
     <h4>The Final Boss: MPC optimization</h4>
     <p>Every 0.2 s, MPC plans 12 s ahead through the <i>same</i> lagged
     valve and tank, trying candidate braking policies and keeping the
@@ -1253,8 +1318,9 @@ function refresh(){
  var pOnly=STATE.kind==='experiment'&&EXP.mode==='p';
  if(pOnly)document.getElementById('tiVal').textContent='∞ · P only';
  SIM=STATE.mpc?simulateMpc(STATE):pOnly?simulateP(STATE,Kc):simulate(STATE,Kc,Ti);
- var rows=SIM.rows,cur=rows[Math.min(rows.length-1,Math.round(STATE.endT/0.1))];
- var prev=rows[Math.max(0,Math.round(STATE.endT/0.1)-10)];
+ var rows=SIM.rows;
+ var _ci=Math.max(0,Math.min(rows.length-1,Math.round(STATE.endT/0.1)));
+ var cur=rows[_ci],prev=rows[Math.max(0,_ci-10)];
  var rate=(cur.h-prev.h)/1.0;
  var pv=Math.min(100,cur.h);
  document.getElementById('schemLevel').textContent=fmt(pv,1)+'%';
@@ -1275,7 +1341,7 @@ function refresh(){
    scoreEl.style.fontSize=rs.small?'0.95rem':'';
  }else{
    scoreEl.style.fontSize='';
-   scoreEl.textContent=(STATE.kind==='standby'||STATE.kind==='autotune'||STATE.kind==='servant'||STATE.kind==='race')?'\u2014':score;
+   scoreEl.textContent=(STATE.kind==='standby'||STATE.kind==='autotune'||STATE.kind==='servant'||STATE.kind==='race'||(STATE.kind==='replay'&&SIM.iae<0.05))?'\u2014':score;
    scoreLblEl.textContent=STATE.kind==='experiment'?'This test score':STATE.rematch?'Rematch score':'Score';
  }
  document.getElementById('iaeVal').textContent=(STATE.kind==='standby'?'Preview error area ':'Error area ')+fmt(SIM.iae,1)+' %\u00b7s \u00b7 '+(SIM.ovf!==null?'OVERFLOW \u2014 score 0 on this test':'Score = 1000 \u2212 '+fmt(SIM.iae,1));
@@ -1346,7 +1412,7 @@ function setHeat(n){
  var banner=document.getElementById('banner');
  if(STATE.banner){banner.hidden=false;
    document.getElementById('ovTitle').textContent=STATE.banner[0];
-   document.getElementById('ovText').textContent=STATE.banner[1];
+   document.getElementById('ovText').innerHTML=STATE.banner[1];
  }else banner.hidden=true;
  document.getElementById('brakeText').innerHTML=STATE.brake;
  STATE.competitorRows=null;STATE.competitorLabel=null;
@@ -1406,20 +1472,21 @@ function setHeat(n){
   document.getElementById('tiMinus'),document.getElementById('tiPlus')].forEach(function(el){
     el.disabled=!!STATE.locked||!!(window.__PI&&window.__PI.spectator);});
  var _sb=document.getElementById('expSubmit');
- if(_sb)_sb.disabled=!!(window.__PI&&window.__PI.spectator);
+ if(_sb)_sb.disabled=!!(window.__PI&&window.__PI.spectator)||
+   (U200.locked&&(U200.stage===1||U200.stage===4));
  var pill=document.getElementById('drainPill');
  if(STATE.disturbance){
    pill.textContent='DRAIN RESTRICTED';
    pill.style.cssText='flex:0 0 auto;margin-top:.5rem;text-align:center;padding:.5rem .4rem;border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;background:#fdf3e0;color:#7a4d00;border:1px solid #b7791f';
  }else{
-   pill.textContent=STATE.mpc?'LIC-101 · AUTO · MPC':'LIC-101 · AUTO · PI';
+   pill.textContent=STATE.mpc?'LIC-101 · AUTO · MPC':(STATE.kind==='experiment'&&EXP.mode==='p')?'LIC-101 · AUTO · P-ONLY':'LIC-101 · AUTO · PI';
    pill.style.cssText='flex:0 0 auto;margin-top:.5rem;text-align:center;padding:.5rem .4rem;border-radius:3px;font-size:.8rem;font-weight:900;letter-spacing:.06em;background:#e6f4ea;color:#0f5a26;border:1px solid #7fa98c';
  }
  ['hvL','hvR'].forEach(function(id){var el=document.getElementById(id);
    el.setAttribute('fill',STATE.disturbance?'#fdf3e0':'#fff');
    el.setAttribute('stroke',STATE.disturbance?'#b7791f':'#333');});
  document.getElementById('hvLabel').setAttribute('fill',STATE.disturbance?'#7a4d00':'#333');
- refresh();
+ refresh();syncStageChrome();
 }
 kcEl.addEventListener('input',refresh);
 tiEl.addEventListener('input',refresh);
@@ -1522,7 +1589,7 @@ function runAutotune(){
  g.fillText('Kc →',L+pw-34,H-8);
  g.fillText(kcs[0].toFixed(2),L,H-8);
  g.save();g.translate(13,T+ph/2);g.rotate(-Math.PI/2);
- g.textAlign='center';g.fillText('τ<sub>I</sub> (s) →',0,0);g.restore();g.textAlign='left';
+ g.textAlign='center';g.fillText('τI (s) →',0,0);g.restore();g.textAlign='left';
  g.fillText(tis[NT-1].toFixed(0),14,T+10);
  g.fillText(tis[0].toFixed(0),14,T+ph);
 }
@@ -1743,7 +1810,7 @@ function rpTick(now){
  if(!RP.playing||STATE.kind!=='replay')return;
  var dt=(now-RP.last)/1000;RP.last=now;
  RP.t=Math.min(90,RP.t+dt*RP.speed);STATE.endT=RP.t;
- document.getElementById('rpClock').textContent='t = '+RP.t.toFixed(0)+' s / 90 s';
+ document.getElementById('rpClock').textContent='t = '+Math.max(0,RP.t).toFixed(0)+' s / 90 s';
  refresh();
  if(RP.t>=90){RP.playing=false;document.getElementById('rpPlay').textContent='Play';return;}
  requestAnimationFrame(rpTick);
@@ -1855,16 +1922,16 @@ function drawRace(){
  if(rm)rm.textContent=Math.round(rs.manual);
  if(ra)ra.textContent=Math.round(rs.auto);
 }
-var EXP={test:1,best:null,trials:0,mode:'p',manualRun:false,imcUsed:false};
+var EXP={test:1,best:null,trials:1,mode:'p',manualRun:false,imcUsed:false,kuRecord:null};
 /* Instructor-armed stage (room, locked) vs solo practice stage.
    Gate decision itself is the pure core u200StageGate; this is
    only the page-side application of it. */
 var U200={stage:1,locked:false,topName:null};
 window.__U200=U200;
 var MATH_STAGE={
- 1:'<h4>Stage 1 · Lagged P-Only</h4><p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p><p>One knob, no memory: offset stays, and past K<sub>u</sub> ≈ 11.5 the actuator lag sustains oscillation. Full 90 s test horizon: both SP steps occur, with time to watch ringing settle or not.</p>',
+ 1:'<h4>Stage 1 · Lagged P-Only</h4><p class="eq">OP = bias + K<sub>c</sub>·e,&nbsp; e = SP − PV</p><p>One knob, no memory: offset stays, and past K<sub>u</sub> the actuator lag sustains oscillation. Full 90 s test horizon: both SP steps occur, with time to watch ringing settle or not.</p>',
  2:'<h4>Stage 2 · Lagged Manual PI</h4><p class="eq">OP = bias + K<sub>c</sub>·(e + (1/τ<sub>I</sub>)∫e dt)</p><p>Integral memory removes the P-only offset. Smaller τ<sub>I</sub> = stronger integral. Set-and-Run both tests; one tuning, combined score.</p>',
- 3:'<h4>Stage 3 · IMC Starter + Fine-Tune</h4><p class="eq">K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ 1.65,&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ 26.6 s</p><p>Model K<sub>p</sub> 2.70, τ 29.6 s, θ 1.65 s, λ 5 s. A strong start — fine-tune it and beat it.</p>',
+ 3:'<h4>Stage 3 · IMC Starter + Fine-Tune</h4><p class="eq">K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)),&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ))</p><p>Load the IMC starting values to see the numbers land on your sliders, then fine-tune.</p>',
  4:'<h4>Stage 4 · Showdown + Final Boss MPC</h4><p class="eq">minimise Σ[max(0,|e|−2)+0.02|e|]Δt + rim + saturation-band + terminal + 0.01·|Δdemand|</p><p>Act 1: top student vs autotuned PI. Act 2 (instructor unleash): MPC joins — 12 s plan, current SP only, drain estimated online, +0.03 hysteresis, soft rim h&gt;96, hard demand 0–100% / slew 10%/s / h≥100 scores zero.</p>'};
 function updateMathStage(){
  var el=document.getElementById('mathStage');
@@ -1876,9 +1943,9 @@ function applyU200Stage(stage,locked){
  if(locked&&stage===3)EXP.manualRun=true; /* instructor armed IMC */
  var log=document.getElementById('expScaffoldLog');
  if(log)log.innerHTML={
-  1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Full 90 s horizon — both SP steps (50→72→60%) occur. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> ≈ 11.5. Not submittable.',
+  1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Full 90 s horizon — both SP steps (50→72→60%) occur. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> yourself and record it below. Not submittable.',
   2:'Stage 2: Lagged Manual PI — Set-and-Run K<sub>c</sub> + τ<sub>I</sub> on both tests. Integral removes the offset P-only left behind.',
-  3:'Stage 3: IMC Starter + Fine-Tune — unlock K<sub>c</sub> 1.65, τ<sub>I</sub> 26.6 s from the step-test model, then fine-tune and beat it.',
+  3:'Stage 3: IMC Starter + Fine-Tune — load the model-based starting values, then fine-tune and beat them.',
   4:'Stage 4: Showdown — top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).'}[stage];
  var title=document.getElementById('expTitle');
  if(title&&locked)title.textContent='STAGE '+stage+' · '+
@@ -1907,6 +1974,56 @@ function expScores(){
  var s2=t2.ovf!==null?0:Math.max(0,1000-t2.iae);
  return {kc:Kc,ti:Ti,s1:s1,s2:s2,combined:s1+s2};
 }
+function stage1Active(){
+ return STATE.kind==='experiment'&&U200.stage===1;}
+function syncStageChrome(){
+ var s1=stage1Active();
+ ['expSubmit','expScores','expBest'].forEach(function(id){
+   var e=document.getElementById(id);if(e)e.style.display=s1?'none':'';});
+ var kr=document.getElementById('kuRecord');if(kr)kr.hidden=!s1;
+ var sb=document.querySelector('.score-box');
+ if(sb)sb.style.display=s1?'none':'';
+ var bc=document.getElementById('stageBreadcrumb');
+ var nav=document.getElementById('phaseNav');
+ var lockedExp=U200.locked&&STATE.kind==='experiment';
+ if(bc){bc.hidden=!lockedExp;
+   if(lockedExp)bc.textContent='Stage '+U200.stage+' · '+
+     (U200_STAGES[U200.stage-1].label.replace(/^Stage \d+ · /,''))+
+     ' · instructor-locked';}
+ if(nav)nav.style.display=lockedExp?'none':'';
+ var log=document.getElementById('expLog');
+ if(log&&STATE.kind==='experiment'){
+   if(s1)log.textContent='One knob, no score race: crank K_c until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';
+   else if(!document.getElementById('expBench')){
+     var ab=autotuneScores();
+     log.innerHTML='One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">'+
+       Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined)+
+       '</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';}}
+ var pill=document.getElementById('drainPill');
+ if(pill&&!STATE.disturbance)
+   pill.textContent=STATE.mpc?'LIC-101 · AUTO · MPC'
+     :(s1||(STATE.kind==='experiment'&&EXP.mode==='p'))
+       ?'LIC-101 · AUTO · P-ONLY':'LIC-101 · AUTO · PI';
+ var tt=document.getElementById('tuneTitle');
+ if(tt)tt.innerHTML=STATE.kind==='replay'
+   ?'LIC-101 · LOCKED REPLAY — watching, not tuning'
+   :STATE.kind==='servant'
+     ?'LIC-101 · AUTO — you demand SP, controller tunes OP'
+     :'LIC-101 Tuning — you set <span style="text-transform:none;">K<sub>c</sub> &amp; τ<sub>I</sub></span>, the controller sets OP';
+ document.querySelectorAll('#phaseNav button').forEach(function(btn){
+   var v=Number(btn.dataset.view);
+   if((STATE.kind==='standby'||STATE.kind==='autotune')&&(v===0||v===5))
+     btn.disabled=!!(window.__PI&&window.__PI.spectator);
+   if(v===12&&!(window.__BOSS&&window.__BOSS.unleashed))
+     btn.disabled=true;
+   btn.setAttribute('aria-disabled',String(!!btn.disabled));});
+ var c2=document.getElementById('connStatus2');
+ if(c2)c2.textContent=(window.__PI&&window.__PI.spectator)
+   ?'Spectator tab — this tab is not reporting.'
+   :STATE.rematch
+     ?'Rematch — retune locally against the competitor your instructor sent.'
+     :'Reporting to the class board.';
+}
 function expScaffoldUi(){
  var p=EXP.mode==='p';
  [['expModeP',p],['expModePi',!p]].forEach(function(pair){
@@ -1914,8 +2031,11 @@ function expScaffoldUi(){
    b.style.background=pair[1]?'#b97d00':'';b.style.color=pair[1]?'#fff':'';});
  var imc=document.getElementById('expImc');
  imc.disabled=U200.locked?U200.stage!==3:!EXP.manualRun;
- imc.textContent=(U200.locked&&U200.stage!==3)?'IMC starting values (Stage 3)'
-   :EXP.manualRun?'IMC starting values':'IMC starting values (Manual PI first)';
+ imc.textContent=EXP.imcUsed?'IMC loaded ✓ — fine-tune it'
+   :(U200.locked&&U200.stage!==3)?'Load IMC starting values (Stage 3)'
+   :EXP.manualRun?'Load IMC starting values':'Load IMC starting values (Manual PI first)';
+ imc.setAttribute('aria-pressed',String(!!EXP.imcUsed));
+ imc.style.background=EXP.imcUsed?'#b97d00':'';imc.style.color=EXP.imcUsed?'#fff':'';
  /* Room lock: exactly the armed stage button is live; every
     other stage (ahead or behind) is disabled — no skipping. */
  [['expModeP',1],['expModePi',2],['expStage4',4]].forEach(function(pair){
@@ -1925,7 +2045,8 @@ function expScaffoldUi(){
  if(sub)sub.disabled=!!(window.__PI&&window.__PI.spectator)||
    (U200.locked&&(U200.stage===1||U200.stage===4));
  [tiEl,document.getElementById('tiMinus'),document.getElementById('tiPlus')]
-   .forEach(function(el){el.disabled=p||!!STATE.locked;});
+   .forEach(function(el){el.disabled=(p&&STATE.kind==='experiment')||!!STATE.locked||!!(window.__PI&&window.__PI.spectator);});
+ syncStageChrome();
 }
 function expUpdate(){
  var r=expScores();
@@ -1976,18 +2097,28 @@ document.getElementById('expModePi').addEventListener('click',function(){
 document.getElementById('expStage4').addEventListener('click',function(){
  if(U200.locked)return; /* room: instructor arms Stage 4 */
  applyU200Stage(4,false);setHeat(6);});
+document.getElementById('kuCheck').addEventListener('click',function(){
+ var v=Number(document.getElementById('kuInput').value);
+ var fb=document.getElementById('kuFeedback');
+ if(!isFinite(v)||v<=0){fb.textContent='Enter the Kc where ringing just sustains.';return;}
+ EXP.kuRecord=v;
+ fb.textContent=Math.abs(v-11.5)<=1
+   ?'Close — that is where the ringing sustains. Keep that number for Stage 2.'
+   :v<11.5?'A bit low — crank Kc higher until each swing stops shrinking.'
+   :'A bit high — back Kc off until the swings just sustain.';
+});
 document.getElementById('expImc').addEventListener('click',function(){
  if(U200.locked&&U200.stage!==3)return;
  if(!EXP.manualRun)return;
  if(!U200.locked)applyU200Stage(3,false);
  var imc=imcInitialTuning(5);EXP.imcUsed=true;
- kcEl.value=imc.kc.toFixed(2);tiEl.value=tiToSlider(Math.round(imc.tauI));
+ kcEl.value=imc.kc.toFixed(2);tiEl.value=tiToSlider(imc.tauI);var _in=document.getElementById('imcNumeric');if(_in)_in.hidden=false;var _ih=document.getElementById('imcNumericHint');if(_ih)_ih.hidden=true;updateMathStage();expScaffoldUi();
  document.getElementById('expScaffoldLog').innerHTML=
   'Stage 3: IMC starting values from the step-test model (K<sub>p</sub> '+imc.kp+' %/%, τ '+imc.tau+' s, θ '+imc.theta+' s, λ '+imc.lambda+' s): K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ '+imc.kc.toFixed(2)+', τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ '+imc.tauI.toFixed(1)+' s. A strong start — now fine-tune it and beat it.';
  refresh();});
 [kcEl,tiEl].forEach(function(el){el.addEventListener('input',function(){
  if(STATE.kind==='experiment'){
-   if(EXP.mode==='pi'&&!EXP.manualRun){EXP.manualRun=true;
+   if(EXP.mode==='pi'&&!EXP.manualRun&&EXP.trials>=2){EXP.manualRun=true;
      document.getElementById('expScaffoldLog').innerHTML=
       'Manual PI run recorded — Stage 3 unlocked: IMC starting values are available when you want a model-based start.';}
    if(EXP.mode==='p'){
@@ -1997,10 +2128,10 @@ document.getElementById('expImc').addEventListener('click',function(){
      var osc=oscillationStats(SIM.rows,STATE.spStep||10);
      if(osc.cycles>=2&&osc.tailAmp>=2)
        document.getElementById('expScaffoldLog').innerHTML=
-        'That ringing is not settling ('+osc.cycles+' full cycles, still ±'+(osc.tailAmp/2).toFixed(1)+'% at the end) — you are at/past K<sub>u</sub> ≈ 11.5. The lag, not the tank, sets that limit. Note the offset that remains even before it rings: integral action (Stage 2) is what removes it.';
+        'That ringing is not settling ('+osc.cycles+' full cycles, still ±'+(osc.tailAmp/2).toFixed(1)+'% at the end) — you are at/past K<sub>u</sub>. The lag, not the tank, sets that limit. Note the offset that remains even before it rings: integral action (Stage 2) is what removes it.';
      else if(Number(kcEl.value)>=8)
        document.getElementById('expScaffoldLog').innerHTML=
-        'High gain: watch whether each swing is smaller than the last (settling) or the same size (at/past K<sub>u</sub> ≈ 11.5). The chart, not the knob, tells you.';
+        'High gain: watch whether each swing is smaller than the last (settling) or the same size (at/past K<sub>u</sub>). The chart, not the knob, tells you.';
    }
    expUpdate();}});});
 window.__setHeat=setHeat;window.__EXP=EXP;window.__tiFromSlider=tiFromSlider;
@@ -2107,7 +2238,8 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
      :ph==='locked'?[0,5]
      :ph==='ended'?(bossOn?[0,5,6,8,12,9]:[0,5,6,8,9])
      :ph==='experiment'||ph==='submit'?[11]
-     :ph==='reveal'?(bossOn?[6,8,12,10,9]:[6,8,10,9]):[7,8,9];
+     :ph==='reveal'?(bossOn?[6,8,12,10,9]:[6,8,10,9])
+     :ph==='rematch'?(bossOn?[7,8,12,9]:[7,8,9]):[7,8,9];
    btn.disabled=!allowed.includes(v)||window.__PI.spectator;
    btn.style.opacity='';
    btn.setAttribute('aria-disabled',String(btn.disabled));

@@ -1,0 +1,2613 @@
+{
+ "role": "1a_mechanical_baseline_sensor",
+ "generated_at": "2026-12-30T18:27:29.868381+00:00",
+ "base_sha": "382ff135e6509c364f04f9b1df0ad5a6ea590a37",
+ "port": 8976,
+ "viewports": [
+  "1280x720",
+  "1440x900"
+ ],
+ "states": [
+  "standby",
+  "autotune",
+  "stage1",
+  "stage2",
+  "stage3",
+  "stage4",
+  "reveal",
+  "watch_mpc",
+  "rematch"
+ ],
+ "capture_png_count": 36,
+ "step0_readiness_pass": true,
+ "teacher_test_hook_ok": true,
+ "console_error_count": 0,
+ "seed_measurements": {
+  "student_standby": {
+   "exp_submit": {
+    "disabled": false,
+    "bg": "rgb(185, 125, 0)",
+    "color": "rgb(255, 255, 255)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014",
+   "exp_scores": "This tuning: \u2014 + \u2014 = \u2014",
+   "exp_bench": "\u2014",
+   "exp_log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find Ku yourself and record it below. Not submittable.",
+   "score_label": "SCORE",
+   "score_value": "\u2014",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 PI",
+   "ti_value": "60 s",
+   "phase_nav_buttons": 8,
+   "phase_pill": "STANDBY \u00b7 PREVIEW",
+   "clock_pill": "WAITING",
+   "mode_pill": "AUTO \u00b7 PREVIEW \u2014 NOT SCORED",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 67,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 83,
+      "w": 763,
+      "h": 26,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    }
+   ],
+   "conn_status2": {
+    "text": "Reporting to the class board.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_autotune": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014",
+   "exp_scores": "This tuning: \u2014 + \u2014 = \u2014",
+   "exp_bench": "\u2014",
+   "exp_log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find Ku yourself and record it below. Not submittable.",
+   "score_label": "SCORE",
+   "score_value": "\u2014",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 PI",
+   "ti_value": "45 s",
+   "phase_nav_buttons": 8,
+   "phase_pill": "AUTOTUNE",
+   "clock_pill": "STANDBY",
+   "mode_pill": "AUTO \u00b7 AUTOTUNE",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 67,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 83,
+      "w": 763,
+      "h": 26,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    }
+   ],
+   "conn_status2": {
+    "text": "Spectator tab \u2014 this tab is not reporting.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_stage1_locked_1280x720": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014 (Manual PI)",
+   "exp_scores": "P-only (not submittable): 806 + 744 = 1550",
+   "exp_bench": null,
+   "exp_log": "One knob, no score race: crank K_c until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find Ku yourself and record it below. Not submittable.",
+   "score_label": "This test score",
+   "score_value": "806",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 P-ONLY",
+   "ti_value": "\u221e \u00b7 P only",
+   "phase_nav_buttons": 8,
+   "phase_pill": "EXPERIMENT",
+   "clock_pill": "TEACHER ENDS THE WINDOW",
+   "mode_pill": "AUTO \u00b7 LIVE TUNING",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 26,
+      "bottom": 68
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 14,
+      "y": 73,
+      "w": 1251,
+      "h": 132,
+      "bottom": 205
+     },
+     "display": "flex"
+    }
+   ],
+   "conn_status2": {
+    "text": "Reporting to the class board.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_reveal": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014",
+   "exp_scores": "This tuning: \u2014 + \u2014 = \u2014",
+   "exp_bench": "\u2014",
+   "exp_log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 4: Showdown \u2014 top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).",
+   "score_label": "YOUR COMBINED",
+   "score_value": "1585",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 PI",
+   "ti_value": "30 s",
+   "phase_nav_buttons": 8,
+   "phase_pill": "FINAL BOARD",
+   "clock_pill": "UNIT 200 COMPLETE",
+   "mode_pill": "AUTO \u00b7 PI",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 67,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 83,
+      "w": 763,
+      "h": 26,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    }
+   ],
+   "conn_status2": {
+    "text": "Spectator tab \u2014 this tab is not reporting.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_watch_mpc": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014",
+   "exp_scores": "This tuning: \u2014 + \u2014 = \u2014",
+   "exp_bench": "\u2014",
+   "exp_log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 4: Showdown \u2014 top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).",
+   "score_label": "SCORE",
+   "score_value": "\u2014",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 MPC",
+   "ti_value": "8 s",
+   "phase_nav_buttons": 8,
+   "phase_pill": "REPLAY \u00b7 MPC",
+   "clock_pill": "REPLAY",
+   "mode_pill": "MPC \u00b7 PREDICTIVE \u00b7 LOCKED",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 67,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 83,
+      "w": 763,
+      "h": 26,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    }
+   ],
+   "conn_status2": {
+    "text": "Spectator tab \u2014 this tab is not reporting.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_rematch": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014",
+   "exp_scores": "This tuning: \u2014 + \u2014 = \u2014",
+   "exp_bench": "\u2014",
+   "exp_log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 4: Showdown \u2014 top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).",
+   "score_label": "REMATCH SCORE",
+   "score_value": "791",
+   "drain_pill": "DRAIN RESTRICTED",
+   "ti_value": "45 s",
+   "phase_nav_buttons": 8,
+   "phase_pill": "RUNNING",
+   "clock_pill": "90 s TEST",
+   "mode_pill": "AUTO \u00b7 LIVE TUNING \u00b7 REMATCH",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 67,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 83,
+      "w": 763,
+      "h": 26,
+      "bottom": 109
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    }
+   ],
+   "conn_status2": {
+    "text": "Spectator tab \u2014 this tab is not reporting.",
+    "rect": {
+     "x": 14,
+     "y": 697,
+     "w": 1251,
+     "h": 18,
+     "bottom": 715
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_stage1_locked_1440x900": {
+   "exp_submit": {
+    "disabled": true,
+    "bg": "rgb(236, 236, 236)",
+    "color": "rgb(90, 90, 90)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014 (Manual PI)",
+   "exp_scores": "P-only (not submittable): 806 + 744 = 1550",
+   "exp_bench": null,
+   "exp_log": "One knob, no score race: crank K_c until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find Ku yourself and record it below. Not submittable.",
+   "score_label": "This test score",
+   "score_value": "806",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 P-ONLY",
+   "ti_value": "\u221e \u00b7 P only",
+   "phase_nav_buttons": 8,
+   "phase_pill": "EXPERIMENT",
+   "clock_pill": "TEACHER ENDS THE WINDOW",
+   "mode_pill": "AUTO \u00b7 LIVE TUNING",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1411,
+      "h": 26,
+      "bottom": 68
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "bottom": 0
+     },
+     "display": "none"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 14,
+      "y": 73,
+      "w": 1411,
+      "h": 129,
+      "bottom": 202
+     },
+     "display": "flex"
+    }
+   ],
+   "conn_status2": {
+    "text": "Spectator tab \u2014 this tab is not reporting.",
+    "rect": {
+     "x": 14,
+     "y": 860,
+     "w": 1411,
+     "h": 18,
+     "bottom": 878
+    },
+    "viewport_h": 900,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  },
+  "student_stage1_solo": {
+   "exp_submit": {
+    "disabled": false,
+    "bg": "rgb(185, 125, 0)",
+    "color": "rgb(255, 255, 255)",
+    "text": "Submit best tuning"
+   },
+   "exp_best": "Best so far: \u2014 (Manual PI)",
+   "exp_scores": "P-only (not submittable): 806 + 744 = 1550",
+   "exp_bench": null,
+   "exp_log": "One knob, no score race: crank K_c until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.",
+   "scaffold": "Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find Ku yourself and record it below. Not submittable.",
+   "score_label": "This test score",
+   "score_value": "806",
+   "drain_pill": "LIC-101 \u00b7 AUTO \u00b7 P-ONLY",
+   "ti_value": "\u221e \u00b7 P only",
+   "phase_nav_buttons": 8,
+   "phase_pill": "EXPERIMENT",
+   "clock_pill": "TEACHER ENDS THE WINDOW",
+   "mode_pill": "AUTO \u00b7 LIVE TUNING",
+   "header_rows": [
+    {
+     "sel": ".masthead",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 36,
+      "bottom": 36
+     },
+     "display": "block"
+    },
+    {
+     "sel": ".unit-bar",
+     "rect": {
+      "x": 14,
+      "y": 42,
+      "w": 1251,
+      "h": 57,
+      "bottom": 99
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#phaseNav",
+     "rect": {
+      "x": 14,
+      "y": 73,
+      "w": 763,
+      "h": 26,
+      "bottom": 99
+     },
+     "display": "flex"
+    },
+    {
+     "sel": "#expBar",
+     "rect": {
+      "x": 14,
+      "y": 103,
+      "w": 1251,
+      "h": 132,
+      "bottom": 236
+     },
+     "display": "flex"
+    }
+   ],
+   "conn_status2": {
+    "text": "Reporting to the class board.",
+    "rect": {
+     "x": 14,
+     "y": 680,
+     "w": 1251,
+     "h": 18,
+     "bottom": 698
+    },
+    "viewport_h": 720,
+    "clipped_bottom": false,
+    "partially_below": false
+   },
+   "ku_record_controls": []
+  }
+ },
+ "captures": [
+  {
+   "surface": "student",
+   "state": "standby",
+   "viewport": "1280x720",
+   "file": "student_standby_1280x720.png",
+   "note": "phase=locked standby preview",
+   "url_query": "test=1&phase=locked",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1064,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 191,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 104
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "autotune",
+   "viewport": "1280x720",
+   "file": "student_autotune_1280x720.png",
+   "note": "standby then Autotune view (heat 5)",
+   "url_query": "test=1&phase=locked",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1146,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 455,
+      "h": 415,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 47
+     },
+     {
+      "id": "heatCv",
+      "w": 397,
+      "h": 298,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 195
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": true,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage1",
+   "viewport": "1280x720",
+   "file": "student_stage1_1280x720.png",
+   "note": "room-locked Stage 1 P-only",
+   "url_query": "test=1&phase=experiment&stage=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1425,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 221,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 102
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage2",
+   "viewport": "1280x720",
+   "file": "student_stage2_1280x720.png",
+   "note": "room-locked Stage 2 Manual PI",
+   "url_query": "test=1&phase=experiment&stage=2",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1397,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 245,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 86
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage3",
+   "viewport": "1280x720",
+   "file": "student_stage3_1280x720.png",
+   "note": "room-locked Stage 3 IMC",
+   "url_query": "test=1&phase=experiment&stage=3",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1380,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 247,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 102
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage4",
+   "viewport": "1280x720",
+   "file": "student_stage4_1280x720.png",
+   "note": "room-locked Stage 4 Showdown board",
+   "url_query": "test=1&phase=experiment&stage=4",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1610,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 693,
+      "h": 220,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 73
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": true,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "reveal",
+   "viewport": "1280x720",
+   "file": "student_reveal_1280x720.png",
+   "note": "reveal, seeded preview scores, boss off",
+   "url_query": "test=1&phase=reveal&stage=4",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1552,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 693,
+      "h": 240,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 72
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": true,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "watch_mpc",
+   "viewport": "1280x720",
+   "file": "student_watch_mpc_1280x720.png",
+   "note": "Final Boss unleashed, Watch MPC replay",
+   "url_query": "test=1&phase=reveal&stage=4&finalBoss=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1436,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 149,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 115
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "rematch",
+   "viewport": "1280x720",
+   "file": "student_rematch_1280x720.png",
+   "note": "rematch vs competitor, boss on",
+   "url_query": "test=1&phase=rematch&stage=4&finalBoss=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1303,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 941,
+      "h": 120,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 113
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "standby",
+   "viewport": "1280x720",
+   "file": "teacher_standby_1280x720.png",
+   "note": "locked, nothing armed",
+   "config": {
+    "roundState": "locked",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3084,
+    "canvases": [
+     {
+      "id": null,
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 107,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Locked. Arm Stage 1 when the class is ready; students experiment freely, then submit one Kc + \u03c4I scored on both tests. Stage 4 races the room's top student against autotune \u2014 then you unleash the Final Boss: MPC.",
+    "pi_state": "LOCKED"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "autotune",
+   "viewport": "1280x720",
+   "file": "teacher_autotune_1280x720.png",
+   "note": "no teacher autotune state; locked config captured",
+   "config": {
+    "roundState": "locked",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3084,
+    "canvases": [
+     {
+      "id": null,
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 107,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Locked. Arm Stage 1 when the class is ready; students experiment freely, then submit one Kc + \u03c4I scored on both tests. Stage 4 races the room's top student against autotune \u2014 then you unleash the Final Boss: MPC.",
+    "pi_state": "LOCKED"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage1",
+   "viewport": "1280x720",
+   "file": "teacher_stage1_1280x720.png",
+   "note": "Stage 1 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 1,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3007,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready.",
+    "pi_state": "STAGE 1 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage2",
+   "viewport": "1280x720",
+   "file": "teacher_stage2_1280x720.png",
+   "note": "Stage 2 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 2,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 2999,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit.",
+    "pi_state": "STAGE 2 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage3",
+   "viewport": "1280x720",
+   "file": "teacher_stage3_1280x720.png",
+   "note": "Stage 3 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 3,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 2999,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit.",
+    "pi_state": "STAGE 3 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage4",
+   "viewport": "1280x720",
+   "file": "teacher_stage4_1280x720.png",
+   "note": "Stage 4 armed (reveal roundState)",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3332,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "reveal",
+   "viewport": "1280x720",
+   "file": "teacher_reveal_1280x720.png",
+   "note": "Stage 4 arm lands in reveal; same config as stage4",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3332,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "watch_mpc",
+   "viewport": "1280x720",
+   "file": "teacher_watch_mpc_1280x720.png",
+   "note": "Stage 4 + Final Boss unleashed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": true
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3225,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "rematch",
+   "viewport": "1280x720",
+   "file": "teacher_rematch_1280x720.png",
+   "note": "rematch config via test hook stage 5",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "rematch",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3168,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REMATCH"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "standby",
+   "viewport": "1440x900",
+   "file": "student_standby_1440x900.png",
+   "note": "phase=locked standby preview",
+   "url_query": "test=1&phase=locked",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1064,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 405,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 83
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "autotune",
+   "viewport": "1440x900",
+   "file": "student_autotune_1440x900.png",
+   "note": "standby then Autotune view (heat 5)",
+   "url_query": "test=1&phase=locked",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1146,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 517,
+      "h": 628,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 31
+     },
+     {
+      "id": "heatCv",
+      "w": 452,
+      "h": 511,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 60
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": true,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage1",
+   "viewport": "1440x900",
+   "file": "student_stage1_1440x900.png",
+   "note": "room-locked Stage 1 P-only",
+   "url_query": "test=1&phase=experiment&stage=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1438,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 404,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 83
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage2",
+   "viewport": "1440x900",
+   "file": "student_stage2_1440x900.png",
+   "note": "room-locked Stage 2 Manual PI",
+   "url_query": "test=1&phase=experiment&stage=2",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1384,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 427,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 66
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage3",
+   "viewport": "1440x900",
+   "file": "student_stage3_1440x900.png",
+   "note": "room-locked Stage 3 IMC",
+   "url_query": "test=1&phase=experiment&stage=3",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1393,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 427,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 66
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": true,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "stage4",
+   "viewport": "1440x900",
+   "file": "student_stage4_1440x900.png",
+   "note": "room-locked Stage 4 Showdown board",
+   "url_query": "test=1&phase=experiment&stage=4",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1496,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 785,
+      "h": 450,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 48
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": true,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "reveal",
+   "viewport": "1440x900",
+   "file": "student_reveal_1440x900.png",
+   "note": "reveal, seeded preview scores, boss off",
+   "url_query": "test=1&phase=reveal&stage=4",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1551,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 785,
+      "h": 457,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 44
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": true,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "watch_mpc",
+   "viewport": "1440x900",
+   "file": "student_watch_mpc_1440x900.png",
+   "note": "Final Boss unleashed, Watch MPC replay",
+   "url_query": "test=1&phase=reveal&stage=4&finalBoss=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1423,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 373,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 83
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "student",
+   "state": "rematch",
+   "viewport": "1440x900",
+   "file": "student_rematch_1440x900.png",
+   "note": "rematch vs competitor, boss on",
+   "url_query": "test=1&phase=rematch&stage=4&finalBoss=1",
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 1303,
+    "canvases": [
+     {
+      "id": "stepCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "heatCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "boardCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "raceCv",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "trend",
+      "w": 1101,
+      "h": 360,
+      "visible": true,
+      "nonblank": true,
+      "sampled_colors": 83
+     }
+    ],
+    "trend_visible": true,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": false,
+    "pi_stage1_rect": null,
+    "pi_status": null,
+    "pi_state": null
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "standby",
+   "viewport": "1440x900",
+   "file": "teacher_standby_1440x900.png",
+   "note": "locked, nothing armed",
+   "config": {
+    "roundState": "locked",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3084,
+    "canvases": [
+     {
+      "id": null,
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 107,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Locked. Arm Stage 1 when the class is ready; students experiment freely, then submit one Kc + \u03c4I scored on both tests. Stage 4 races the room's top student against autotune \u2014 then you unleash the Final Boss: MPC.",
+    "pi_state": "LOCKED"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "autotune",
+   "viewport": "1440x900",
+   "file": "teacher_autotune_1440x900.png",
+   "note": "no teacher autotune state; locked config captured",
+   "config": {
+    "roundState": "locked",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3084,
+    "canvases": [
+     {
+      "id": null,
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     },
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 107,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Locked. Arm Stage 1 when the class is ready; students experiment freely, then submit one Kc + \u03c4I scored on both tests. Stage 4 races the room's top student against autotune \u2014 then you unleash the Final Boss: MPC.",
+    "pi_state": "LOCKED"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage1",
+   "viewport": "1440x900",
+   "file": "teacher_stage1_1440x900.png",
+   "note": "Stage 1 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 1,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3007,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready.",
+    "pi_state": "STAGE 1 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage2",
+   "viewport": "1440x900",
+   "file": "teacher_stage2_1440x900.png",
+   "note": "Stage 2 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 2,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 2999,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit.",
+    "pi_state": "STAGE 2 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage3",
+   "viewport": "1440x900",
+   "file": "teacher_stage3_1440x900.png",
+   "note": "Stage 3 armed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 3,
+    "roundState": "experiment",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 2999,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit.",
+    "pi_state": "STAGE 3 \u00b7 EXPERIMENT"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "stage4",
+   "viewport": "1440x900",
+   "file": "teacher_stage4_1440x900.png",
+   "note": "Stage 4 armed (reveal roundState)",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3332,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "reveal",
+   "viewport": "1440x900",
+   "file": "teacher_reveal_1440x900.png",
+   "note": "Stage 4 arm lands in reveal; same config as stage4",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3332,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "watch_mpc",
+   "viewport": "1440x900",
+   "file": "teacher_watch_mpc_1440x900.png",
+   "note": "Stage 4 + Final Boss unleashed",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "reveal",
+    "finalBoss": true
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3225,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC.",
+    "pi_state": "STAGE 4 \u00b7 REVEAL"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  },
+  {
+   "surface": "teacher",
+   "state": "rematch",
+   "viewport": "1440x900",
+   "file": "teacher_rematch_1440x900.png",
+   "note": "rematch config via test hook stage 5",
+   "config": {
+    "activeActivity": "pi-tuning",
+    "heat": 4,
+    "roundState": "rematch",
+    "finalBoss": false
+   },
+   "readiness": {
+    "dom_ready": "complete",
+    "body_text_len": 3168,
+    "canvases": [
+     {
+      "id": "replayCanvas",
+      "w": 0,
+      "h": 0,
+      "visible": false,
+      "nonblank": null,
+      "sampled_colors": null
+     }
+    ],
+    "trend_visible": false,
+    "board_visible": false,
+    "autotune_visible": false,
+    "expbar_visible": false,
+    "pi_panel_visible": true,
+    "pi_stage1_rect": {
+     "x": 124,
+     "y": 83,
+     "w": 294,
+     "h": 42
+    },
+    "pi_status": "Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready.",
+    "pi_state": "STAGE 4 \u00b7 REMATCH"
+   },
+   "readiness_pass": true,
+   "console_error_count": 0
+  }
+ ],
+ "click_sweep_scope": {
+  "student": "all visible controls, 1280x720, after PNG",
+  "teacher": "Unit 200 activity row controls only, 1280x720, after PNG; destructive/nav skipped and logged"
+ }
+}

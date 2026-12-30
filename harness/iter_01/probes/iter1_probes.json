@@ -1,0 +1,194 @@
+{
+ "watch_mpc_click_sweep": {
+  "controls": [
+   {
+    "i": 0,
+    "id": null,
+    "text": "Standby",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 1,
+    "id": null,
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 2,
+    "id": null,
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 3,
+    "id": null,
+    "text": "Reveal",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 4,
+    "id": null,
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 5,
+    "id": null,
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 6,
+    "id": null,
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 7,
+    "id": null,
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 13,
+    "id": "rpPlay",
+    "text": "Pause",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 14,
+    "id": "rpRestart",
+    "text": "Restart",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 15,
+    "id": "rpSpeed",
+    "text": "Speed 4\u00d7",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 31,
+    "id": "mathBtn",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false
+   },
+   {
+    "i": 32,
+    "id": "autotuneBtn",
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 33,
+    "id": "kcMinus",
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 34,
+    "id": "kc",
+    "text": "",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 35,
+    "id": "kcPlus",
+    "text": "+",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 36,
+    "id": "tiMinus",
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 37,
+    "id": "ti",
+    "text": "",
+    "visible": true,
+    "disabled": true
+   },
+   {
+    "i": 38,
+    "id": "tiPlus",
+    "text": "+",
+    "visible": true,
+    "disabled": true
+   }
+  ],
+  "triggering_clicks": [],
+  "pageerrors": []
+ },
+ "rematch_clean": {
+  "kc": "2.5",
+  "ti": "655",
+  "kcVal": "2.50",
+  "tiVal": "30 s",
+  "tiFromSlider": 30,
+  "score": "850",
+  "scoreLbl": "REMATCH SCORE",
+  "rpClock": "t = 0 s / 90 s",
+  "pageerrors": []
+ },
+ "stage3_imc": {
+  "pre": {
+   "kc": "1.8",
+   "ti": "733",
+   "kcVal": "1.80",
+   "tiVal": "45 s",
+   "imcDisabled": false,
+   "imcText": "IMC starting values",
+   "scaffold": "Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it."
+  },
+  "post": {
+   "kc": "1.65",
+   "ti": "635",
+   "kcVal": "1.65",
+   "tiVal": "27 s",
+   "tiFromSlider": 27,
+   "log": "One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s."
+  }
+ },
+ "standby": {
+  "pre": {
+   "kc": "1.2",
+   "ti": "788",
+   "kcDis": true,
+   "tiDis": true,
+   "autotuneDis": false,
+   "kcVal": "1.20",
+   "tiVal": "60 s"
+  },
+  "canvas_hash_before": 1793716543,
+  "canvas_hash_after_kc6": 1701468641,
+  "canvas_redrew": true,
+  "after_kcPlus": {
+   "kc": "1.2",
+   "kcVal": "1.20",
+   "phase": "STANDBY \u00b7 PREVIEW"
+  },
+  "after_autotune_click": {
+   "phase": "AUTOTUNE",
+   "autotuneVisible": "grid"
+  }
+ }
+}

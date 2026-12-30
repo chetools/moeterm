@@ -1,1 +1,181 @@
-{"base_sha": "fb2aa42797ed2e596f092cd160259948d4597c6f", "branch": "A_UI", "defect_classes": ["gating", "layout", "copy", "sync", "domain"], "iteration": 1, "seeds": [{"defect_class": "gating", "id": "UX-001", "note": "Submit gold both modes; locked disabled but inline gold wins.", "refs": ["build/pi-tuning.html:828", "build/pi-tuning.html:1925", "build/pi-tuning.html:1937"], "status": "LIVE", "surface_id": "stage_gating_submit"}, {"defect_class": "gating", "id": "UX-002", "note": "Stage 1 shows test score plus autotune benchmark beat-it race.", "refs": ["build/pi-tuning.html:836", "build/pi-tuning.html:1279", "build/pi-tuning.html:1370"], "status": "LIVE", "surface_id": "score_benchmark_card"}, {"defect_class": "copy", "id": "UX-003", "note": "Hint spoils Ku approx 11.5; no Ku record confirm control.", "refs": ["build/pi-tuning.html:1879", "build/pi-tuning.html:1865", "build/pi-tuning.html:952"], "status": "LIVE", "surface_id": "hint_coaching_banner"}, {"defect_class": "layout", "id": "UX-004", "note": "Four stacked header rows; eight phase pills; badges button-like.", "refs": ["build/pi-tuning.html:629", "build/pi-tuning.html:651", "build/pi-tuning.html:821"], "status": "LIVE", "surface_id": "header_chrome"}, {"defect_class": "copy", "id": "UX-005", "note": "Tank pill says AUTO PI while tuning panel says P only.", "refs": ["build/pi-tuning.html:897", "build/pi-tuning.html:1415", "build/pi-tuning.html:1254"], "status": "LIVE", "surface_id": "tuning_controls"}, {"defect_class": "layout", "id": "UX-006", "note": "Not clipped measured: bottom 682/720, 862/900, 730/768.", "refs": ["build/pi-tuning.html:1009", "build/pi-tuning.html:198"], "status": "PARTIAL", "surface_id": "header_chrome"}], "surface_ids": ["header_chrome", "stage_gating_submit", "tuning_controls", "trend_chart_tank", "score_benchmark_card", "hint_coaching_banner", "teacher_control_panel", "reveal_mpc_replay"], "touch_counts": {}}
+{
+ "base_sha": "fb2aa42797ed2e596f092cd160259948d4597c6f",
+ "branch": "A_UI",
+ "defect_classes": [
+  "gating",
+  "layout",
+  "copy",
+  "sync",
+  "domain"
+ ],
+ "iteration": 1,
+ "seeds": [
+  {
+   "defect_class": "gating",
+   "id": "UX-001",
+   "note": "Submit gold both modes; locked disabled but inline gold wins.",
+   "refs": [
+    "build/pi-tuning.html:828",
+    "build/pi-tuning.html:1925",
+    "build/pi-tuning.html:1937"
+   ],
+   "status": "CLOSED",
+   "surface_id": "stage_gating_submit"
+  },
+  {
+   "defect_class": "gating",
+   "id": "UX-002",
+   "note": "Stage 1 shows test score plus autotune benchmark beat-it race.",
+   "refs": [
+    "build/pi-tuning.html:836",
+    "build/pi-tuning.html:1279",
+    "build/pi-tuning.html:1370"
+   ],
+   "status": "CLOSED",
+   "surface_id": "score_benchmark_card"
+  },
+  {
+   "defect_class": "copy",
+   "id": "UX-003",
+   "note": "Hint spoils Ku approx 11.5; no Ku record confirm control.",
+   "refs": [
+    "build/pi-tuning.html:1879",
+    "build/pi-tuning.html:1865",
+    "build/pi-tuning.html:952"
+   ],
+   "status": "CLOSED",
+   "surface_id": "hint_coaching_banner"
+  },
+  {
+   "defect_class": "layout",
+   "id": "UX-004",
+   "note": "Four stacked header rows; eight phase pills; badges button-like.",
+   "refs": [
+    "build/pi-tuning.html:629",
+    "build/pi-tuning.html:651",
+    "build/pi-tuning.html:821"
+   ],
+   "status": "CLOSED",
+   "surface_id": "header_chrome"
+  },
+  {
+   "defect_class": "copy",
+   "id": "UX-005",
+   "note": "Tank pill says AUTO PI while tuning panel says P only.",
+   "refs": [
+    "build/pi-tuning.html:897",
+    "build/pi-tuning.html:1415",
+    "build/pi-tuning.html:1254"
+   ],
+   "status": "CLOSED",
+   "surface_id": "tuning_controls"
+  },
+  {
+   "defect_class": "layout",
+   "id": "UX-006",
+   "note": "Closed non-repro: bottom 682/720, 862/900, 730/768.",
+   "refs": [
+    "build/pi-tuning.html:1009",
+    "build/pi-tuning.html:198"
+   ],
+   "status": "CLOSED_NONREPRO",
+   "surface_id": "header_chrome"
+  },
+  {
+   "id": "UX-007",
+   "surface_id": "reveal_mpc_replay",
+   "defect_class": "sync",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "watch_mpc pageerror reading h; negative zero clock."
+  },
+  {
+   "id": "UX-008",
+   "surface_id": "trend_chart_tank",
+   "defect_class": "layout",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "1280x720 tank trend axis KPI tiles clipped overlapped."
+  },
+  {
+   "id": "UX-009",
+   "surface_id": "score_benchmark_card",
+   "defect_class": "layout",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Reveal black callout occludes leaderboard rows."
+  },
+  {
+   "id": "UX-010",
+   "surface_id": "tuning_controls",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Kc tauI standby no-ops; Stage2 step falsely unlocks."
+  },
+  {
+   "id": "UX-011",
+   "surface_id": "stage_gating_submit",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Locked Watch MPC nav hijacks Rematch."
+  },
+  {
+   "id": "UX-012",
+   "surface_id": "header_chrome",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Standby exit nav disabled in Autotune view."
+  },
+  {
+   "id": "UX-013",
+   "surface_id": "score_benchmark_card",
+   "defect_class": "copy",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Misleading SCORE 1000 before MPC error accumulates."
+  },
+  {
+   "id": "UX-014",
+   "surface_id": "hint_coaching_banner",
+   "defect_class": "copy",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Literal sub tags standby banner autotune heatmap."
+  },
+  {
+   "id": "UX-015",
+   "surface_id": "teacher_control_panel",
+   "defect_class": "gating",
+   "status": "CLOSED",
+   "refs": [],
+   "note": "Teacher competitor sync; Stage4 idempotent; disabled states."
+  }
+ ],
+ "surface_ids": [
+  "header_chrome",
+  "stage_gating_submit",
+  "tuning_controls",
+  "trend_chart_tank",
+  "score_benchmark_card",
+  "hint_coaching_banner",
+  "teacher_control_panel",
+  "reveal_mpc_replay"
+ ],
+ "touch_counts": {
+  "stage_gating_submit::gating": 2,
+  "score_benchmark_card::gating": 1,
+  "hint_coaching_banner::copy": 2,
+  "header_chrome::layout": 1,
+  "tuning_controls::copy": 1,
+  "reveal_mpc_replay::sync": 1,
+  "trend_chart_tank::layout": 1,
+  "score_benchmark_card::layout": 1,
+  "tuning_controls::gating": 1,
+  "header_chrome::gating": 1,
+  "score_benchmark_card::copy": 1,
+  "teacher_control_panel::gating": 1
+ }
+}

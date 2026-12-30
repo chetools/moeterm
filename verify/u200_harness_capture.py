@@ -35,8 +35,9 @@ os.environ.pop("WAYLAND_DISPLAY", None)
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
-CAP = ROOT / "harness" / "iter_01" / "capture"
-PROBES = ROOT / "harness" / "iter_01" / "probes"
+OUT = Path(os.environ.get("U200_CAPTURE_OUT", ROOT / "harness" / "iter_01"))
+CAP = OUT / "capture"
+PROBES = OUT / "probes"
 VIEWPORTS = [(1280, 720), (1440, 900)]
 PORTS = [8975, 8976, 8977, 8978, 8979]
 

@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Permanent offline Playwright ratchet for Unit 200 UX Iter 1.
+
+Asserts UX-001..005, UX-007..015, LOCK-001..003, zero console/page
+errors, and DO_NOT_DUMB_DOWN numerics (IMC 1.65/26.6 after load,
+autotune benchmark 1837, mathDrawer equations). Self-serves build/
+on 127.0.0.1:8975-8979. Run on nvidia4060:
+  env -u DISPLAY -u WAYLAND_DISPLAY ~/.local/bin/uv run --no-project \
+    --offline --with playwright --with pillow \
+    python verify/ux_regression.py
+Exit 0 only if every check passes; prints one line per check.
+"""
+import http.server
+import os
+import socketserver
+import sys
+import threading
+from pathlib import Path
+
+os.environ.pop("DISPLAY", None)
+os.environ.pop("WAYLAND_DISPLAY", None)
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS = []
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), str(detail)[:220]))
+    print(f"{'PASS' if ok else 'FAIL'} {name} {detail}"[:240], flush=True)
+
+
+def serve():
+    handler = lambda *a, **k: http.server.SimpleHTTPRequestHandler(
+        *a, directory=str(ROOT / "build"), **k)
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    for port in range(8975, 8980):
+        try:
+            httpd = socketserver.ThreadingTCPServer(
+                ("127.0.0.1", port), handler)
+        except OSError:
+            continue
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd, port
+    raise RuntimeError("no free port 8975-8979")
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    httpd, port = serve()
+    base = f"http://127.0.0.1:{port}"
+    errors = []
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(args=["--no-sandbox"])
+
+        def page(url, wait=900):
+            ctx = browser.new_context(
+                viewport={"width": 1280, "height": 720})
+            pg = ctx.new_page()
+            pg.on("console", lambda m: errors.append(m.text[:200])
+                  if m.type == "error" else None)
+            pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
+            pg.on("dialog", lambda d: d.accept())
+            pg.goto(base + url, wait_until="load", timeout=30000)
+            pg.wait_for_timeout(wait)
+            return ctx, pg
+
+        def ev(pg, js):
+            return pg.evaluate(js)
+
+        # --- Stage 1: LOCK-002 / UX-001/002/003/005 ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=1")
+        d = ev(pg, """() => {const vis=id=>{const e=document.getElementById(id);
+          return !!e && getComputedStyle(e).display!=='none' &&
+            e.getBoundingClientRect().width>0};
+          return {submit:vis('expSubmit'),scores:vis('expScores'),
+            best:vis('expBest'),ku:!document.getElementById('kuRecord').hidden,
+            scoreBox:getComputedStyle(document.querySelector('.score-box')).display,
+            expBar:document.getElementById('expBar').innerText,
+            body:document.body.innerText,
+            pill:document.getElementById('drainPill').innerText,
+            crumb:document.getElementById('stageBreadcrumb').innerText,
+            crumbVis:vis('stageBreadcrumb'),
+            navVis:getComputedStyle(document.getElementById('phaseNav')).display,
+            pillBorder:getComputedStyle(document.getElementById('phasePill')).borderTopWidth}}""")
+        check("UX-001 submit hidden Stage1", not d["submit"])
+        check("UX-002 score race hidden Stage1",
+              not d["scores"] and not d["best"]
+              and d["scoreBox"] == "none" and "1837" not in d["expBar"]
+              and "beat it" not in d["expBar"])
+        check("UX-003 no Ku spoiler Stage1", "11.5" not in d["body"])
+        check("LOCK-002 record Ku visible", d["ku"])
+        check("UX-005 pill P-ONLY Stage1", "P-ONLY" in d["pill"], d["pill"])
+        check("LOCK-001 breadcrumb, nav hidden locked",
+              d["crumbVis"] and "instructor-locked" in d["crumb"]
+              and d["navVis"] == "none", d["crumb"])
+        check("LOCK-001 flat chips", d["pillBorder"] in ("0px", "0"),
+              d["pillBorder"])
+        ev(pg, """() => {document.getElementById('kuInput').value='8';
+          document.getElementById('kuCheck').click()}""")
+        fb1 = ev(pg, "() => document.getElementById('kuFeedback').innerText")
+        ev(pg, """() => {document.getElementById('kuInput').value='11.5';
+          document.getElementById('kuCheck').click()}""")
+        fb2 = ev(pg, "() => document.getElementById('kuFeedback').innerText")
+        check("UX-003 Ku feedback low/close",
+              "low" in fb1 and "Close" in fb2, fb1 + " | " + fb2)
+        ctx.close()
+
+        # --- Stage 2: submit visible, Kc live, no false unlock ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=2")
+        d = ev(pg, """() => ({submit:getComputedStyle(
+            document.getElementById('expSubmit')).display,
+          kcDis:document.getElementById('kc').disabled,
+          kcPlusDis:document.getElementById('kcPlus').disabled,
+          bench:document.getElementById('expBench')?.innerText,
+          pill:document.getElementById('drainPill').innerText})""")
+        check("UX-001 submit visible Stage2", d["submit"] != "none")
+        check("UX-010 Kc slider/+- enabled Stage2",
+              not d["kcDis"] and not d["kcPlusDis"])
+        check("DO_NOT_DUMB_DOWN autotune 1837",
+              d["bench"] and "1837" in d["bench"], d["bench"])
+        check("UX-005 pill PI Stage2", d["pill"].endswith("PI"), d["pill"])
+        ev(pg, """() => {const e=document.getElementById('kc');
+          e.value='3';e.dispatchEvent(new Event('input',{bubbles:true}))}""")
+        pg.wait_for_timeout(350)
+        mr = ev(pg, "() => window.__EXP.manualRun")
+        check("UX-010 Kc step alone does not unlock Stage3", mr is False)
+        ctx.close()
+
+        # --- Stage 3: LOCK-003 ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=3")
+        pre = ev(pg, """() => ({scaffold:document.getElementById(
+            'expScaffoldLog').innerText,
+          imcText:document.getElementById('expImc').innerText,
+          mathStage:document.getElementById('mathStage').innerText,
+          submitY:document.getElementById('expSubmit')
+            .getBoundingClientRect().y,
+          bestY:document.getElementById('expBest')
+            .getBoundingClientRect().y})""")
+        check("LOCK-003 no IMC numerics pre-load",
+              "1.65" not in pre["scaffold"]
+              and "26.6" not in pre["scaffold"]
+              and "1.65" not in pre["mathStage"]
+              and "Load IMC" in pre["imcText"], pre["imcText"])
+        check("UX-004 Stage3 submit no wrap",
+              abs(pre["submitY"] - pre["bestY"]) < 40,
+              f"{pre['submitY']} vs {pre['bestY']}")
+        ev(pg, "() => document.getElementById('expImc').click()")
+        pg.wait_for_timeout(500)
+        post = ev(pg, """() => ({kc:document.getElementById('kc').value,
+          tiVal:document.getElementById('tiVal').innerText,
+          tiFrom:window.__tiFromSlider(),
+          scaffold:document.getElementById('expScaffoldLog').innerText,
+          numericHidden:document.getElementById('imcNumeric').hidden,
+          pressed:document.getElementById('expImc')
+            .getAttribute('aria-pressed')})""")
+        check("LOCK-003 load reveals + sets sliders",
+              post["kc"] == "1.65" and "1.65" in post["scaffold"]
+              and "26.6" in post["scaffold"]
+              and not post["numericHidden"]
+              and post["pressed"] == "true", str(post)[:160])
+        check("UX-010 ti DOM synced",
+              post["tiVal"] == f"{post['tiFrom']} s", post["tiVal"])
+        drawer = ev(pg, """() => {document.getElementById('mathBtn').click(); document.getElementById('mathDrawer').open=true;
+          return document.getElementById('mathDrawer').innerText}""")
+        check("DO_NOT_DUMB_DOWN mathDrawer equations",
+              "dh/dt" in drawer and "OP = bias" in drawer)
+        ctx.close()
+
+        # --- Standby / Autotune: UX-010/012/014 ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=locked")
+        d = ev(pg, """() => ({kcDis:document.getElementById('kc').disabled,
+          tiDis:document.getElementById('ti').disabled,
+          banner:document.getElementById('ovText').innerText})""")
+        check("UX-010 standby Kc/tauI enabled",
+              not d["kcDis"] and not d["tiDis"])
+        check("UX-014 no literal sub in banner", "<sub>" not in d["banner"])
+        ev(pg, "() => document.getElementById('autotuneBtn').click()")
+        pg.wait_for_timeout(900)
+        d = ev(pg, """() => ({phase:document.getElementById('phasePill')
+            .innerText,
+          nav0:document.querySelector('#phaseNav button[data-view="0"]')
+            .disabled,
+          nav5:document.querySelector('#phaseNav button[data-view="5"]')
+            .disabled, body:document.body.innerText})""")
+        check("UX-010 autotune opens from standby",
+              d["phase"] == "AUTOTUNE", d["phase"])
+        check("UX-012 standby/exit nav enabled in autotune",
+              not d["nav0"] and not d["nav5"])
+        check("UX-014 no literal sub in autotune", "<sub>" not in d["body"])
+        ev(pg, """() => document.querySelector(
+          '#phaseNav button[data-view="0"]').click()""")
+        pg.wait_for_timeout(500)
+        ph = ev(pg, "() => document.getElementById('phasePill').innerText")
+        check("UX-012 exit to standby works", "STANDBY" in ph, ph)
+        ctx.close()
+
+        # --- Watch MPC / Reveal / Rematch ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=reveal&stage=4"
+                       "&finalBoss=1")
+        ev(pg, "() => window.__setHeat(12)")
+        pg.wait_for_timeout(600)
+        d = ev(pg, """() => ({score:document.getElementById('scoreVal')
+            .innerText,
+          title:document.getElementById('tuneTitle').innerText,
+          clock:document.getElementById('rpClock').innerText})""")
+        check("UX-013 no SCORE 1000 at replay start",
+              d["score"] != "1000", d["score"])
+        check("UX-005 watch MPC locked replay header",
+              "LOCKED REPLAY" in d["title"], d["title"])
+        check("UX-007 clock never negative zero", "-0" not in d["clock"],
+              d["clock"])
+        for view in (6, 8, 12, 10, 9, 12):
+            ev(pg, f"""() => document.querySelector(
+              '#phaseNav button[data-view="{view}"]')?.click()""")
+            pg.wait_for_timeout(1100)
+        check("UX-007 watch/nav sequence no pageerror", not errors,
+              errors[:2])
+        ctx.close()
+
+        ctx, pg = page("/pi-tuning.html?test=1&phase=reveal&stage=4")
+        d = ev(pg, """() => {const r=s=>document.querySelector(s)
+            .getBoundingClientRect();
+          return {rowsH:r('#boardRows').height,
+            rowsBottom:r('#boardRows').bottom,
+            verdictY:r('.board-verdict').y,
+            verdictBottom:r('.board-verdict').bottom,
+            arcY:r('.arc').y}}""")
+        check("UX-009 verdict never occludes rows",
+              d["rowsH"] >= 80 and d["verdictY"] >= d["rowsBottom"] - 2
+              and d["verdictBottom"] <= d["arcY"] + 2, str(d))
+        ctx.close()
+
+        ctx, pg = page("/pi-tuning.html?test=1&phase=rematch&stage=4")
+        d = ev(pg, """() => ({nav12:document.querySelector(
+            '#phaseNav button[data-view="12"]').disabled,
+          footer:document.getElementById('connStatus2').innerText,
+          scoreLbl:document.getElementById('scoreLbl').innerText})""")
+        check("UX-011 Watch MPC nav real disabled in rematch",
+              d["nav12"] is True)
+        ev(pg, """() => document.querySelector(
+          '#phaseNav button[data-view="12"]').click()""")
+        pg.wait_for_timeout(500)
+        lbl = ev(pg, "() => document.getElementById('scoreLbl').innerText")
+        check("UX-011 disabled Watch MPC cannot hijack rematch",
+              "REMATCH" in lbl, lbl)
+        check("UX-004 rematch footer accurate",
+              "Rematch" in d["footer"], d["footer"])
+        ctx.close()
+
+        # --- Layout UX-008 across states ---
+        layout_states = [
+            ("standby", "/pi-tuning.html?test=1&phase=locked", None),
+            ("stage1", "/pi-tuning.html?test=1&phase=experiment&stage=1",
+             None),
+            ("stage2", "/pi-tuning.html?test=1&phase=experiment&stage=2",
+             None),
+            ("stage3", "/pi-tuning.html?test=1&phase=experiment&stage=3",
+             None),
+            ("watch", "/pi-tuning.html?test=1&phase=reveal&stage=4"
+             "&finalBoss=1", "window.__setHeat(12)"),
+            ("rematch", "/pi-tuning.html?test=1&phase=rematch&stage=4"
+             "&finalBoss=1", None),
+        ]
+        for name, url, js in layout_states:
+            ctx, pg = page(url)
+            if js:
+                ev(pg, f"() => {{ {js}; }}")
+                pg.wait_for_timeout(600)
+            d = ev(pg, """() => {const r=s=>{const e=document.querySelector(s);
+                const b=e.getBoundingClientRect();
+                return {y:b.y,h:b.height,bottom:b.bottom}};
+              return {trend:r('#trend'),readouts:r('.readouts'),
+                schematic:r('.schematic'),valve:r('.valve-row'),
+                conn:r('#connStatus2'),
+                kpis:[...document.querySelectorAll('.readout')]
+                  .filter(e=>e.getBoundingClientRect().height>0).length}}""")
+            ok = (d["trend"]["h"] >= 115 and d["kpis"] == 4
+                  and d["readouts"]["bottom"] <= d["valve"]["y"] + 2
+                  and d["schematic"]["bottom"] <= d["valve"]["y"] + 2
+                  and d["conn"]["bottom"] <= 720)
+            check(f"UX-008 layout {name} 1280x720", ok, str(d)[:180])
+            ctx.close()
+
+        # --- Teacher UX-015 ---
+        ctx, pg = page("/roster.html?test=1")
+        ev(pg, "() => document.getElementById('tabActivities')?.click()")
+        pg.wait_for_timeout(500)
+        d = ev(pg, """() => ({stage4Dis:document.getElementById(
+            'piStage4Btn').disabled})""")
+        check("UX-015 Stage4 real disabled in standby", d["stage4Dis"])
+        ev(pg, "async () => { await window.__piArmStage(1); }")
+        pg.wait_for_timeout(600)
+        d = ev(pg, """() => ({submitDis:document.getElementById(
+            'piSubmitBtn').disabled,
+          stage4Dis:document.getElementById('piStage4Btn').disabled,
+          counter:document.getElementById('piSubmittedCount').innerText})""")
+        check("UX-015 Close experiment + Stage4 disabled in S1",
+              d["submitDis"] and d["stage4Dis"], str(d))
+        check("UX-015 submitted counter synced",
+              "/" in d["counter"] and "submitted" in d["counter"],
+              d["counter"])
+        ev(pg, "async () => { await window.__piArmStage(4); "
+               "await window.__piUnleash(); }")
+        pg.wait_for_timeout(700)
+        before = ev(pg, "() => window.__piTestConfig()")
+        ev(pg, "() => document.getElementById('piStage4Btn').click()")
+        pg.wait_for_timeout(700)
+        after = ev(pg, "() => window.__piTestConfig()")
+        check("UX-015 active Stage4 click idempotent Act2 stays",
+              before.get("finalBoss") is True
+              and after.get("finalBoss") is True
+              and after.get("roundId") == before.get("roundId"),
+              f"{before.get('finalBoss')}->{after.get('finalBoss')}")
+        d = ev(pg, """() => ({compKc:document.getElementById('piCompKc')
+            .value, cfg:window.__piTestConfig(),
+          info:document.getElementById('piCompetitorInfo').innerText})""")
+        check("UX-015 competitor state synced",
+              d["info"] != "" and str(d["cfg"].get("heat")) == "4",
+              d["info"][:120])
+        # action-lock label: rapid stage clicks, error names the action
+        ev(pg, """() => {document.getElementById('piStage2Btn').click();
+          document.getElementById('piStage3Btn').click();}""")
+        pg.wait_for_timeout(900)
+        err = ev(pg, """() => (document.getElementById('actionError')
+          ?.innerText || document.getElementById('actionNotice')
+          ?.innerText || '')""")
+        check("UX-015 action-lock label plain",
+              "busy" not in err.lower() or "in progress" in err, err[:140])
+        ctx.close()
+        browser.close()
+    httpd.shutdown()
+    check("console_errors==0", not errors, errors[:3])
+    failed = [r for r in RESULTS if not r[1]]
+    print(f"ux_regression: {len(RESULTS)-len(failed)}/{len(RESULTS)} PASS")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

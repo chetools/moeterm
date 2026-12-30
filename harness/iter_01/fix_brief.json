@@ -1,0 +1,30 @@
+{
+ "iteration": 1,
+ "base_sha": "382ff135e6509c364f04f9b1df0ad5a6ea590a37",
+ "locks": [
+  "LOCK-001",
+  "LOCK-002",
+  "LOCK-003"
+ ],
+ "fix_ids": [
+  "UX-001",
+  "UX-002",
+  "UX-003",
+  "UX-004",
+  "UX-005",
+  "UX-007",
+  "UX-008",
+  "UX-009",
+  "UX-010",
+  "UX-011",
+  "UX-012",
+  "UX-013",
+  "UX-014",
+  "UX-015"
+ ],
+ "closed_nonrepro": [
+  "UX-006"
+ ],
+ "probes": "harness/iter_01/probes/iter1_probes.json",
+ "do_not_dumb_down": "physics scoring IMC MPC mathDrawer unchanged"
+}
