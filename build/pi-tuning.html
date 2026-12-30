@@ -1915,14 +1915,14 @@ function raceScores(){
  var heat={sp0:U200_REVEAL_MANUAL.h0,sp1:68,spStep:4,schedule:U200_REVEAL_MANUAL.steps,scoreFrom:U200_REVEAL_MANUAL.scoreFrom,endT:U200_REVEAL_MANUAL.duration,duration:U200_REVEAL_MANUAL.duration,aw:true};
  var autoSim=simulate(heat,AUTOTUNE.kc,AUTOTUNE.tauI);
  var auto=scoreOf(autoSim);
- var h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7,iae=0,ovf=false;
+ var h=U200_REVEAL_MANUAL.h0,u=19.53*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7,iae=0,ovf=false;
  var mv=newValve(u); /* manual demand also travels through the lagged stem */
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
  for(var i=0;i<=450;i++){
   var t=i*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
   if(i%20===0){
-   var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
-   u+=Math.max(-14,Math.min(14,target-u));
+   var target=19.53*Math.sqrt(sp/100)*0.97+0.55*(sp-h)+(rnd()-0.5)*1.5;
+   u+=Math.max(-6,Math.min(6,target-u));
    u=Math.max(0,Math.min(100,u));}
   if(h>=100)ovf=true;
   if(t>=4)iae+=Math.max(0,Math.abs(sp-h)-2)*dt;
@@ -1950,14 +1950,14 @@ function drawRace(){
  /* manual human: adjusts valve every 2 s toward steady-state valve
     for SP plus proportional move, with reaction lag and imperfect
     steady-state estimate; deterministic wobble. */
- var man=[],h=U200_REVEAL_MANUAL.h0,u=58.6*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7;
+ var man=[],h=U200_REVEAL_MANUAL.h0,u=19.53*Math.sqrt(U200_REVEAL_MANUAL.h0/100),dt=0.1,seed=7;
  var mv2=newValve(u);
  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
  for(var i2=0;i2<=450;i2++){
   var t=i2*dt, sp=t>=37?55:t>=28?75:t>=16?48:t>=4?68:40;
   if(i2%20===0){
-   var target=58.6*Math.sqrt(sp/100)*0.97+1.9*(sp-h)+(rnd()-0.5)*3;
-   u+=Math.max(-14,Math.min(14,target-u));
+   var target=19.53*Math.sqrt(sp/100)*0.97+0.55*(sp-h)+(rnd()-0.5)*1.5;
+   u+=Math.max(-6,Math.min(6,target-u));
    u=Math.max(0,Math.min(100,u));}
   man.push({t:t,h:h});
   h=stepTank(h,stepValve(mv2,u,dt),1,dt);}
@@ -2438,8 +2438,8 @@ const params=new URLSearchParams(location.search);
 if(params.get('test')==='1'){
   window.__PI.testMode=true;
   const ph=params.get('phase')||'experiment';
-  const compKc=Number(params.get('competitorKc')||8);
-  const compTauI=Number(params.get('competitorTauI')||8);
+  const compKc=Number(params.get('competitorKc')||1.5);
+  const compTauI=Number(params.get('competitorTauI')||9);
   const compName=params.get('competitorName')||null;
   const stageParam=Number(params.get('stage')||0);
   const solo=params.get('solo')==='1';
@@ -2464,7 +2464,7 @@ if(params.get('test')==='1'){
     window.__PI.revealData=compName
       ? {activity:'pi-tuning',heat:0,students:{top:mk(compName,compKc,compTauI)}}
       : {activity:'pi-tuning',heat:0,students:{
-      a:mk('Preview A',2.5,30),b:mk('Preview B',4,15),c:mk('Preview C',1.8,45)}};
+      a:mk('Preview A',1.5,9),b:mk('Preview B',1.2,14),c:mk('Preview C',0.9,20)}};
     if(window.__setHeat&&ph==='reveal')window.__setHeat(6);
   }
   document.getElementById('connStatus').textContent=window.__PI.spectator
