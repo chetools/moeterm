@@ -352,7 +352,12 @@
   .activity-controls .btn-start { flex: 0 0 10.3rem; }
   .activity-controls .btn-end { flex: 0 0 12rem; white-space: nowrap; }
   .activity-controls .btn-abort { flex: 0 0 12.4rem; white-space: nowrap; }
-  .activity-controls .btn-disarm { flex: 0 0 6.1rem; }
+  .activity-controls .btn-disarm { flex: 0 0 6.1rem; white-space: nowrap; }
+  /* Recovery row (F16): its Disarm label is the long form
+     ("Disarm / clear config"); the 6.1rem ordinary-Disarm slot
+     wrapped it to 3 lines beside the wide Abort button. */
+  #unknownRecovery .btn-disarm {
+    flex: 0 0 min(13.5rem, 100%); white-space: nowrap; }
   @media (max-width: 760px) {
     .activity-controls .heat-btn, .activity-controls .btn-arm,
     .activity-controls .btn-start, .activity-controls .btn-end,
@@ -631,9 +636,12 @@
      class start). Read-only: no rename/delete on roll call, no
      auto-end, snapshot, void, or export from this window (enforced
      in JS, not just hidden). */
-  body.projector #projectorSignOut,
-  body.projector #teacherConsoleBtn,
+  /* F09: confined projector is wall framing only — no Teacher
+     console / Sign out buttons on the wall. In-session wall view
+     keeps its Teacher console return button. */
   body.wall #teacherConsoleBtn { display: inline-block; }
+  body.projector #projectorSignOut,
+  body.projector #teacherConsoleBtn { display: none; }
   body.projector .toolbar, body.projector #testBar, body.projector .console-banner,
   body.projector #tabActivities, body.projector footer,
   body.wall .toolbar, body.wall #testBar, body.wall .console-banner,
@@ -751,7 +759,7 @@
     </svg>
     <div>
       <div class="wordmark"><span class="moe">Moe</span><span class="term">Term</span> Roster</div>
-      <div class="tagline">Instructor Console · Chemical Engineering Workshop</div>
+      <div class="tagline" id="mastheadTagline">Instructor Console · Chemical Engineering Workshop</div>
     </div>
     <div class="spacer"></div>
     <span class="version-stamp" data-moeterm-version title="MoeTerm version"></span>
@@ -1058,19 +1066,14 @@ let WALL = false;
 const wallView = () => PROJECTOR || WALL;
 if (PROJECTOR) {
   document.body.classList.add("projector");
-  // Visible sign-out on the wall itself (A4): the toolbar that
-  // holds the console's Sign out is hidden in projector mode, and
-  // a signed-in teacher session must never be stranded on a
-  // classroom machine with no visible way to end it.
-  document.getElementById("projectorSignOut").hidden = false;
-  // One-click return to the full console (user 2026-12-28): the
-  // teacher switches arbitrarily between all panels, but the wall
-  // itself stays read-only — Activities/Export controls never
-  // appear in projector mode. The button opens this page without
-  // ?projector=1 in a NEW tab (room/test params preserved), where
-  // the console's own confined sign-in applies; the wall tab is
-  // untouched.
-  document.getElementById("teacherConsoleBtn").hidden = false;
+  // F09: wall framing, not instructor-console framing, and no
+  // Teacher console / Sign out buttons on the wall (CSS above
+  // also hides them; hidden keeps them out of tab order).
+  document.getElementById("mastheadTagline").textContent =
+    "Projector — Live Board · Chemical Engineering Workshop";
+  document.title = "MoeTerm Roster — Projector Live Board";
+  document.getElementById("projectorSignOut").hidden = true;
+  document.getElementById("teacherConsoleBtn").hidden = true;
   // Roll call on the wall is read-only (round 7): no rename/delete.
   const hint = document.getElementById("rollcallHint");
   if (hint) hint.textContent =
@@ -2072,6 +2075,10 @@ function renderBoard() {
     typeof labels[f] === "string" && labels[f] ? labels[f] : f;
   const fmtField = (data, f) => {
     const v = data[f];
+    // F05: never render a raw boolean ("true / SUBMITTED") on a card.
+    if (typeof v === "boolean")
+      return f === "submitted"
+        ? (v ? "Submitted" : "Not submitted") : (v ? "Yes" : "No");
     if (typeof v !== "number" || !Number.isFinite(v)) return fmt(v);
     // A precision is one digit, 0–6, as a string. Anything else —
     // including "" (which Number() would coerce to 0) — degrades
@@ -2123,7 +2130,11 @@ function renderBoard() {
     // result not counting. Freshness dims only non-terminal cards.
     const terminal = ["OVERFLOW", "FINISHED", "FAILED"]
       .includes(data.status);
-    const stale = !terminal && !isLive(s);
+    // F05: once config is ended, the card is final like a terminal
+    // card — no stale greying / "no signal" for a student whose
+    // last report predates the end (e.g. PI Tuning STANDBY tail).
+    const endedRound = boardState === "ended";
+    const stale = !terminal && !endedRound && !isLive(s);
     let rec = boardCards.get(s.uid);
     if (!rec) { rec = buildCard(); boardCards.set(s.uid, rec); }
     rec.el.onclick = () => showCardDetail(s.uid);
@@ -2174,8 +2185,15 @@ function renderBoard() {
       valve: "Valve", cause: "", temp: "Temp", survived: "Survived" };
     const overflowed = data.status === "OVERFLOW" || data.status === "FAILED";
     const detailLabel = (f) =>
-      Object.hasOwn(shortLabel, f) ? shortLabel[f] : labelFor(f);
-    const detailValue = (f) => fmtField(data, f);
+      // "Submitted"/"Not submitted" is the whole phrase (F05);
+      // prefixing the label would read "Submitted Submitted".
+      f === "submitted" && typeof data[f] === "boolean" ? ""
+      : Object.hasOwn(shortLabel, f) ? shortLabel[f] : labelFor(f);
+    const detailValue = (f) =>
+      // F05: after the round ends, a non-terminal status tail
+      // (STANDBY/EXPERIMENT/SUBMITTED/RUNNING) reads ENDED.
+      f === "status" && endedRound && !terminal ? "ENDED"
+      : fmtField(data, f);
     // Field names are student-controlled keys of the report's data
     // object and may contain markup characters; build the line with
     // text nodes only, never innerHTML.
@@ -2213,16 +2231,22 @@ function renderBoard() {
     // 16): label it so under the big number, or the wall reads it
     // as still accruing / comparable with finishers' scores.
     const bigLabel = displayBy === "score" && overflowed
-      ? "Score (frozen)" : labelFor(displayBy);
+      ? "Score (frozen)"
+      // F05: big "Submitted"/"Not submitted" needs no small label.
+      : displayBy === "submitted" &&
+        typeof data[displayBy] === "boolean" ? ""
+      : labelFor(displayBy);
     const scoreSig = data[displayBy] !== undefined
-      ? JSON.stringify([fmt(data[displayBy]), bigLabel]) : "";
+      ? JSON.stringify([fmtField(data, displayBy), bigLabel]) : "";
     if (rec.scoreSig !== scoreSig) {
       rec.scoreEl.textContent = "";
       if (scoreSig) {
-        rec.scoreEl.append(fmt(data[displayBy]));
-        const label = document.createElement("small");
-        label.textContent = bigLabel;
-        rec.scoreEl.appendChild(label);
+        rec.scoreEl.append(fmtField(data, displayBy));
+        if (bigLabel) {
+          const label = document.createElement("small");
+          label.textContent = bigLabel;
+          rec.scoreEl.appendChild(label);
+        }
       }
       rec.scoreSig = scoreSig;
     }
@@ -2237,7 +2261,9 @@ function renderBoard() {
   const liveCount = list.filter((s) => isLive(s)).length;
   const byStatus = {};
   for (const s of list) {
-    const st = String(s.data?.status || "—").toUpperCase();
+    let st = String(s.data?.status || "—").toUpperCase();
+    if (boardState === "ended" &&
+        !["OVERFLOW", "FINISHED", "FAILED"].includes(st)) st = "ENDED";
     byStatus[st] = (byStatus[st] || 0) + 1;
   }
   const statusCounts = Object.entries(byStatus)
@@ -3733,8 +3759,15 @@ function unknownRoundIn(cfg, st) {
   if (!id || !registryLoaded || !registry.length) return null;
   const a = registry.find((x) => x.id === id);
   if (!a) return { id, heat: cfg.heat, why: "unknown activity" };
+  // F02: PI Tuning has heats[] empty by design and runs as heat 0;
+  // its ENDED config (End/abort from reveal/rematch) is a known,
+  // cleanly-finished state, not an unknown round — otherwise the
+  // RECOVERY row blocked arming the next unit (200 -> 210) until a
+  // manual Disarm. A pi-tuning config in any other non-PI state
+  // (armed/countdown/running) or with heat != 0 stays unknown.
   if (st !== "locked" &&
-      !(id === "pi-tuning" && PI_PHASES.includes(st)) &&
+      !(id === "pi-tuning" && +cfg.heat === 0 &&
+        (PI_PHASES.includes(st) || st === "ended")) &&
       !a.heats.some((h) => h.n === +cfg.heat)) {
     return { id, heat: cfg.heat, why: "unknown round" };
   }
@@ -6001,6 +6034,10 @@ async function finishEnd(roundId, record) {
   setPendingSnapshot(null);
   if (leftoverHold === roundId) leftoverHold = null;
   hideLeftoverBanner();
+  // F12: a valid (auto-)end supersedes any stale action error
+  // (e.g. an End click that raced the auto-end). The moved-on
+  // notice above is kept: it is only set when flipEnded is false.
+  if (flipEnded) clearActionError();
   awardsSelection = roundId;   // awards advance to the just-ended heat
   updateActivityStates();
   renderAwards();
@@ -7093,10 +7130,16 @@ function awardsEl(rec) {
             : "") : "") +
       // "Error area" is the scored soft integral (beyond ±2%);
       // iae is raw. Label each as what it is, never swap them.
+      // F12: Blending softIae/iae are level (%·s) + temp (°C·s)
+      // combined — never label the sum as plain %·s.
       (winnerRow.softIae !== undefined && Number.isFinite(+winnerRow.softIae)
-        ? ` · Error area ${fmt(+winnerRow.softIae)} %·s (scored, beyond ±2%)` : "") +
+        ? rec.activity === "blending"
+          ? ` · Error area ${fmt(+winnerRow.softIae)} (combined level %·s + temp °C·s, scored beyond bands)`
+          : ` · Error area ${fmt(+winnerRow.softIae)} %·s (scored, beyond ±2%)` : "") +
       (winnerRow.iae !== undefined && Number.isFinite(+winnerRow.iae)
-        ? ` · Raw IAE ${fmt(+winnerRow.iae)} %·s` : "") +
+        ? rec.activity === "blending"
+          ? ` · Raw IAE ${fmt(+winnerRow.iae)} (combined level %·s + temp °C·s)`
+          : ` · Raw IAE ${fmt(+winnerRow.iae)} %·s` : "") +
       (isPi ? "" : winnerRow.status === "FAILED"
         ? ` · ${winnerRow.cause || "failed"} ${fmt(+winnerRow.survived || 0)} s`
         : /overflow/i.test(String(winnerRow.status || ""))
@@ -9487,10 +9530,18 @@ try {
   const saved = localStorage.getItem(VIEW_KEY);
   if (["board", "activities", "awards"].includes(saved)) consoleView = saved;
 } catch { /* storage unavailable: start on Roll Call */ }
+let appliedView = null;
 function applyView() {
   if (wallView() && !["rollcall", "board", "awards"].includes(consoleView)) {
     consoleView = "board";
   }
+  // F12: navigating to another tab (or auto-advancing to Awards
+  // after an end) drops a stale action-error banner instead of
+  // carrying it onto the new view. Same-view re-applies keep a
+  // fresh error visible.
+  if (appliedView !== null && appliedView !== consoleView)
+    clearActionError();
+  appliedView = consoleView;
   const views = { rollcall: "rollcallView", board: "boardView",
     activities: "activitiesView", awards: "awardsView" };
   const tabs = { rollcall: "tabRollcall", board: "tabBoard",

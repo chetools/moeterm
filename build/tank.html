@@ -3172,7 +3172,12 @@ function renderPhase() {
     : rateNow < -1.0
     ? "In band but falling — open valve a little"
     : "In the ±2% band — small corrections to stay there";
-  if ($("brakeText").textContent !== brake) $("brakeText").textContent = brake;
+  // The HTML supplies the final "." after #brakeText; strip any
+  // trailing periods from the coaching string so strings that end
+  // in "." do not render ".." (F13).
+  const brakeText = brake.replace(/\.+$/, "");
+  if ($("brakeText").textContent !== brakeText)
+    $("brakeText").textContent = brakeText;
   // No steady-state valve indication (user 2026-12-28): students
   // find the holding setting by watching the level. holdU stays
   // internal (coaching triggers only), never displayed.
@@ -3856,7 +3861,9 @@ function render() {
     lastSpVisual = null;
   }
   // Error readout is SP-PV (positive = level below target, open valve).
-  $("roErr").textContent = `${(sp - h >= 0 ? "+" : "−")}${Math.abs(sp - h).toFixed(1)}`;
+  // Normalize a value that rounds to 0.0 so it never shows "−0.0" (F13).
+  const errVal = Math.abs(sp - h) < 0.05 ? 0 : sp - h;
+  $("roErr").textContent = `${errVal >= 0 ? "+" : "−"}${Math.abs(errVal).toFixed(1)}`;
   const uAct = state?.overflowT !== null && state ? 0
     : (state?.uAct ?? u);
   const lagHeat = valveTau(heatNo) > 0;

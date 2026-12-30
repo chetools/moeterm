@@ -1710,6 +1710,13 @@
   .reveal-anticipate{background:#111;color:#fff;text-align:center;font-size:1.8rem;
     font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding:.6rem;border-radius:3px}
   .reveal-anticipate span{color:#ff5b74}
+  /* F08: visible way out of the reveal to the standby/schedule
+     banner before countdown auto-dismisses it. */
+  .reveal-continue{align-self:center;background:#e00122;color:#fff;
+    border:2px solid #b8011c;border-radius:3px;padding:.55rem 1.4rem;
+    font-size:1.05rem;font-weight:900;letter-spacing:.04em;
+    text-transform:uppercase;cursor:pointer}
+  .reveal-continue:hover{background:#b8011c;color:#fff}
   @media(max-width:760px){.reveal-cols{grid-template-columns:1fr}.reveal-h{font-size:1.8rem}}
 
   /* === Trend-first running layout (2026-12-28 user: trend squished,
@@ -1741,6 +1748,37 @@
   @media (max-width: 760px) {
     body:has(#phasePill.running) .work { grid-template-columns: 1fr; }
     #lateNote { font-size: .8rem; line-height: 1.3; }
+  }
+
+  /* F06: standby/countdown (banner up, no late/offline alerts) at
+     classroom height squashed the schematic to a miniature and
+     collapsed the trend vs running, then jumped at countdown end.
+     Cap the banner (it scrolls internally past the cap instead of
+     eating the work area), widen its details column so the
+     schedule fits under the cap, compact the masthead/coaching
+     reserve to running levels, and reserve work/trend heights
+     close to the running layout (240px schematic column matches
+     running, so the countdown->running shift is small). The
+     late/offline co-occurring states keep their own higher-
+     specificity compaction above and are untouched. */
+  @media (min-width: 1000px) and (min-height: 701px) and
+         (max-height: 900px) {
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .masthead-inner {
+      padding: .28rem 1.2rem .25rem; }
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .wordmark {
+      font-size: 1.2rem; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner {
+      max-height: 7.75rem; overflow-y: auto; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner > div:first-child {
+      flex: 0 1 420px; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .count-num {
+      font-size: 2.2rem; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #brakeLine {
+      min-height: 2.1rem; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .work {
+      min-height: 55.7dvh; grid-template-columns: 240px 1fr; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #trend {
+      min-height: 22.9dvh; }
   }
 </style>
 </head>
@@ -1795,6 +1833,7 @@
       </div>
     </div>
     <div class="reveal-anticipate">Move early. <span>Anticipate.</span></div>
+    <button type="button" id="revealContinue" class="reveal-continue">Continue — see standby &amp; schedule</button>
   </section>
   <section class="banner" id="banner">
     <div>
@@ -3013,16 +3052,33 @@ function revealFrame(now) {
 $("revealDemand")?.addEventListener("input", (e) => {
   revealState.demand = Number(e.target.value);
 });
+// F08: student dismissed the reveal for this arm; syncReveal must
+// not re-show it until the show condition drops (countdown/disarm),
+// after which a later arm shows it again.
+let revealDismissedKey = null;
+const revealKey = () =>
+  `${config.armId || config.roundId || roundKey || "armed"}`;
+$("revealContinue")?.addEventListener("click", () => {
+  revealDismissedKey = revealKey();
+  $("reveal").hidden = true;
+  // Land keyboard/SR users on the standby banner heading.
+  $("ovTitle")?.focus({ preventScroll: true });
+});
 function syncReveal() {
   const show = phase === "STANDBY" && (config.heat || 1) === 1 &&
     config.activeActivity === "disturbance-rejection" &&
-    (config.roundState === "armed");
+    (config.roundState === "armed") &&
+    revealDismissedKey !== revealKey();
   const el = $("reveal");
   if (!el) return;
   if (show && el.hidden) {
     el.hidden = false; revealState.last = 0;
     if (!revealState.raf) revealState.raf = requestAnimationFrame(revealFrame);
   } else if (!show && !el.hidden) el.hidden = true;
+  // Once the reveal is out of scope (countdown running, disarmed),
+  // forget the dismissal so the next arm can show it again.
+  if (phase !== "STANDBY" || config.roundState !== "armed")
+    revealDismissedKey = null;
 }
 
 function showBanner(title, text, hub = false, count = null, details = null) {
@@ -3275,7 +3331,12 @@ function renderPhase() {
     : rateNow < -1.0
     ? "In band but falling — open valve a little"
     : "In the ±2% band — small corrections to stay there";
-  if ($("brakeText").textContent !== brake) $("brakeText").textContent = brake;
+  // The HTML supplies the final "." after #brakeText; strip any
+  // trailing periods from the coaching string so strings that end
+  // in "." do not render ".." (F13).
+  const brakeText = brake.replace(/\.+$/, "");
+  if ($("brakeText").textContent !== brakeText)
+    $("brakeText").textContent = brakeText;
   // No steady-state valve indication (user 2026-12-28): students
   // find the holding setting by watching the level. holdU stays
   // internal (coaching triggers only), never displayed.
@@ -3959,7 +4020,9 @@ function render() {
     lastSpVisual = null;
   }
   // Error readout is SP-PV (positive = level below target, open valve).
-  $("roErr").textContent = `${(sp - h >= 0 ? "+" : "−")}${Math.abs(sp - h).toFixed(1)}`;
+  // Normalize a value that rounds to 0.0 so it never shows "−0.0" (F13).
+  const errVal = Math.abs(sp - h) < 0.05 ? 0 : sp - h;
+  $("roErr").textContent = `${errVal >= 0 ? "+" : "−"}${Math.abs(errVal).toFixed(1)}`;
   const uAct = state?.overflowT !== null && state ? 0
     : (state?.uAct ?? u);
   const lagHeat = valveTau(heatNo) > 0;

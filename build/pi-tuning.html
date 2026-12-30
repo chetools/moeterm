@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your tuned PI controller — MoeTerm Unit 200</title>
+<link rel="stylesheet" href="moeterm.css">
+<script src="version.js"></script>
 <link rel="stylesheet" href="valve-slider.css">
 <script src="valve-slider.js"></script>
 <style>
@@ -537,7 +539,19 @@ footer {
   .mockbar button { background:#fff; color:#111; border:2px solid #fff; padding:.2rem .6rem; font-size:.8rem; }
   .mockbar button[aria-pressed="true"] { background:#e00122; color:#fff; border-color:#e00122; }
   .mockbar em { color:#d7d7d7; font-weight:600; font-style:normal; }
-  #phaseNav button{padding:.28rem .7rem;font-size:.92rem;}
+  /* Phase nav (F10): phases that are not open yet are flat status
+   pills (no button affordance, no opacity wash), the open phases
+   stay clickable buttons, and the current phase is a filled pill.
+   Border width is constant so toggling state never shifts layout. */
+  #phaseNav button{padding:.28rem .7rem;font-size:.92rem;border-radius:999px;}
+  #phaseNav button:disabled{opacity:1;background:#ececec;color:#5a5a5a;
+  border:2px solid #d5d5d5;cursor:default;font-weight:700;}
+  #phaseNav button[aria-current="true"]{background:#e00122;color:#fff;
+  border:2px solid #b8011c;font-weight:900;}
+/* Version stamp footer: same placement/style as tank.html/unit110.html,
+   hidden while a timed heat is running so the trend keeps its height. */
+  .tank-footer{flex:0 0 auto;text-align:right;padding:0 .9rem .15rem;line-height:1;}
+  body:has(#phasePill.running) .tank-footer{display:none;}
   #expBar{padding:.35rem .7rem !important;font-size:.84rem;}
   #expBar button{padding:.3rem .7rem;}
   #trend{min-height:140px;}
@@ -592,6 +606,19 @@ footer {
     <span class="pill" id="clockPill">0:32 LEFT</span>
     <div class="score-box"><div class="lbl" id="scoreLbl">Score</div><div class="val" id="scoreVal">—</div></div>
   </div>
+
+  <!-- Phase nav (F10): fixed directly under the title in every phase,
+       so it never jumps between top (Experiment) and bottom (Reveal). -->
+  <nav id="phaseNav" style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.55rem" aria-label="Unit 200 phases">
+<button type="button" data-view="0">Standby</button>
+<button type="button" data-view="5">Autotune</button>
+<button type="button" data-view="11">Experiment</button>
+<button type="button" data-view="6">Reveal</button>
+<button type="button" data-view="8">Watch autotune</button>
+<button type="button" data-view="7">Rematch</button>
+<button type="button" data-view="9">Your tuned PI controller</button>
+<span id="connStatus" style="margin-left:auto;font-weight:800">Connecting…</span>
+</nav>
 
   <section class="banner" id="banner" hidden>
     <div>
@@ -735,16 +762,6 @@ footer {
     </div>
   </section>
 
-  <nav id="phaseNav" style="display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.55rem" aria-label="Unit 200 phases">
-<button type="button" data-view="0">Standby</button>
-<button type="button" data-view="5">Autotune</button>
-<button type="button" data-view="11">Experiment</button>
-<button type="button" data-view="6">Reveal</button>
-<button type="button" data-view="8">Watch autotune</button>
-<button type="button" data-view="7">Rematch</button>
-<button type="button" data-view="9">Your tuned PI controller</button>
-<span id="connStatus" style="margin-left:auto;font-weight:800">Connecting…</span>
-</nav>
 <div id="expBar" style="display:none;gap:.45rem .6rem;align-items:center;flex-wrap:wrap;margin-bottom:.55rem;
     background:#fff7e6;border:1px solid #b97d00;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#4d3400;">
     <span style="white-space:nowrap;" id="expTitle">EXPERIMENT — unlimited trials</span>
@@ -865,6 +882,7 @@ footer {
   </div>
   <p id="connStatus2" role="status">Reporting to the class board.</p>
 </main>
+<footer class="tank-footer"><span class="version-stamp" data-moeterm-version title="MoeTerm version"></span></footer>
 
 <script>
 (function(){
@@ -1063,8 +1081,17 @@ function refresh(){
  document.getElementById('roOp').textContent=Math.round(cur.op)+'%';
  document.getElementById('opVal').textContent='OP '+fmt(cur.op,1)+'%';
  var score=SIM.ovf!==null?0:Math.max(0,Math.round(1000-SIM.iae));
- document.getElementById('scoreVal').textContent=(STATE.kind==='standby'||STATE.kind==='autotune'||STATE.kind==='board'||STATE.kind==='servant'||STATE.kind==='race')?'\u2014':score;
- document.getElementById('scoreLbl').textContent=STATE.kind==='experiment'?'This test score':STATE.rematch?'Rematch score':'Score';
+ var scoreEl=document.getElementById('scoreVal'),scoreLblEl=document.getElementById('scoreLbl');
+ if(STATE.kind==='board'){
+   /* Reveal (F10): top-right shows a real combined score, not a dash. */
+   var rs=revealScoreBox();
+   scoreEl.textContent=rs.val; scoreLblEl.textContent=rs.lbl;
+   scoreEl.style.fontSize=rs.small?'0.95rem':'';
+ }else{
+   scoreEl.style.fontSize='';
+   scoreEl.textContent=(STATE.kind==='standby'||STATE.kind==='autotune'||STATE.kind==='servant'||STATE.kind==='race')?'\u2014':score;
+   scoreLblEl.textContent=STATE.kind==='experiment'?'This test score':STATE.rematch?'Rematch score':'Score';
+ }
  document.getElementById('iaeVal').textContent=(STATE.kind==='standby'?'Preview error area ':'Error area ')+fmt(SIM.iae,1)+' %\u00b7s \u00b7 '+(SIM.ovf!==null?'OVERFLOW \u2014 score 0 on this test':'Score = 1000 \u2212 '+fmt(SIM.iae,1));
  var rawOp=cur.bias+cur.p+cur.i;
  /* Bias/P/I values are NOT shown (teacher decision 2026-12-28:
@@ -1108,6 +1135,9 @@ function setHeat(n){
    document.getElementById('drainBtn').textContent='Restrict drain';}
  document.querySelectorAll('.mockbar button').forEach(function(b){
    b.setAttribute('aria-pressed', String(Number(b.dataset.heat)===n));});
+ document.querySelectorAll('#phaseNav button').forEach(function(b){
+   if(Number(b.dataset.view)===n)b.setAttribute('aria-current','true');
+   else b.removeAttribute('aria-current');});
  var _mn=document.getElementById('mockNote');if(_mn)_mn.textContent=STATE.note;
  var phase=document.getElementById('phasePill');
  phase.textContent=STATE.phase||'RUNNING';
@@ -1293,6 +1323,33 @@ function runAutotune(){
  g.fillText(tis[0].toFixed(0),14,T+ph);
 }
 document.getElementById('lambda').addEventListener('input',runAutotune);
+/* Reveal top-right score (F10): this student's re-simulated combined
+   from the recorded snapshot (keyed by uid; code match as fallback,
+   display code is hyphenated), else their submitted combined, else
+   the top student's combined, else a plain no-submission label. */
+function revealScoreBox(){
+ var data=(window.__PI&&window.__PI.revealData)||null;
+ var students=(data&&data.students)||{};
+ var own=null;
+ if(window.__PI&&window.__PI.uid&&students[window.__PI.uid])
+   own=students[window.__PI.uid];
+ if(!own){
+   var norm=function(c){return String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();};
+   var code=norm(document.getElementById('idCode').textContent);
+   if(code)Object.values(students).forEach(function(r){
+     if(!own&&r&&norm(r.code)===code)own=r;});
+ }
+ if(own&&isFinite(+own.bestScore))
+   return {val:String(Math.round(+own.bestScore)),lbl:'Your combined'};
+ var sb=(window.__PI&&window.__PI.submittedBest)||null;
+ if(sb&&isFinite(+sb.combined))
+   return {val:String(Math.round(+sb.combined)),lbl:'Your combined'};
+ var top=null;
+ Object.values(students).forEach(function(r){
+   if(r&&isFinite(+r.bestScore)&&(!top||+r.bestScore>+top.bestScore))top=r;});
+ if(top)return {val:String(Math.round(+top.bestScore)),lbl:'Top combined'};
+ return {val:'No submission',lbl:'Your combined',small:true};
+}
 function renderReveal(){
  var data=(window.__PI&&window.__PI.revealData)||null;
  var rowsEl=document.getElementById('boardRows');
@@ -1370,10 +1427,28 @@ function drawBoard(top){
    var v=cfg[2]==='sp'?(t>=52?74:t>=10?86:50):Math.min(100,sim.rows[Math.round(t/0.1)].h);
    t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v));}
   g.strokeStyle=cfg[0];g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;});
- g.fillStyle='#5b4a8a';
- g.fillText('Autotune '+Math.round(autotuneScores().s1),X(58),Y(72));
- if(top){g.fillStyle='#111';
-   g.fillText((top.name||'Top')+' '+Math.round(+top.scoreStep||0),X(58),Y(80));}
+ /* End labels (F11): fixed 72%/80% anchors overprint when the plot
+    is short (and the traces/scores are close), so enforce a minimum
+    vertical separation around their midpoint, clamped inside the
+    plot, with a white halo so text stays legible over the traces.
+    X is clamped so a long name never clips at the right edge. */
+ var autoLbl='Autotune '+Math.round(autotuneScores().s1);
+ var topLbl=top?(top.name||'Top')+' '+Math.round(+top.scoreStep||0):null;
+ var yAuto=Y(72),yTop=Y(80),minSep=16;
+ if(topLbl&&Math.abs(yTop-yAuto)<minSep){
+   var mid=(yTop+yAuto)/2;
+   yTop=mid-minSep/2; yAuto=mid+minSep/2;
+   if(yTop<T+11){yTop=T+11; yAuto=yTop+minSep;}
+   if(yAuto>T+ph-4){yAuto=T+ph-4; yTop=yAuto-minSep;}
+ }
+ function endLbl(text,color,y){
+   var x=Math.min(X(58),Math.max(L,W-R-g.measureText(text).width));
+   g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=3;
+   g.strokeText(text,x,y);
+   g.fillStyle=color;g.fillText(text,x,y);g.lineWidth=1;
+ }
+ endLbl(autoLbl,'#5b4a8a',yAuto);
+ if(topLbl)endLbl(topLbl,'#111',yTop);
  document.getElementById('boardTrendNote').textContent=top
    ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Same plant, same step, same scoring.'
    : 'Purple dashed: autotune PI (Kc 8, τI 8 s) · Red: SP. Top-student trace appears with the recorded results.';
@@ -1621,7 +1696,8 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
      :ph==='experiment'||ph==='submit'?[11]
      :ph==='reveal'?[6,8,10,9]:[7,8,9];
    btn.disabled=!allowed.includes(v)||window.__PI.spectator;
-   btn.style.opacity=btn.disabled?0.45:1;
+   btn.style.opacity='';
+   btn.setAttribute('aria-disabled',String(btn.disabled));
   });
   var expTitle=document.getElementById('expTitle');
   if(expTitle)expTitle.textContent=ph==='submit'

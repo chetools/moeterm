@@ -291,6 +291,17 @@
     font-size: 1.05rem; padding: .7rem 1.1rem; min-height: 52px;
     white-space: nowrap;
   }
+  /* Round-complete pinned card is a slim summary only (F15): the
+     full result lives in the activity card directly below, so no
+     duplicated result text and no 3-line status reserve — that
+     reserve exists for the live late-entry warning growing, and
+     live (ready/running) cards keep it and stay prominent. */
+  .pinned-activity.pinned-complete { padding: .45rem .9rem; }
+  .pinned-activity.pinned-complete .pinned-title { font-size: 1rem; }
+  .pinned-activity.pinned-complete .pinned-status { min-height: 0; }
+  .pinned-activity.pinned-complete .pinned-open {
+    font-size: .95rem; padding: .45rem 1rem; min-height: 44px;
+  }
   .activity-row { padding: .5rem .8rem; line-height: 1.32; }
   .activity-row .subtitle,
   .activity-row .result-line { font-size: .9rem; margin-top: .1rem; }
@@ -846,11 +857,14 @@ function ownResultText(record) {
     : mine.overflowAt != null ? Number(mine.overflowAt) : null;
   if (mine.status === "FAILED") {
     bits.push(`${mine.cause || "failed"} at ${Math.round(survived || 0)} s`);
-    if (mine.score != null)
-      bits.push(`score ${Math.round(Number(mine.score))} (frozen at failure)`);
+    // Unit 210 trip/failure has no total (unit210.html: "No total
+    // for a failed round"); never show the frozen numeric total
+    // here — it contradicts the activity screen. Subscores at
+    // trip are diagnostic only, as on that screen.
+    bits.push("No total — failed round");
     if (mine.scoreL != null && mine.scoreT != null)
       bits.push(`level ${Math.round(Number(mine.scoreL))}/500 · ` +
-        `temp ${Math.round(Number(mine.scoreT))}/500`);
+        `temp ${Math.round(Number(mine.scoreT))}/500 at trip (diagnostic only)`);
   } else if (mine.status === "OVERFLOW" || (mine.status == null && survived != null)) {
     bits.push(survived != null && Number.isFinite(survived)
       ? `overflow at ${Math.round(survived)} s` : "overflow");
@@ -912,17 +926,19 @@ function heatsRemainingText(activity) {
 // An overflowed winner (everyone overflowed; winner by survival time,
 // spec §5) stopped accumulating score at the overflow instant, unlike
 // a finisher's full-heat score — label it frozen, as ownResultText and
-// the roster winner card already do (audit round 19 minor).
+// the roster winner card already do (audit round 19 minor). A FAILED
+// winner (Unit 210 trip; everyone failed) has no total at all —
+// unit210.html says so, so never show its frozen numeric total.
 function winnerValueText(award, record) {
   const students = (record && record.students) || {};
   const row = (award && award.uid && students[award.uid]) ||
     Object.values(students).find((s) => s && award && s.name === award.name);
+  if (row && row.status === "FAILED") return "No total — failed round";
   // Snapshot field is `survived` (spec §6); `overflowAt` is legacy.
   const overflowed = !!row &&
-    (row.status === "FAILED" ||
-     /overflow/i.test(String(row.status || "")) ||
+    (/overflow/i.test(String(row.status || "")) ||
      (row.status == null && (row.survived != null || row.overflowAt != null)));
-  const frozen = overflowed ? " (frozen at failure)" : "";
+  const frozen = overflowed ? " (frozen at overflow)" : "";
   if (record && record.activity === "pi-tuning" && row &&
       Number.isFinite(Number(row.bestScore))) {
     return `Combined ${Math.round(Number(row.bestScore))} / 2000`;
@@ -1170,8 +1186,15 @@ function renderPinned() {
     ["complete", "partial", "pending", "aborted", "voided"]
       .includes(activityState(a)));
   box.replaceChildren();
-  if (!activity) { box.hidden = true; return; }
+  if (!activity) {
+    box.className = "pinned-activity";
+    box.hidden = true;
+    return;
+  }
   const state = activityState(activity);
+  // State class lets CSS compact only the round-complete card
+  // (pinned-complete); live cards keep the prominent layout.
+  box.className = `pinned-activity pinned-${state}`;
   const record = latestResults[activity.id];
   const heatNo = (state === "complete" || state === "partial") &&
       record && record.heat != null ? record.heat : roundConfig.heat;
@@ -1223,11 +1246,9 @@ function renderPinned() {
         ? `${heatLabel}The countdown is running. Open the activity now.`
         : `${heatLabel}Standby is open. Open the activity and wait for the countdown.`)
     : state === "complete" && record
-      ? `${heatLabel}${winnerName(record)
-          ? `Winner ${winnerName(record)}` : "No eligible winner"} · ` +
-        `${ownResultText(record)}` +
-        (laterPartialNote(activity.id, record)
-          ? ` · ${laterPartialNote(activity.id, record)}` : "")
+      // Slim summary only (F15): winner + own result are in the
+      // activity card directly below — do not duplicate them here.
+      ? `${heatLabel}Your result is in the activity card below.`
     : state === "partial" && record
       ? `${heatLabel}Partial — ended early, no awards · ${ownResultText(record)}`
     : state === "pending"

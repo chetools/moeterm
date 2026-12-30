@@ -217,10 +217,13 @@ export const ACTIVITIES = [
     awardMetrics: ["bothLoops", "settleTime", "overshoot", "valveTravel", "peakLevel"],
   },
   {
+    // Placeholder for Unit 300 (not wired): id kept as the legacy
+    // "cascade-reactor" because build/tests reference it; the
+    // student-facing title/subtitle name the actual unit.
     id: "cascade-reactor",
     unit: 300,
-    title: "Jacketed Reactor — Cascade",
-    subtitle: "TIC-201 master · TIC-202 jacket slave · CAS mode",
+    title: "Distillation Column — Interacting Loops",
+    subtitle: "TIC-301 top · TIC-302 bottom · interacting loops",
     page: null,
     available: false,
     heats: [],
