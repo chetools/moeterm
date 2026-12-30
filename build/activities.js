@@ -8,8 +8,22 @@ import { HEATS, finalSp, peakSp, finalStepT, peakStepT }
 // target (finalError/settle); peakTarget drives the label and Best
 // Recovery. Explicit step instants travel with the registry so the
 // console never parses them back out of the schedule string.
+// 7-step interactive (2026-12-30): R1 manual ideal, R2 set-and-run
+// P-only ideal, R3 set-and-run PI ideal (same SP schedule as R1 so
+// only the controller changes), R4 manual lagged S-curve valve.
+// label stays the pinned peak->close form; shortLabel is the
+// console step name; mode/valve mirror tank-core HEATS.
+const TANK_SHORT = {
+  1: "R1 · Manual Ideal 45s",
+  2: "R2 · Auto P-Only Ideal 45s",
+  3: "R3 · Auto PI Ideal 45s",
+  4: "R4 · Manual Lagged 45s",
+};
 const tankHeats = Object.values(HEATS).map((def) => ({
   heat: def.heat,
+  mode: def.mode,
+  valve: def.valve,
+  shortLabel: TANK_SHORT[def.heat],
   label: `Round ${def.heat} · to ${peakSp(def.heat)}%, ` +
     `then down to ${finalSp(def.heat)}%`,
   target: finalSp(def.heat),
@@ -20,17 +34,18 @@ const tankHeats = Object.values(HEATS).map((def) => ({
   h0: def.h0,
   // Human-readable SP schedule for standby/console disclosure.
   // Targets and the step WINDOW are disclosed; the exact first-step
-  // instant inside 3-15 s is randomized per heat (config.stepDelay,
-  // Amendments A2/A3) and is not announced. Later steps are at
-  // fixed, disclosed instants.
-  // Bold-step schedules (2026-12-30 overhaul): all rounds 75 s,
-  // steps at 5 (randomized 3-15 live)/24/43/60 s; strings mirror
-  // tank-core HEATS exactly.
-  schedule: def.heat === 1
-    ? "start 30% → 55% sometime 3–15 s after the start → 35% at 24 s → 60% at 43 s → down to 42% at 60 s"
+  // instant inside 3-6 s is randomized per round (config.stepDelay)
+  // and is not announced. Later steps are at fixed, disclosed
+  // instants. All rounds 45 s; strings mirror tank-core HEATS
+  // exactly (R1-R3: 30->55@~4->35@16->60@28->42@37; R4:
+  // 40->68@~4->48@16->75@28->55@37).
+  schedule: def.heat === 4
+    ? "start 40% → 68% sometime 3–6 s after the start → 48% at 16 s → 75% at 28 s → down to 55% at 37 s · real lagged valve — brake early"
     : def.heat === 2
-      ? "start 40% → 68% sometime 3–15 s after the start → 48% at 24 s → 75% at 43 s → down to 55% at 60 s"
-      : "start 50% → 78% sometime 3–15 s after the start → 58% at 24 s → 85% at 43 s → down to 65% at 60 s",
+      ? "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s · set Kc, then run — P-only leaves a steady-state offset"
+      : def.heat === 3
+        ? "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s · set Kc + τI, then run — integral action erases the offset"
+        : "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s",
 }));
 
 export const ACTIVITIES = [
@@ -38,7 +53,7 @@ export const ACTIVITIES = [
     id: "tank-level",
     unit: 100,
     title: "Tank Level Control",
-    subtitle: "Manual control of LIC-101 · Rounds 1–3 · Overflow ends that student's round",
+    subtitle: "LIC-101 · R1 Manual Ideal → R2 Auto P-Only → R3 Auto PI → R4 Manual Lagged · 45 s each · Overflow ends that student's round",
     page: "tank.html",
     available: true,
     heats: tankHeats,
@@ -78,29 +93,31 @@ export const ACTIVITIES = [
     id: "disturbance-rejection",
     unit: 110,
     title: "Disturbance Rejection",
-    subtitle: "Hold 60% while the drain changes · Rounds 1–2 · Overflow ends that student's round",
+    subtitle: "Hold 60% while the drain changes · R1 Measured Drain 45s → R2 Unmeasured Drain 45s · Overflow ends that student's round",
     page: "unit110.html",
     available: true,
     // SP fixed 60; target = closing SP. finalStepT = nominal last
-    // disturbance (actual jittered instant travels in config);
-    // finalK drives the Smoothest holding gate. Score differs from
-    // Unit 100: 1000 - 3.5*softIAE - 0.20*travel (charges scaled
-    // up when the rounds were trimmed 95/95/115 s -> 55/60 s,
-    // 2026-12-29; must match unit110-core SCORE/TRAVEL_CHARGE).
-    // settleSlack stays 6: it covers the +-6 s event jitter vs
-    // nominal finalStepT, which did not change.
-    scoreCharge: 3.5, travelCharge: 0.20, settleSlack: 6,
+    // disturbance (actual +-2 s jittered instant travels in
+    // config); finalK drives the Smoothest holding gate. Score:
+    // 1000 - 4.5*softIAE - 0.20*travel (45 s 3-plateau rounds,
+    // 2026-12-30; must match unit110-core SCORE/TRAVEL_CHARGE —
+    // unit110.test.mjs pins heats/events/charges to the core).
+    // settleSlack stays 6 s of recovery-window slack after the
+    // nominal final disturbance.
+    scoreCharge: 4.5, travelCharge: 0.20, settleSlack: 6,
     heats: [
-      { heat: 1, label: "Round 1 · drain measured (amber HV-102)",
-        target: 60, peakTarget: 60, finalStepT: 42, peakStepT: 42,
-        duration: 55, h0: 60, finalK: 1.15, measured: true,
-        events: [[8, 1.30], [26, 0.72], [42, 1.15]],
-        schedule: "hold 60% · drain changes ~8 s, ~26 s, ~42 s (amber HV-102 names it)" },
-      { heat: 2, label: "Round 2 · drain not shown — listen to the drips",
-        target: 60, peakTarget: 60, finalStepT: 43, peakStepT: 43,
-        duration: 60, h0: 60, finalK: 0.85, measured: false,
-        events: [[8, 0.65], [25, 1.28], [43, 0.85]],
-        schedule: "hold 60% · drain changes ~8 s, ~25 s, ~43 s (listen to the drips, watch them fall)" },
+      { heat: 1, label: "Round 1 · Measured Drain 45s (amber HV-102)",
+        shortLabel: "R1 · Measured Drain 45s",
+        target: 60, peakTarget: 60, finalStepT: 28, peakStepT: 28,
+        duration: 45, h0: 60, finalK: 0.72, measured: true,
+        events: [[12, 1.30], [28, 0.72]],
+        schedule: "hold 60% · drain surge ~12 s, then low drain ~28 s (amber HV-102 names it)" },
+      { heat: 2, label: "Round 2 · Unmeasured Drain 45s — listen to the drips",
+        shortLabel: "R2 · Unmeasured Drain 45s",
+        target: 60, peakTarget: 60, finalStepT: 28, peakStepT: 28,
+        duration: 45, h0: 60, finalK: 0.68, measured: false,
+        events: [[12, 1.32], [28, 0.68]],
+        schedule: "hold 60% · drain surge ~12 s, then low drain ~28 s (listen to the drips, watch them fall)" },
     ],
     board: {
       sortBy: "rank", sortDir: "desc", plot: "dual",
@@ -127,7 +144,7 @@ export const ACTIVITIES = [
     id: "pi-tuning",
     unit: 200,
     title: "PI Controller Tuning",
-    subtitle: "Stage 1 P-only (find Ku) → Manual PI → IMC starter · submit your best Kc + \u03c4I, beat autotune, then unleash the Final Boss: MPC",
+    subtitle: "Stage 1 Lagged P-Only → Stage 2 Manual PI → Stage 3 IMC Fine-Tune → Stage 4 Showdown · submit your best Kc + \u03c4I, then the instructor unleashes the Final Boss: MPC",
     // Student page built (pi-tuning.html); heats[] empty: the two
     // EVALUATION tests live under experiment.tests, not timed heats.
     // UNLOCKED 2026-12-28 (v3.3.0, user go after finish+audit;
@@ -141,13 +158,19 @@ export const ACTIVITIES = [
         { id: "dist", label: "Test 2 · drain disturbance at SP 60%: drain ×0.62 at 14 s, back to normal at 48 s, ×1.25 at 68 s", duration: 90 },
       ],
       phases: ["experiment", "submit", "reveal", "rematch"],
-      // 3-act experiment flow (2026-12-30 overhaul): Stage 1
-      // lagged P-only to find Ku, Stage 2 Manual PI, Stage 3 IMC
-      // starter values; MPC stays locked until the explicit
-      // "Unleash Final Boss: MPC" step in Reveal (Rematch MPC
-      // benchmark gated the same way).
-      stages: ["p-only", "manual-pi", "imc-starter"],
-      finalBoss: "mpc-unleash-in-reveal",
+      // 4 instructor-armable stages (7-step interactive,
+      // 2026-12-30): ids/labels mirror pi-tuning-core U200_STAGES
+      // exactly. Console arms a stage by writing heat = stage
+      // 1-4 + roundState (experiment/submit Stages 1-3, reveal
+      // Stage 4) + finalBoss=false; MPC stays locked until the
+      // instructor's explicit "Unleash Final Boss: MPC" button
+      // in Stage 4 writes finalBoss=true.
+      stages: ["p-only", "manual-pi", "imc-fine-tune", "showdown"],
+      stageLabels: ["Stage 1 · Lagged P-Only (find Ku)",
+        "Stage 2 · Lagged Manual PI",
+        "Stage 3 · IMC Starter + Fine-Tune",
+        "Stage 4 · Showdown"],
+      finalBoss: "instructor-unleash-stage4",
       kcRange: [0, 30], tauIRange: [3, 180],
       autotune: { kc: 8, tauI: 8 },
       combinedScoreMax: 2000,

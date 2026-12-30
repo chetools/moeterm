@@ -423,13 +423,15 @@
             <span class="howto-hint">Read before your instructor arms it — the countdown is only 5 seconds</span></summary>
           <ul>
             <li><b>Objective:</b> follow the red target (SP) with the
-              level (PV). Every round is 75 s with four bold moves.
-              Round 1: 30% &rarr; 55% &rarr; 35% &rarr; 60%
-              &rarr; down to 42%. Round 2: 40% &rarr; 68% &rarr;
-              48% &rarr; 75% &rarr; down to 55%. Round 3: 50%
-              &rarr; 78% &rarr; 58% &rarr; 85% &rarr; down to 65%.
-              First step lands 3–15 s in; then steps at 24 s and
-              43 s (the peak); closing down-step at 60 s.</li>
+              level (PV). Four rounds, 45 s each, four bold moves.
+              Rounds 1–3 share one schedule: 30% &rarr; 55% &rarr;
+              35% &rarr; 60% &rarr; down to 42% — only the
+              controller changes (Round 1 manual, Round 2 P-only
+              auto, Round 3 PI auto). Round 4 is manual again on a
+              bolder schedule: 40% &rarr; 68% &rarr; 48% &rarr;
+              75% &rarr; down to 55%. First step lands 3–6 s in;
+              then steps at 16 s and 28 s (the peak); closing
+              down-step at 37 s.</li>
             <li><b>Valve % is not level %.</b> The valve sets inflow;
               the drain grows as the level rises. Holding steady
               takes less valve than the level number, and a higher
@@ -449,15 +451,23 @@
               Finishers rank above overflowed players; among those,
               surviving longer ranks higher.</li>
             <li><b>Score:</b> start at 1000. Inside &plusmn;2% of target
-              is free. Outside, you lose 0.9 points for each % beyond
-              the band, for each second — score = 1000 &minus; 0.9
-              &times; error area, never below 0. Fast <em>and</em>
+              is free. Outside, you lose points for each % beyond
+              the band, for each second — score = 1000 &minus;
+              (round charge) &times; error area, never below 0.
+              The charge is set per round so a good run lands in
+              the same range every round. Fast <em>and</em>
               careful wins.</li>
-            <li><b>Rounds 2–3: the valve lags.</b> Round 1 is instant, so
-              you can learn the controls. After that the stem takes
-              about 6 s to catch your slider; the screen shows both.
-              Brake much earlier — you can't stop at the last
-              instant.</li>
+            <li><b>Rounds 2–3: set-and-run auto.</b> You set the
+              controller (Round 2: K<sub>c</sub> only; Round 3:
+              K<sub>c</sub> + &tau;<sub>I</sub>), press Run, and
+              watch — no mid-run tweaking. Iterate, then submit
+              your best. P-only parks off target (steady-state
+              offset); integral action in Round 3 erases it. The
+              valve is still instant in Rounds 1–3.</li>
+            <li><b>Round 4: the valve lags.</b> The stem now takes
+              seconds to catch your slider, S-curve style; the
+              screen shows demand and actual stem. Brake much
+              earlier — you can't stop at the last instant.</li>
             <li><b>Enter on time.</b> Join a round late and you're
               charged as if your level sat at the start while the
               target moved — waiting outside can't beat playing from
@@ -489,9 +499,9 @@
                   also score 500+, be settled at least 5 s before the
                   end, finish in the band, and finish at a setting
                   that holds the level steady.</li>
-                <li><b>Best Recovery:</b> from the peak step (43 s),
-                  cross upward through 5 points above the peak target
-                  (65 / 80 / 90%), then get back into the band and
+              <li><b>Best Recovery:</b> from the peak step (28 s),
+                cross upward through 5 points above the peak target
+                (65% in Rounds 1–3, 80% in Round 4), then get back into the band and
                   finish there, no overflow. Highest peak survived
                   wins; score at least 300. Taking this forfeits
                   Fastest Settle and Least Overshoot.</li>
@@ -523,12 +533,15 @@
             <li><b>Actuator lag:</b> the stem travels after your
               slider — starts slowly, gathers speed, eases in. Move
               early; you cannot brake at the last instant.</li>
-            <li><b>Round 1 (55 s)</b> the amber HV-102 box names
-              the drain, and the chart plots the reference drain
-              flow q<sub>ref</sub>(t). <b>Round 2 (60 s)</b> HV-102
-              is not named — listen to the drips and watch them
-              fall: faster and louder means the drain is more open.</li>
-            <li><b>Score</b> = 1000 &minus; 3.5 &times; error area
+            <li><b>Round 1 · Measured Drain (45 s)</b> the amber
+              HV-102 box names the drain, and the chart plots the
+              reference drain flow q<sub>ref</sub>(t).
+              <b>Round 2 · Unmeasured Drain (45 s)</b> HV-102 is
+              not named — listen to the drips and watch them fall:
+              faster and louder means the drain is more open. Both
+              rounds: calm drain, a surge at about 12 s, then a
+              restricted drain from about 28 s.</li>
+            <li><b>Score</b> = 1000 &minus; 4.5 &times; error area
               (beyond &plusmn;2%) &minus; 0.20 &times; valve travel.
               Smooth trims beat slamming.</li>
             <li><b>Awards:</b> Round Winner, Fastest Recovery (back
@@ -540,23 +553,25 @@
         <details class="howto">
           <summary><h3>Unit 200 — how to play</h3></summary>
           <ul>
-            <li><b>Three stages, then submit.</b> Stage 1: P-only —
-              one knob (K<sub>c</sub>). Crank it up: the offset
-              shrinks, then the actuator lag makes the level ring.
-              Find K<sub>u</sub>, where the ringing never settles.
-              Stage 2: Manual PI — add integral action
-              (&tau;<sub>I</sub>) to kill the offset. Stage 3: IMC
-              starting values, a model-based first guess to beat.</li>
+            <li><b>Four stages, armed by your instructor.</b>
+              Stage 1: Lagged P-only — one knob (K<sub>c</sub>).
+              Crank it up: the offset shrinks, then the actuator
+              lag makes the level ring. Find K<sub>u</sub>, where
+              the ringing never settles. Stage 2: Manual PI — add
+              integral action (&tau;<sub>I</sub>) to kill the
+              offset. Stage 3: IMC starting values, a model-based
+              first guess to fine-tune. Stage 4: the Showdown.</li>
             <li><b>Submit your best</b> K<sub>c</sub> +
               &tau;<sub>I</sub> pair. It is scored on a setpoint-step
               test and a drain-disturbance test (1000 points each).
               Overflow scores zero on that test.</li>
-            <li><b>Reveal:</b> see how the class did against
-              autotune — then, only when your instructor says so,
-              <b>Unleash Final Boss: MPC</b>. The MPC plans ahead
-              with a model of the tank; it sees only the current
-              target, never future steps or the hidden drain.
-              The Rematch MPC benchmark unlocks the same way.</li>
+            <li><b>Stage 4 · Showdown:</b> the room's top submitted
+              tuning races Autotuned PI — then, only when your
+              instructor unleashes it, the <b>Final Boss: MPC</b>
+              joins the race. The MPC plans ahead with a model of
+              the tank; it sees only the current target, never
+              future steps or the hidden drain. The Rematch MPC
+              benchmark unlocks the same way.</li>
             <li><b>Math &amp; Optimization</b> panel on the Unit 200
               page explains the PI equation, the IMC starting
               values, and how MPC optimizes — open it any time.</li>
