@@ -15,9 +15,9 @@ p = d.drainSoundParams(1.0);
 check("k=1.00 normal", near(p.rate, 105, 1) && near(p.volume, 0.99, 0.02));
 // Scheduled k=1.28/1.30 must not saturate at the ceiling.
 check("k=1.28/1.30 distinct, unsaturated",
-  d.drainSoundParams(1.28).rate < d.drainSoundParams(1.30).rate &&
-  d.drainSoundParams(1.30).rate < 240 &&
-  d.drainSoundParams(1.28).volume < d.drainSoundParams(1.30).volume);
+  d.drainSoundParams(1.30).rate < d.drainSoundParams(1.32).rate &&
+  d.drainSoundParams(1.32).rate < 240 &&
+  d.drainSoundParams(1.30).volume < d.drainSoundParams(1.32).volume);
 check("clamp low", d.drainSoundParams(0.3).rate === 36 &&
   d.drainSoundParams(0.3).volume === 0.22);
 check("clamp high", d.drainSoundParams(1.6).rate === 240 &&
@@ -37,22 +37,23 @@ const r2 = d.drainSoundParams(1.1).rate / d.drainSoundParams(1.0).rate;
 check("exponential rate", near(r1, r2, 1e-9));
 
 // kAt: baseline 1 before first event, steps at events.
-// (Trimmed Round 1 schedule; k=1.30 now below the 1.35 clamp.)
-const ev = [[8, 1.30], [26, 0.72], [42, 1.15]];
+// (45 s 3-plateau Round 1 schedule; k=1.30 below 1.35 clamp.)
+const ev = [[12, 1.30], [28, 0.72]];
 check("kAt baseline/step", d.drainKAt(ev, 0) === 1 &&
-  d.drainKAt(ev, 7.9) === 1 && d.drainKAt(ev, 8) === 1.30 &&
-  d.drainKAt(ev, 30) === 0.72 && d.drainKAt([], 10) === 1);
+  d.drainKAt(ev, 11.9) === 1 && d.drainKAt(ev, 12) === 1.30 &&
+  d.drainKAt(ev, 27.9) === 1.30 && d.drainKAt(ev, 28) === 0.72 &&
+  d.drainKAt([], 10) === 1);
 
 // q_ref mirror: identical to unit110-core, and params driven
 // from q_ref equal params driven from k.
-check("qRefAt mirrors core", [0, 7.9, 8, 30, 50].every((t) =>
+check("qRefAt mirrors core", [0, 11.9, 12, 28, 45].every((t) =>
   near(d.qRefAt(ev, t), core.qRefAt(ev, t), 1e-12)));
 check("params from q_ref == params from k",
-  near(d.drainSoundParamsForQRef(d.qRefAt(ev, 10)).rate,
+  near(d.drainSoundParamsForQRef(d.qRefAt(ev, 20)).rate,
     d.drainSoundParams(1.30).rate, 1e-9));
 // Phase schedule identical to core nextDrainImpact.
 check("impact phase == core nextDrainImpact",
-  [0, 3.3, 8, 12.7, 30, 44].every((t) =>
+  [0, 3.3, 12, 20.7, 28, 44].every((t) =>
     near(d.nextDrainImpactElapsed(ev, t), core.nextDrainImpact(ev, t), 1e-9)));
 
 // Scheduler with a fake clock: no drips during countdown, first
@@ -96,7 +97,7 @@ const sched = d.createDrainScheduler({
   onDrip: (x) => drips.push(x),
 });
 check("start accepts round", sched.start({
-  startAtMs: 5000, endAtMs: 5000 + 55000, events: ev }) === true);
+  startAtMs: 5000, endAtMs: 5000 + 45000, events: ev }) === true);
 clock.advanceTo(4999);
 check("no impact lands during countdown (lookahead only schedules)",
   drips.every((x) => x.atMs >= 5000));
@@ -105,13 +106,13 @@ check("first drip phase-anchored at startAt, baseline k=1",
   drips.length === 1 && drips[0].atMs === 5000 &&
   drips[0].elapsedSec === 0 && drips[0].index === 0 && drips[0].k === 1 &&
   near(drips[0].rate, d.drainSoundParams(1).rate, 1e-9));
-clock.advanceTo(5000 + 8000);    // up to first event at 8 s
-const baseline = drips.filter((x) => x.elapsedSec < 8);
+clock.advanceTo(5000 + 12000);   // up to first event at 12 s
+const baseline = drips.filter((x) => x.elapsedSec < 12);
 const spacing = baseline[1].atMs - baseline[0].atMs;
 check("baseline spacing = 60/rate",
   near(spacing, 60000 / d.drainSoundParams(1).rate, 1));
-clock.advanceTo(5000 + 12000);   // past the k=1.30 event
-const fast = drips.filter((x) => x.elapsedSec >= 8);
+clock.advanceTo(5000 + 20000);   // into the k=1.30 surge plateau
+const fast = drips.filter((x) => x.elapsedSec >= 12);
 check("event steps rate+volume up (unsaturated k=1.30)", fast.length > 0 &&
   fast.every((x) => x.k === 1.30 &&
     near(x.rate, d.drainSoundParams(1.30).rate, 1e-9) && x.rate < 240 &&
@@ -123,7 +124,7 @@ check("impacts on deterministic phase schedule", drips.every((x, i) =>
     d.nextDrainImpactElapsed(ev, drips[i - 1].elapsedSec), 1e-9)));
 const beforeStop = drips.length;
 sched.stop();
-clock.advanceTo(5000 + 60000);
+clock.advanceTo(5000 + 50000);
 check("stop silences scheduler", drips.length === beforeStop &&
   sched.running === false);
 // Self-stop at endAt.
@@ -142,18 +143,18 @@ check("invalid round rejected",
   sched2.running === false);
 // Joining mid-round (console reload): drips start immediately at
 // the current k, not from the baseline.
-const clock3 = fakeClock(5000 + 12000);
+const clock3 = fakeClock(5000 + 20000);
 const drips3 = [];
 const sched3 = d.createDrainScheduler({
   now: clock3.now, setTimer: clock3.setTimer,
   clearTimer: clock3.clearTimer, onDrip: (x) => drips3.push(x),
 });
-sched3.start({ startAtMs: 5000, endAtMs: 5000 + 55000, events: ev });
+sched3.start({ startAtMs: 5000, endAtMs: 5000 + 45000, events: ev });
 check("mid-round join: no immediate off-phase drip", drips3.length === 0);
-clock3.advanceTo(5000 + 13000);
+clock3.advanceTo(5000 + 21000);
 check("mid-round join lands on next phase impact at current k",
   drips3.length >= 1 && drips3[0].k === 1.30 &&
-  near(drips3[0].elapsedSec, d.nextDrainImpactElapsed(ev, 12), 1e-9));
+  near(drips3[0].elapsedSec, d.nextDrainImpactElapsed(ev, 20), 1e-9));
 // Hard stop before the lookahead window: nothing is emitted.
 const clock4 = fakeClock(0);
 const drips4 = [];
@@ -175,7 +176,7 @@ const sched5 = d.createDrainScheduler({
   now: clock5.now, setTimer: clock5.setTimer,
   clearTimer: clock5.clearTimer, onDrip: (x) => drips5.push(x),
 });
-sched5.start({ startAtMs: 0, endAtMs: 55000, events: ev });
+sched5.start({ startAtMs: 0, endAtMs: 45000, events: ev });
 clock5.advanceTo(2000);
 const preSleep = drips5.length;
 clock5.jumpTo(22000); // slept 20 s; pending timer fires late, once
