@@ -1717,21 +1717,18 @@
   body:has(#phasePill.running) #connStatus { margin-top: .15rem; font-size: .75rem; }
   body:has(#phasePill.running) .tank-footer { display: none; }
 
-  /* Math & Ideal-Valve Bridge (playtest overhaul): right-side
-     column on wide screens so the trend still dominates; below
-     1100px it stacks under the valve row. Panel scrolls inside
-     itself — it must never squeeze tank/trend at 1366x768. */
+  /* Math panel (7-step): slim collapsible right-side column
+     (~272px) so the trend still dominates at 1366x768; below
+     1100px it stacks under the valve row. Stage-focused: only
+     the current round's equations + intuition, earlier ones in
+     the 'Equations so far' drawer. Panel scrolls inside itself
+     — it must never squeeze tank/trend or scroll the page. */
   .math-bridge { background: #f7f7f7; border: 1px solid #b5b5b5;
     border-radius: 3px; padding: .6rem .75rem; min-height: 0;
     overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; }
   .math-bridge h2 { font-size: .8rem; font-weight: 900; margin: 0;
     letter-spacing: .06em; text-transform: uppercase; color: #111; }
   .math-bridge p { margin: 0; font-size: .82rem; line-height: 1.35; color: #222; }
-  .mb-tabs { display: flex; gap: .35rem; flex: 0 0 auto; }
-  .mb-tab { flex: 1; padding: .4rem .2rem; font-size: .76rem; font-weight: 900;
-    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
-    cursor: pointer; }
-  .mb-tab[aria-selected="true"] { background: #111; color: #fff; }
   .mb-eq { background: #fff; border: 1px solid #b5b5b5; border-left: 5px solid #1455a5;
     border-radius: 3px; padding: .45rem .6rem; font-size: 1.02rem;
     font-weight: 900; color: #111; text-align: center; }
@@ -1740,20 +1737,41 @@
     align-items: center; gap: .45rem; font-size: .8rem; font-weight: 800; }
   .mb-ctl output { text-align: right; font-variant-numeric: tabular-nums; }
   .mb-ctl input[type="range"] { --slider-h: 30px; --thumb-w: 24px; width: 100%; }
-  #mbTrend { width: 100%; height: 94px; flex: 0 0 auto; display: block;
-    background: #fff; border: 1px solid #c9c9c9; }
-  .mb-read { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .4rem; }
-  .mb-read > div { background: #fff; border: 1px solid #b5b5b5; border-radius: 3px;
-    padding: .3rem .45rem; }
-  .mb-read .lbl { font-size: .6rem; font-weight: 900; letter-spacing: .08em;
-    color: #4d4d4d; text-transform: uppercase; }
-  .mb-read .val { font-size: 1.05rem; font-weight: 900; color: #111; }
   .mb-note { background: #fdf3e0; border: 1px solid #b7791f; border-radius: 3px;
     padding: .4rem .55rem; font-size: .82rem; font-weight: 700; color: #5c3d00; }
   .math-bridge [hidden] { display: none !important; }
+  .mb-head { display: flex; align-items: center; justify-content: space-between;
+    gap: .5rem; flex: 0 0 auto; }
+  .mb-collapse { padding: .18rem .55rem; font-size: .78rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    cursor: pointer; }
+  .mb-body { display: flex; flex-direction: column; gap: .35rem; min-height: 0; }
+  .mb-stage h3 { font-size: .82rem; font-weight: 900; margin: 0 0 .3rem; color: #111; }
+  .mb-stage .mb-eq { margin: .3rem 0; font-size: .95rem; }
+  .mb-drawer { border: 1px solid #b5b5b5; border-radius: 3px; background: #fff;
+    padding: .35rem .55rem; font-size: .8rem; }
+  .mb-drawer summary { font-weight: 900; cursor: pointer; color: #111; }
+  .mb-drawer .mb-eq { font-size: .85rem; margin: .3rem 0; }
+  .practice-bar { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap;
+    font-size: .78rem; font-weight: 800; }
+  .practice-bar button { padding: .2rem .5rem; font-weight: 900; background: #fff;
+    color: #111; border: 2px solid #111; border-radius: 3px; cursor: pointer; }
+  .practice-bar button[aria-pressed="true"] { background: #111; color: #fff; }
+  /* Set-and-run controls (Rounds 2-3) live in the valve row. */
+  .auto-ctl { display: grid; grid-template-columns: 1fr 1fr auto auto;
+    gap: .45rem .8rem; align-items: center; }
+  .auto-ctl[hidden], .auto-ctl [hidden] { display: none !important; }
+  .auto-ctl .mb-ctl { grid-template-columns: 74px 1fr 46px; }
+  .auto-btn { padding: .5rem .9rem; font-weight: 900; background: #111;
+    color: #fff; border: 2px solid #111; border-radius: 3px; cursor: pointer; }
+  .auto-btn:disabled { opacity: .45; cursor: default; }
+  .auto-btn.submit { background: #0f5a26; border-color: #0f5a26; }
+  .auto-read { grid-column: 1 / -1; font-size: .85rem; font-weight: 700;
+    color: #222; font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) { .auto-ctl { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 1100px) {
     .work, body:has(#phasePill.running) .work {
-      grid-template-columns: 240px minmax(0, 1fr) 302px; }
+      grid-template-columns: 240px minmax(0, 1fr) 272px; }
     /* Panel spans both rows; valve row stops at column 3 so the
        panel gets full work height and never scrolls at 768 tall. */
     .math-bridge { grid-column: 3; grid-row: 1 / 3; }
@@ -1783,7 +1801,7 @@
 <main>
   <div class="unit-bar">
     <h1>Unit 100 — Tank Level Control</h1>
-    <span class="sub">Manual operation · LIC-101 in MAN · Overflow ends that student's round</span>
+    <span class="sub" id="unitSub">Round 1 · Manual, ideal valve · Overflow ends that student's round</span>
     <span class="pill" id="phasePill">STANDBY</span>
     <span class="pill" id="clockPill">—</span>
     <div class="score-box"><div class="lbl">Score</div><div class="val" id="scoreVal">1000</div></div>
@@ -1816,9 +1834,10 @@
     <p><b>Valve % is not level %.</b> Inflow vs drain: drain grows
     with level. Holding takes less valve than the level number.
     Still rising = too open; falling = too closed.</p>
-    <p><b>Rounds 2–3: the valve lags.</b> Round 1 is instant; after
-    that the stem (OP) takes ~6 s to catch your slider, so brake
-    much earlier.</p>
+    <p><b>Four rounds.</b> R1 manual, instant valve. R2/R3 set-and-run:
+    pick K<sub>c</sub> (and τ<sub>I</sub> in R3), press Run, watch the
+    45 s play back, iterate, submit your best. R4 manual again — but
+    the real valve lags (actuator lag), so brake much earlier.</p>
     <p><b>Rush, then brake.</b> Open wide, ease back before the red
     target, trim to hold. Brake late and you overflow. Touching
     100% ends your round.</p>
@@ -1826,7 +1845,7 @@
     the drain pull it down, reopen to brake.</p>
     <p><b>Moving early is allowed — only just early:</b>
     seconds before a step. Earlier costs points. First step lands
-    3–15 s in — be ready.</p>
+    a few seconds in — be ready.</p>
     </div>
   </details>
 
@@ -1906,67 +1925,103 @@
     </section>
 
 
-    <aside class="math-bridge" aria-label="Math and ideal-valve bridge">
-      <h2>Math Bridge — why calculus?</h2>
-      <div class="mb-tabs" role="tablist" aria-label="Math bridge steps">
-        <button class="mb-tab" id="mbTab1" role="tab" aria-selected="true">1 · The rule</button>
-        <button class="mb-tab" id="mbTab2" role="tab" aria-selected="false">2 · P-only</button>
-        <button class="mb-tab" id="mbTab3" role="tab" aria-selected="false">3 · PI</button>
+    <aside class="math-bridge" id="mathPanel" aria-label="Math panel">
+      <div class="mb-head">
+        <h2 id="mbTitle">Math — Round 1</h2>
+        <button class="mb-collapse" id="mbCollapse" aria-expanded="true"
+          aria-controls="mbBody">Hide</button>
       </div>
+      <div class="mb-body" id="mbBody">
+        <div class="practice-bar" id="practiceBar" hidden>
+          <span>Practice:</span>
+          <button type="button" data-practice="1" aria-pressed="true">R1</button>
+          <button type="button" data-practice="2" aria-pressed="false">R2</button>
+          <button type="button" data-practice="3" aria-pressed="false">R3</button>
+          <button type="button" data-practice="4" aria-pressed="false">R4</button>
+        </div>
 
-      <div class="mb-step" id="mbStep1">
-        <p>One friendly rule runs your tank. <b>h</b> = level;
-        <b>dh/dt</b> = “how fast h is changing right now”:</p>
-        <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
-        <p>Tap beats drain → rises; drain wins → falls; equal →
-        holds. <b>Calculus</b> adds up tiny changes; an <b>ODE</b>
-        is a rule for the rate, stepped in tiny slices.</p>
-        <div class="mb-ctl"><label for="mbIn">Inflow %/s</label>
-          <input type="range" id="mbIn" min="0" max="10" step="0.5" value="6">
-          <output id="mbInVal">6.0</output></div>
-        <div class="mb-ctl"><label for="mbOut">Outflow %/s</label>
-          <input type="range" id="mbOut" min="0" max="10" step="0.5" value="4">
-          <output id="mbOutVal">4.0</output></div>
-        <p class="mb-note" id="mbRate">dh/dt = +2.0 %/s — level rising.</p>
-      </div>
+        <div class="mb-stage" data-stage="1">
+          <h3>Round 1 · You are the controller</h3>
+          <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
+          <div class="mb-eq">e = SP − PV</div>
+          <p><b>h</b> is the level and <b>dh/dt</b> is how fast it is
+          changing right now. Tap beats drain, level rises; drain
+          wins, it falls; equal, it holds — that rate rule, stepped
+          in tiny slices, is an ODE.</p>
+        </div>
 
-      <div class="mb-step" id="mbStep2" hidden>
-        <p>Let a controller drive an <b>ideal valve</b> (instant,
-        like Round 1), target 40% → 65%. <b>P-only</b>: OP grows
-        with <b>K<sub>c</sub> × error</b>.</p>
-        <div class="mb-ctl"><label for="mbKcP">K<sub>c</sub></label>
-          <input type="range" id="mbKcP" min="0.4" max="3" step="0.1" value="1.2">
-          <output id="mbKcPVal">1.2</output></div>
-      </div>
+        <div class="mb-stage" data-stage="2" hidden>
+          <h3>Round 2 · P-only control</h3>
+          <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · e</div>
+          <p>The controller opens the valve in proportion to the
+          error <b>e</b>. Holding a higher level needs a permanently
+          higher OP than bias, so a leftover error must stay to
+          supply it — the level parks below SP. That gap is
+          <b>proportional offset</b>: bigger K<sub>c</sub> shrinks
+          it, nothing in P-only erases it.</p>
+        </div>
 
-      <div class="mb-step" id="mbStep3" hidden>
-        <p>Add <b>integral action</b>: remember past error and keep
-        nudging while any remains. <b>τ<sub>I</sub></b> = reset time
-        (s/repeat); smaller = faster nudging.</p>
-        <div class="mb-ctl"><label for="mbKcI">K<sub>c</sub></label>
-          <input type="range" id="mbKcI" min="0.4" max="3" step="0.1" value="1.2">
-          <output id="mbKcIVal">1.2</output></div>
-        <div class="mb-ctl"><label for="mbTauI">τ<sub>I</sub> s/rep</label>
-          <input type="range" id="mbTauI" min="4" max="30" step="1" value="12">
-          <output id="mbTauIVal">12</output></div>
-      </div>
+        <div class="mb-stage" data-stage="3" hidden>
+          <h3>Round 3 · PI control</h3>
+          <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · (e + (1/τ<sub>I</sub>)∫e dt)</div>
+          <p>Integral action remembers past error: while any error
+          remains, the ∫e term keeps nudging OP until the offset
+          is gone. <b>τ<sub>I</sub></b> is the reset time
+          (s/repeat) — smaller nudges faster, too small overshoots.</p>
+        </div>
 
-      <canvas id="mbTrend" role="img" aria-label="Ideal-valve demo trend: level against the 65 percent target" hidden></canvas>
-      <div class="mb-read" id="mbRead" hidden>
-        <div><div class="lbl">Target SP</div><div class="val">65%</div></div>
-        <div><div class="lbl">Final level</div><div class="val" id="mbFinal">—</div></div>
-        <div><div class="lbl">Offset</div><div class="val" id="mbOffset">—</div></div>
+        <div class="mb-stage" data-stage="4" hidden>
+          <h3>Round 4 · Actuator lag</h3>
+          <div class="mb-eq">demand → stem (S-curve, τ ≈ 2 s)</div>
+          <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
+          <p>The real stem travels: it starts slowly, gathers speed,
+          then eases in, so where you demand the valve go is not
+          where it is yet. The level keeps moving while you wait —
+          brake early, before the target, not at it.</p>
+        </div>
+
+        <details class="mb-drawer" id="mbDrawer">
+          <summary>Equations so far</summary>
+          <div data-sofar="1">
+            <p><b>R1</b> — the tank rule:</p>
+            <div class="mb-eq">dh/dt = inflow − outflow · e = SP − PV</div>
+          </div>
+          <div data-sofar="2" hidden>
+            <p><b>R2</b> — P-only (offset stays):</p>
+            <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · e</div>
+          </div>
+          <div data-sofar="3" hidden>
+            <p><b>R3</b> — PI (integral erases offset):</p>
+            <div class="mb-eq">OP = bias + (K<sub>c</sub>/10) · (e + (1/τ<sub>I</sub>)∫e dt)</div>
+          </div>
+          <div data-sofar="4" hidden>
+            <p><b>R4</b> — actuator lag:</p>
+            <div class="mb-eq">demand → stem, S-curve τ ≈ 2 s, ≤10%/s</div>
+          </div>
+        </details>
       </div>
-      <p class="mb-note" id="mbVerdict" hidden></p>
     </aside>
 
     <section class="valve-row" aria-label="Valve control">
       <div class="valve-head">
         <span class="t">LIC-101 Output — LV-101</span>
-        <span class="mode">MANUAL · ARROWS ±1% · SHIFT ±5% · DRAG/CLICK TRACK</span>
+        <span class="mode" id="valveMode">MANUAL · ARROWS ±1% · SHIFT ±5% · DRAG/CLICK TRACK</span>
         <span class="op" id="opVal">—%</span>
       </div>
-      <div class="valve-ctl">
+      <div class="auto-ctl" id="autoCtl" hidden>
+        <div class="mb-ctl"><label for="autoKc">K<sub>c</sub> gain</label>
+          <input type="range" id="autoKc" min="0.2" max="6" step="0.1" value="1.2"
+            aria-label="Controller gain Kc, 0.2 to 6">
+          <output id="autoKcVal">1.2</output></div>
+        <div class="mb-ctl" id="autoTauRow" hidden><label for="autoTauI">τ<sub>I</sub> s/rep</label>
+          <input type="range" id="autoTauI" min="3" max="30" step="1" value="12"
+            aria-label="Reset time tau I, 3 to 30 seconds per repeat">
+          <output id="autoTauIVal">12</output></div>
+        <button type="button" class="auto-btn" id="autoRun">▶ Run 45 s</button>
+        <button type="button" class="auto-btn submit" id="autoSubmit" disabled>Submit best</button>
+        <div class="auto-read" id="autoRead">Set K<sub>c</sub>, press Run — the 45 s round plays back in ~3 s. Iterate, then submit your best score.</div>
+      </div>
+      <div class="valve-ctl" id="valveCtl">
         <button class="step-btn" id="btnMinus" aria-label="Close valve 2 percent" disabled>−2</button>
         <div class="valve-wrap" id="valveWrap">
           <div class="stem-track" aria-hidden="true"><div class="stem-fill"></div><div class="stem-gap"></div></div>
@@ -2017,7 +2072,8 @@ import { createState, advanceTo, applyLateEntry, recomputeLateEntry,
          setValve, spAt, heatDef,
          metrics, statusOf, score, serialize, restore, DEADBAND,
          deriv, validStepDelay, effectiveSteps, uSteady, valveTau,
-         SCORE_CHARGE, simulateIdealValve } from "./tank-core.js";
+         scoreChargeFor, isAutoHeat,
+         simulateIdealAuto } from "./tank-core.js";
 
 const $ = (id) => document.getElementById(id);
 const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
@@ -2025,99 +2081,46 @@ $("roomChip").textContent = `Room · ${room}`;
 const hubHref = `index.html?room=${encodeURIComponent(room)}`;
 $("hubLink").href = hubHref;
 
-// ── Math & Ideal-Valve Bridge (playtest overhaul) ─────────────
-// Self-contained: wired before any Firebase work so the panel
-// works in standby, offline, and during rounds. Bias/steady
-// valve numbers are never shown (simulateIdealValve hides them).
-{
-  const mbTabs = [$("mbTab1"), $("mbTab2"), $("mbTab3")];
-  const mbSteps = [$("mbStep1"), $("mbStep2"), $("mbStep3")];
-  let mbMode = 1; // 1 rule, 2 P-only, 3 PI
-  const drawBridge = () => {
-    const canvas = $("mbTrend");
-    const showSim = mbMode > 1;
-    canvas.hidden = !showSim;
-    $("mbRead").hidden = !showSim;
-    $("mbVerdict").hidden = !showSim;
-    if (!showSim) return;
-    const kc = parseFloat($(mbMode === 2 ? "mbKcP" : "mbKcI").value);
-    const tauI = parseFloat($("mbTauI").value);
-    const r = simulateIdealValve(
-      { mode: mbMode === 2 ? "P" : "PI", kc, tauI });
-    $("mbFinal").textContent = `${r.finalLevel.toFixed(1)}%`;
-    $("mbOffset").textContent =
-      `${r.offset >= 0 ? "" : "+"}${Math.abs(r.offset).toFixed(1)}%` +
-      (r.offset > 0.6 ? " below" : r.offset < -0.6 ? " above" : " ✓");
-    $("mbVerdict").textContent = mbMode === 2
-      ? `P-only parks ${r.offset.toFixed(1)}% below target — the ` +
-        `leftover error holds the valve open. Bigger K_c shrinks ` +
-        `the gap, never closes it. Try step 3.`
-      : Math.abs(r.offset) <= 0.6
-        ? `Integral action erased the offset — remembered error ` +
-          `kept nudging until it vanished.`
-        : `Still ${Math.abs(r.offset).toFixed(1)}% off at 60 s — ` +
-          `try a smaller τ_I (faster nudging).`;
-    // Trace: SP step (red) + level (blue), fixed 30-75% band.
-    const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth, hgt = canvas.clientHeight;
-    if (!w || !hgt) return;
-    canvas.width = w * dpr; canvas.height = hgt * dpr;
-    const g = canvas.getContext("2d");
-    g.scale(dpr, dpr);
-    const X = (t) => 26 + (t / 60) * (w - 34);
-    const Y = (v) => hgt - 16 - ((v - 30) / 45) * (hgt - 26);
-    g.strokeStyle = "#ddd"; g.lineWidth = 1;
-    for (const v of [40, 65]) {
-      g.beginPath(); g.moveTo(X(0), Y(v)); g.lineTo(X(60), Y(v)); g.stroke();
-      g.fillStyle = "#4d4d4d"; g.font = "700 10px system-ui";
-      g.fillText(`${v}%`, 2, Y(v) + 3);
-    }
-    g.strokeStyle = "#b8011c"; g.lineWidth = 2; g.beginPath();
-    g.moveTo(X(0), Y(40)); g.lineTo(X(5), Y(40));
-    g.lineTo(X(5), Y(65)); g.lineTo(X(60), Y(65)); g.stroke();
-    g.strokeStyle = "#1455a5"; g.lineWidth = 2.5; g.beginPath();
-    r.trace.forEach((pt, i) =>
-      i ? g.lineTo(X(pt.t), Y(pt.h)) : g.moveTo(X(pt.t), Y(pt.h)));
-    g.stroke();
-    g.fillStyle = "#1455a5"; g.font = "800 10px system-ui";
-    g.textAlign = "right";
-    g.fillText("level", w - 6, Y(r.finalLevel) - 5);
-    g.textAlign = "left";
-  };
-  const selectBridge = (mode) => {
-    mbMode = mode;
-    mbTabs.forEach((tab, i) =>
-      tab.setAttribute("aria-selected", String(i + 1 === mode)));
-    mbSteps.forEach((step, i) => { step.hidden = i + 1 !== mode; });
-    drawBridge();
-  };
-  mbTabs.forEach((tab, i) =>
-    tab.addEventListener("click", () => selectBridge(i + 1)));
-  const rateText = () => {
-    const inflow = parseFloat($("mbIn").value);
-    const outflow = parseFloat($("mbOut").value);
-    $("mbInVal").textContent = inflow.toFixed(1);
-    $("mbOutVal").textContent = outflow.toFixed(1);
-    const rate = inflow - outflow;
-    $("mbRate").textContent =
-      `dh/dt = ${rate >= 0 ? "+" : ""}${rate.toFixed(1)} %/s — ` +
-      (rate > 0 ? "level rising." : rate < 0 ? "level falling."
-        : "level holding steady.");
-  };
-  $("mbIn").addEventListener("input", rateText);
-  $("mbOut").addEventListener("input", rateText);
-  for (const [id, out, fmt] of [["mbKcP", "mbKcPVal", (v) => v.toFixed(1)],
-      ["mbKcI", "mbKcIVal", (v) => v.toFixed(1)],
-      ["mbTauI", "mbTauIVal", (v) => String(Math.round(v))]]) {
-    $(id).addEventListener("input", () => {
-      $(out).textContent = fmt(parseFloat($(id).value));
-      drawBridge();
-    });
-  }
-  window.addEventListener("resize", drawBridge);
-  rateText();
+// ── Math panel (7-step): slim, collapsible, stage-focused ─────
+// Shows only the current round's 1-2 equations + intuition;
+// earlier rounds collect in the 'Equations so far' drawer.
+// Wired before any Firebase work so it works in standby/offline.
+// Solo practice round buttons show only when no room round is
+// armed/running (in a room the page locks to the armed heat).
+const ROUND_SUB = {
+  1: "Round 1 · Manual, ideal valve · Overflow ends that student's round",
+  2: "Round 2 · Set-and-run P-only · Submit your best score",
+  3: "Round 3 · Set-and-run PI · Submit your best score",
+  4: "Round 4 · Manual, real lagged valve · Overflow ends that student's round",
+};
+let panelHeat = null;
+function syncStagePanel(heatNo) {
+  if (panelHeat === heatNo) return;
+  panelHeat = heatNo;
+  $("mbTitle").textContent = `Math — Round ${heatNo}`;
+  $("unitSub").textContent = ROUND_SUB[heatNo] || ROUND_SUB[1];
+  document.querySelectorAll(".mb-stage").forEach((el) => {
+    el.hidden = +el.dataset.stage !== heatNo;
+  });
+  document.querySelectorAll("[data-sofar]").forEach((el) => {
+    el.hidden = +el.dataset.sofar > heatNo;
+  });
+  document.querySelectorAll("[data-practice]").forEach((btn) => {
+    btn.setAttribute("aria-pressed",
+      String(+btn.dataset.practice === heatNo));
+  });
 }
-
+$("mbCollapse").addEventListener("click", () => {
+  const body = $("mbBody");
+  const show = body.hidden;
+  body.hidden = !show;
+  $("mbCollapse").textContent = show ? "Hide" : "Show";
+  $("mbCollapse").setAttribute("aria-expanded", String(show));
+});
+document.querySelectorAll("[data-practice]").forEach((btn) => {
+  btn.addEventListener("click", () =>
+    setPracticeRound(+btn.dataset.practice));
+});
 
 let config = {};            // room config: round-control keys (spec §2)
 let state = null;           // tank-core state for the current round
@@ -2336,7 +2339,8 @@ const elapsed = () =>
 const clockAhead = () => !!state && phase === "RUNNING" &&
   Number.isFinite(elapsed()) && state.t > elapsed() + 0.25;
 const controlsLive = () =>
-  phase === "RUNNING" && state && !endedNoResult && !isPreviewState() &&
+  phase === "RUNNING" && state && !isAutoHeat(state.heat) &&
+  !endedNoResult && !isPreviewState() &&
   state.overflowT === null &&
   !state.finished && registered && !spectator && !removed &&
   clockReady() && !clockAhead();
@@ -2672,11 +2676,14 @@ function enterRound(heatNo) {
 function applyConfig() {
   const mine = config.activeActivity === "tank-level";
   const rs = config.roundState || "locked";
-  const heatNo = [1, 2, 3].includes(config.heat) ? config.heat : 1;
+  const heatNo = [1, 2, 3, 4].includes(config.heat) ? config.heat : 1;
   if (mine && rs !== "locked") wasInRound = true;
   if (!mine || rs === "locked") {
     phase = "STANDBY";
-    if (!state) { state = createState(heatNo, stepDelay()); history = []; }
+    if (!state) {
+      state = createState(practiceHeat || heatNo, stepDelay());
+      history = [];
+    }
     // Disarm returns tank students to the hub (round 10): the console
     // writes roundState locked + activeActivity null + endKind
     // "disarmed". A student who was in this round (or lands here
@@ -2795,6 +2802,174 @@ function applyConfig() {
     }
   }
 }
+
+
+// ── Set-and-run auto rounds (Rounds 2-3) + solo practice ──────
+// Student sets K_c (and tau_I in R3), presses Run, the 45 s
+// schedule plays back in ~2.6 s, iterates inside the teacher-
+// paced window, and submits the best score. No live mid-run
+// tweaking: sliders only take effect on the next Run. Reports
+// reuse the existing student fields (kc/tauI/bestScore/
+// submitted/score/status/heat/roundId) — no schema change.
+let autoBest = null;      // {score, kc, tauI, offset, heat}
+let autoSubmitted = false;
+let autoPlaying = false;
+let autoRunCount = 0;
+let autoKey = null;       // roundId|heat the best belongs to
+let practiceHeat = null;  // solo practice selection (no room round)
+const urlHeat = +new URLSearchParams(location.search).get("heat");
+if ([1, 2, 3, 4].includes(urlHeat)) practiceHeat = urlHeat;
+const roomRoundActive = () =>
+  config.activeActivity === "tank-level" &&
+  ["armed", "countdown", "running", "ended"].includes(config.roundState);
+function setPracticeRound(heatNo) {
+  if (roomRoundActive()) return; // in a room, locked to armed heat
+  practiceHeat = heatNo;
+  state = createState(heatNo, stepDelay());
+  history = [];
+  autoBest = null; autoSubmitted = false; autoRunCount = 0;
+  autoKey = null; panelHeat = null;
+  renderPhase(); render();
+}
+const autoLive = () => !!state && isAutoHeat(state.heat) &&
+  !autoPlaying && !spectator && !removed &&
+  ((phase === "RUNNING" && registered && !isPreviewState()) ||
+   (!roomRoundActive() && practiceHeat === state.heat));
+const autoStoreKey = () =>
+  `moeterm-tank-auto-${room}-${reporter.uid || "anon"}-` +
+  `${config.roundId || "practice"}-${state?.heat}`;
+function saveAutoBest() {
+  try {
+    localStorage.setItem(autoStoreKey(),
+      JSON.stringify({ autoBest, autoSubmitted, autoRunCount }));
+  } catch { /* storage full/blocked: best lives in memory */ }
+}
+function loadAutoBest() {
+  try {
+    const raw = localStorage.getItem(autoStoreKey());
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.autoBest && saved.autoBest.heat === state.heat) {
+      autoBest = saved.autoBest;
+      autoSubmitted = saved.autoSubmitted === true;
+      autoRunCount = saved.autoRunCount || 0;
+    }
+  } catch { /* corrupted save: start fresh */ }
+}
+function syncAutoUI(heatNo) {
+  const auto = isAutoHeat(heatNo);
+  $("autoCtl").hidden = !auto;
+  $("valveCtl").style.display = auto ? "none" : "";
+  document.querySelector(".valve-scale").style.display =
+    auto ? "none" : "";
+  $("autoTauRow").hidden = heatNo !== 3;
+  const modeText = auto
+    ? "AUTO · SET-AND-RUN · NO MID-RUN TWEAKING"
+    : "MANUAL · ARROWS ±1% · SHIFT ±5% · DRAG/CLICK TRACK";
+  if ($("valveMode").textContent !== modeText)
+    $("valveMode").textContent = modeText;
+  $("practiceBar").hidden = roomRoundActive();
+  if (auto && state) {
+    const key = `${config.roundId || "practice"}|${heatNo}`;
+    if (autoKey !== key) {
+      autoKey = key;
+      autoBest = null; autoSubmitted = false; autoRunCount = 0;
+      loadAutoBest();
+      if (autoBest) updateAutoRead(null);
+    }
+  }
+  $("autoRun").disabled = !autoLive();
+  $("autoSubmit").disabled = !autoBest || autoSubmitted || autoPlaying;
+  $("autoSubmit").textContent = autoSubmitted
+    ? "Submitted ✓" : "Submit best";
+}
+function updateAutoRead(r) {
+  const best = autoBest
+    ? ` Best ${Math.round(autoBest.score)} at K_c=${autoBest.kc.toFixed(1)}` +
+      (autoBest.tauI !== null ? `, τ_I=${autoBest.tauI}` : "") + "."
+    : "";
+  if (!r) {
+    $("autoRead").textContent =
+      (autoSubmitted ? "Submitted." : "Best so far restored.") + best;
+    return;
+  }
+  const offsetText = Math.abs(r.offset) < 0.05
+    ? "steady-state offset erased (0.0%)"
+    : `parks ${Math.abs(r.offset).toFixed(1)}% ` +
+      `${r.offset > 0 ? "below" : "above"} SP at steady state`;
+  $("autoRead").textContent =
+    `Run ${autoRunCount}: score ${Math.round(r.score)} · ${offsetText}.` +
+    best + (autoSubmitted
+      ? " Submitted — further runs will not change your submitted best."
+      : " Adjust and run again, or Submit best.");
+}
+function playAutoRun(r) {
+  autoPlaying = true;
+  autoRunCount++;
+  // Cumulative scored error along the trace for the live score.
+  const cumSoft = [0];
+  for (let i = 1; i < r.trace.length; i++) {
+    const pt = r.trace[i];
+    cumSoft.push(cumSoft[i - 1] +
+      Math.max(0, Math.abs(pt.sp - pt.h) - DEADBAND) *
+      (pt.t - r.trace[i - 1].t));
+  }
+  const start = performance.now(), playMs = 2600;
+  const frame = (now) => {
+    const f = Math.min(1, (now - start) / playMs);
+    const idx = Math.min(r.trace.length - 1,
+      Math.floor((f * r.duration) / 0.1));
+    const pt = r.trace[idx];
+    state.t = pt.t; state.h = pt.h;
+    state.u = pt.op; state.uAct = pt.op;
+    state.peak = Math.max(state.peak, pt.h);
+    state.softIae = cumSoft[idx];
+    history = r.trace.slice(0, idx + 1)
+      .map((q) => ({ t: q.t, pv: q.h, sp: q.sp }));
+    render();
+    if (f < 1) { requestAnimationFrame(frame); return; }
+    state.t = r.duration; state.h = r.finalLevel;
+    state.iae = r.iae; state.softIae = r.softIae; state.peak = r.peak;
+    autoPlaying = false;
+    if (!autoSubmitted &&
+        (!autoBest || r.score > autoBest.score)) {
+      autoBest = { score: r.score, kc: r.kc, tauI: r.tauI,
+        offset: r.offset, heat: r.heat };
+      saveAutoBest();
+    }
+    updateAutoRead(r);
+    syncAutoUI(state.heat);
+    renderPhase(); render();
+  };
+  requestAnimationFrame(frame);
+}
+$("autoKc").addEventListener("input", (e) => {
+  $("autoKcVal").textContent = (+e.target.value).toFixed(1);
+});
+$("autoTauI").addEventListener("input", (e) => {
+  $("autoTauIVal").textContent = String(Math.round(+e.target.value));
+});
+$("autoRun").addEventListener("click", () => {
+  if (!autoLive()) return;
+  playAutoRun(simulateIdealAuto({
+    heat: state.heat,
+    kc: parseFloat($("autoKc").value),
+    tauI: parseFloat($("autoTauI").value),
+  }));
+  syncAutoUI(state.heat);
+});
+$("autoSubmit").addEventListener("click", () => {
+  if (!autoBest || autoSubmitted) return;
+  autoSubmitted = true;
+  saveAutoBest();
+  updateAutoRead(null);
+  $("autoRead").textContent =
+    `Submitted ✓ Best ${Math.round(autoBest.score)} at ` +
+    `K_c=${autoBest.kc.toFixed(1)}` +
+    (autoBest.tauI !== null ? `, τ_I=${autoBest.tauI}` : "") +
+    " is on the board.";
+  syncAutoUI(state.heat);
+});
 
 // --- Reporter -------------------------------------------------------------
 const reporter = new MoeFirebaseReporter({
@@ -3025,7 +3200,7 @@ function updateConnStatus() {
 }
 
 function reportState() {
-  const heatNo = state?.heat || ([1,2,3].includes(config.heat) ? config.heat : 1);
+  const heatNo = state?.heat || ([1,2,3,4].includes(config.heat) ? config.heat : 1);
   // Round 25 belt-and-braces: syncReporter() stops the reporter on
   // the next tick, but its timer could fire in between. A
   // provisional entry never emits its skewed metrics — presence
@@ -3067,6 +3242,19 @@ function reportState() {
   }
   const data = { ...metrics(state), status: statusOf(state, phase),
     roundId: reportRoundId };
+  if (isAutoHeat(heatNo)) {
+    // Set-and-run submission fields (existing schema): best score
+    // is the board score once a run exists; submitted latches it.
+    data.kc = +(autoBest?.kc ?? parseFloat($("autoKc").value)).toFixed(2);
+    if (heatNo === 3)
+      data.tauI = autoBest?.tauI ?? Math.round(parseFloat($("autoTauI").value));
+    data.bestScore = autoBest ? +autoBest.score.toFixed(2) : 0;
+    data.submitted = autoSubmitted;
+    if (autoBest) {
+      data.score = +autoBest.score.toFixed(2);
+      data.rank = 1000 + autoBest.score;
+    }
+  }
   if (phase === "STANDBY" || phase === "COUNTDOWN") data.rank = 0;
   return { t: Math.max(0, state.t), data };
 }
@@ -3074,20 +3262,25 @@ function reportState() {
 // --- Banner / phase rendering ---------------------------------------------
 function scheduleText(heatNo) {
   const def = heatDef(heatNo);
-  // Targets and step window disclosed; exact first-step instant
-  // inside 3-15 s is not announced (Amendments A2/A3). Later steps
-  // are fixed and disclosed. Derived from tank-core HEATS so the
-  // text can never drift from the simulated schedule.
+  // Targets disclosed; exact first-step instant (a few seconds
+  // in, randomized 3-6 s) is not announced (Amendments A2/A3).
+  // Later steps are fixed and disclosed. Derived from tank-core
+  // HEATS so the text can never drift from the simulated schedule.
   const [first, ...rest] = def.steps;
-  const steps = `start ${first[1]}% → ${rest[0][1]}% sometime 3–15 s ` +
+  const steps = `start ${first[1]}% → ${rest[0][1]}% a few seconds ` +
     `after the start` + rest.slice(1).map(([t, v], i) =>
       ` → ${v < rest[i][1] ? "down to " : ""}${v}% at ${t} s`).join("");
   return `Round ${heatNo}: ${steps} · ${def.duration} s`;
 }
-const GLOSS =
-  "<b>You are the controller.</b> LIC-101 is the level controller, in " +
-  "MAN (manual) — it does nothing by itself. PV is the level, SP is the " +
-  "target, OP is your valve position. Move OP so PV follows SP.";
+const glossText = (heatNo) => isAutoHeat(heatNo)
+  ? "<b>Set-and-run.</b> LIC-101 is in AUTO: set " +
+    (heatNo === 2 ? "K<sub>c</sub>" : "K<sub>c</sub> and τ<sub>I</sub>") +
+    ", press Run, and the 45 s round plays back in ~3 s. No tweaking " +
+    "mid-run — iterate between runs and submit your best score. " +
+    "PV is the level, SP the target, OP the valve the controller sets."
+  : "<b>You are the controller.</b> LIC-101 is the level controller, in " +
+    "MAN (manual) — it does nothing by itself. PV is the level, SP is the " +
+    "target, OP is your valve position. Move OP so PV follows SP.";
 // Own award metrics on the end banner (round 11): students could
 // see score/error/peak but not the settle/overshoot/travel/recovery
 // numbers the awards are judged on, nor raw IAE (the tie-break).
@@ -3103,20 +3296,25 @@ const ownMetricsText = () => {
     ` · raw error area ${m.iae.toFixed(1)} %·s.`;
 };
 const rulesText = (heatNo) =>
-  `Score = 1000 − ${SCORE_CHARGE} × shaded error area (error beyond ±2% of SP). ` +
+  `Score = 1000 − ${scoreChargeFor(heatNo)} × shaded error area (error beyond ±2% of SP). ` +
   "Touching 100% overflows and ends your round; overflowed students rank " +
   "below finishers, by survival time. Award definitions are on the " +
   "activity hub.";
-// Honest lag disclosure (round 47): tau=2 s is NOT "caught up in
-// 2 s" — first-order stem covers ~63% of the gap in 2 s, ~95% in
-// 6 s. Named in standby/countdown so Heat 2's change is no surprise.
+// Per-round change disclosure, named in standby/countdown so the
+// next round's change is no surprise.
 const lagText = (heatNo) => heatNo === 1
-  ? " <b>Change coming in Round 2:</b> the valve will lag your " +
-    "slider (~6 s to catch up) — brake " +
-    "much earlier from then on."
-  : " <b>Valve lag:</b> the stem takes ~6 s to catch your " +
-    "slider — the red fill is the stem, hatched amber is still " +
-    "travelling. Brake much earlier than in Round 1.";
+  ? " <b>Valve is instant this round.</b> Next round a P-only " +
+    "controller drives it — watch for proportional offset."
+  : heatNo === 2
+  ? " <b>P-only:</b> the level will park below SP (proportional " +
+    "offset). Bigger K<sub>c</sub> shrinks the gap, never closes it."
+  : heatNo === 3
+  ? " <b>PI:</b> integral action (τ<sub>I</sub>) can erase the " +
+    "offset entirely — tune it fast enough without overshooting."
+  : " <b>Actuator lag:</b> the stem travels in an S-curve (τ ≈ 2 s) " +
+    "and takes seconds to catch your slider — the red fill is the " +
+    "stem, hatched amber is still travelling. Brake much earlier " +
+    "than in Round 1.";
 
 function showBanner(title, text, hub = false, count = null, details = null) {
   $("banner").hidden = false;
@@ -3163,7 +3361,9 @@ function renderPhase() {
   updateConnStatus();
   const pill = $("phasePill");
   const heatNo = state?.heat || config.heat || 1;
-  const def = heatDef([1,2,3].includes(heatNo) ? heatNo : 1);
+  const def = heatDef([1,2,3,4].includes(heatNo) ? heatNo : 1);
+  syncStagePanel(def.heat);
+  syncAutoUI(def.heat);
   // Instructions: open in standby/countdown, collapsible while running.
   if (phase !== prevPhase) {
     // Short viewports: how-to starts collapsed so trend + valve fit;
@@ -3312,17 +3512,23 @@ function renderPhase() {
     (state?.h ?? 0) >= nextSp - DEADBAND && rateNow <= 1.0;
   const feedforwardText = !feedforwardDue ? ""
     : nextIdx === 1
-    ? `SP steps to ${nextSp}% sometime 3–15 s in — window open. ` +
+    ? `SP steps to ${nextSp}% a few seconds in — window open. ` +
       "Moving early is allowed feedforward; exact instant unknown"
     : `SP steps to ${nextSp}% at ${nextStep[0]} s — moving early ` +
       "now can pay (feedforward)";
   const earlyStepText = nextStep === null || feedforwardDue ? ""
     : nextIdx === 1
-    ? `SP steps to ${nextSp}% sometime 3–15 s in — hold current ` +
+    ? `SP steps to ${nextSp}% a few seconds in — hold current ` +
       "SP; rising now bleeds error points"
     : `SP steps to ${nextSp}% at ${nextStep[0]} s — hold for now; ` +
       "the coaching line will offer it then";
-  const brake = endedNoResult
+  const brake = isAutoHeat(def.heat)
+    ? phase === "RUNNING"
+      ? "Set-and-run: adjust " +
+        (def.heat === 2 ? "K_c" : "K_c / τ_I") +
+        ", press Run, iterate — submit your best before your instructor ends the round"
+      : "Set-and-run round: you set the controller, it drives the valve"
+    : endedNoResult
     ? "Round over — no result was recorded for you"
     : state?.overflowT !== null && state || state?.finished ||
       phase === "ENDED"
@@ -3408,7 +3614,7 @@ function renderPhase() {
   if (late) {
     $("lateNote").textContent =
       `Joined at ${state.joinedElapsed.toFixed(1)} s — ` +
-      `${Math.round(SCORE_CHARGE * (state.lateCharge || 0))} pt late charge (shaded).` +
+      `${Math.round(scoreChargeFor(state.heat) * (state.lateCharge || 0))} pt late charge (shaded).` +
       (state.joinedElapsed > 10
         ? " Awards ineligible unless the console saw you present early."
         : " Awards eligibility kept.");
@@ -3520,10 +3726,13 @@ function renderPhase() {
   } else if (phase === "COUNTDOWN") {
     pill.textContent = "COUNTDOWN"; pill.className = "pill";
     showBanner(`Round ${heatNo} starting`,
-      "Hands on the valve — controls unlock when the countdown reaches " +
-      "zero. The tank and target schedule are previewed below.",
+      isAutoHeat(heatNo)
+        ? "Set-and-run: set your controller when the countdown reaches " +
+          "zero, then Run, iterate and submit your best."
+        : "Hands on the valve — controls unlock when the countdown reaches " +
+          "zero. The tank and target schedule are previewed below.",
       false, Number.isFinite(elapsed()) ? Math.max(1, Math.ceil(-elapsed())) : 5,
-      `<b>${scheduleText(heatNo)}</b><br>${GLOSS}<br>${rulesText(heatNo)}${lagText(heatNo)}`);
+      `<b>${scheduleText(heatNo)}</b><br>${glossText(heatNo)}<br>${rulesText(heatNo)}${lagText(heatNo)}`);
   } else if (phase === "ENDED") {
     // endKind (console-written): aborted = void, nothing recorded;
     // partial = ended early, partial record, no awards/standings;
@@ -3538,6 +3747,8 @@ function renderPhase() {
     pill.className = state?.overflowT !== null && state && endKind === "normal"
       ? "pill alarm" : "pill";
     const m = state && !endedNoResult ? metrics(state) : null;
+    if (m && isAutoHeat(heatNo) && autoBest)
+      m.score = +autoBest.score.toFixed(2);
     const scoreLine = m
       ? (state.overflowT !== null
           ? `Score frozen at overflow ${m.score} (not a finisher score; ` +
@@ -3610,8 +3821,11 @@ function renderPhase() {
       config.roundState === "armed";
     showBanner(armed ? `Unit 100 armed — Round ${heatNo}` : "Standby",
       armed
-        ? "Objective: move LV-101 so the level follows the red setpoint. " +
-          "Preview the tank and schedule below; the round starts on your instructor's signal."
+        ? isAutoHeat(heatNo)
+          ? "Objective: tune the controller so the level follows the red " +
+            "setpoint. Preview below; the round starts on your instructor's signal."
+          : "Objective: move LV-101 so the level follows the red setpoint. " +
+            "Preview the tank and schedule below; the round starts on your instructor's signal."
         : "Waiting for your instructor to start Unit 100. Keep this tab open, " +
           "or return to the activity hub.",
       true, null,
@@ -3619,7 +3833,7 @@ function renderPhase() {
       // the hub and countdown banner; long text clipped at 768 tall.
       `<b>${scheduleText(heatNo)}</b><br>` +
       "<b>You are the controller</b> (LIC-101 in MAN): PV = level, " +
-      `SP = target, OP = your valve. Score = 1000 − ${SCORE_CHARGE} × error area ` +
+      `SP = target, OP = your valve. Score = 1000 − ${scoreChargeFor(heatNo)} × error area ` +
       "beyond ±2% of SP; touching 100% overflows and ends your round." +
       lagText(heatNo));
     // Auto-navigation from the hub fires once per arm and is already
@@ -3669,7 +3883,7 @@ function drawTrend() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   const heatNo = state?.heat || noResultHeat ||
-    ([1,2,3].includes(config.heat) ? config.heat : 1), def = heatDef(heatNo), dur = def.duration;
+    ([1,2,3,4].includes(config.heat) ? config.heat : 1), def = heatDef(heatNo), dur = def.duration;
   const narrow = W < 560; // phone: shrink margins/labels, no collisions
   // Margins keep every label clear of plot lines and canvas borders:
   // left fits right-aligned "100 OVERFLOW", top fits the legend row
@@ -3693,7 +3907,7 @@ function drawTrend() {
   const annotations = [];
 
   // Deadband band + SP preview. Before the first step happens, its
-  // instant is NOT drawn exactly (A2/A3): a 3-15 s uncertainty window
+  // instant is NOT drawn exactly (A2/A3): a 3-6 s uncertainty window
   // is shaded instead. Once the step has occurred it is observable
   // and the exact schedule is drawn.
   const steps = effectiveSteps(heatNo, state?.stepDelay);
@@ -3704,13 +3918,13 @@ function drawTrend() {
   steps.forEach(([ts, v], i) => {
     const tEnd = steps[i + 1]?.[0] ?? dur;
     if (!stepKnown && i === 0) bandRect(ts, 3, v);
-    else if (!stepKnown && i === 1) bandRect(15, tEnd, v);
+    else if (!stepKnown && i === 1) bandRect(6, tEnd, v);
     else bandRect(ts, tEnd, v);
   });
   g.fillStyle = "rgba(20,108,46,.10)"; g.fill();
   if (!stepKnown) {
     g.fillStyle = "rgba(224,1,34,.08)";
-    g.fillRect(X(3), T, X(15) - X(3), ph);
+    g.fillRect(X(3), T, X(6) - X(3), ph);
     if (!tiny && !sparse) {
       // Baselines 15px apart: plates are 14px tall, so the old
       // 11px spacing overlapped the two plates (round 40).
@@ -3724,7 +3938,7 @@ function drawTrend() {
   steps.forEach(([ts, v], i) => {
     const tEnd = steps[i + 1]?.[0] ?? dur;
     if (!stepKnown && i === 0) { g.moveTo(X(ts), Y(v)); g.lineTo(X(3), Y(v)); }
-    else if (!stepKnown && i === 1) { g.moveTo(X(15), Y(v)); g.lineTo(X(tEnd), Y(v)); }
+    else if (!stepKnown && i === 1) { g.moveTo(X(6), Y(v)); g.lineTo(X(tEnd), Y(v)); }
     else {
       if (i === 0) g.moveTo(X(ts), Y(v)); else g.lineTo(X(ts), Y(v));
       g.lineTo(X(tEnd), Y(v));
@@ -3759,7 +3973,7 @@ function drawTrend() {
       // Below the start level, on a plate (round 28) so grid/SP/PV
       // lines cannot cross the text at any start level.
       annotations.push({
-        text: `late-entry charge −${Math.round(SCORE_CHARGE * (state.lateCharge || 0))} pts`,
+        text: `late-entry charge −${Math.round(scoreChargeFor(state.heat) * (state.lateCharge || 0))} pts`,
         x: X(0) + 8, y: Y(def.h0) + 20, color: "#7a4d00" });
     }
   }
@@ -4030,7 +4244,7 @@ function announceValveChange() {
 }
 function render() {
   const heatNo = state?.heat || noResultHeat ||
-    ([1,2,3].includes(config.heat) ? config.heat : 1);
+    ([1,2,3,4].includes(config.heat) ? config.heat : 1);
   const def = heatDef(heatNo);
   const h = state?.h ?? def.h0;
   const sp = state ? spAt(heatNo, state.t, state.stepDelay)
@@ -4085,8 +4299,12 @@ function render() {
     ? `demand ${u.toFixed(1)} percent, actual stem ${uAct.toFixed(1)} percent open`
     : `${u.toFixed(1)} percent open`);
   const soft = state?.softIae ?? 0;
-  $("scoreVal").textContent =
-    state && !endedNoResult ? Math.round(score(state)) : "—";
+  $("scoreVal").textContent = !state || endedNoResult ? "—"
+    : isAutoHeat(heatNo) && autoBest && !autoPlaying
+      ? Math.round(autoBest.score)
+    : isAutoHeat(heatNo) && !autoBest && !autoPlaying && autoRunCount === 0
+      ? "—"
+    : Math.round(score(state));
   // Proximity warning + rate of rise.
   const pvBox = $("pvBox");
   pvBox.className = "readout" + (h >= 98 ? " danger" : h >= 95 ? " warn" : "");
@@ -4099,13 +4317,15 @@ function render() {
   $("iaeVal").textContent = endedNoResult
     ? "No score recorded for this round"
     : `Error area ${soft.toFixed(1)} %·s · Score = 1000 − ` +
-      `${(SCORE_CHARGE * soft).toFixed(1)}` +
-      (SCORE_CHARGE * soft > 1000 ? " (floored at 0)" : "");
+      `${(scoreChargeFor(heatNo) * soft).toFixed(1)}` +
+      (scoreChargeFor(heatNo) * soft > 1000 ? " (floored at 0)" : "");
   // Clock shows time remaining in the heat (countdown before start).
   const pill = $("clockPill");
   if (phase === "COUNTDOWN") {
     pill.textContent = Number.isFinite(elapsed())
       ? `Starts in ${Math.max(0, Math.ceil(-elapsed()))} s` : "Starting…";
+  } else if (phase === "RUNNING" && state && isAutoHeat(heatNo)) {
+    pill.textContent = autoSubmitted ? "SUBMITTED ✓" : "SET-AND-RUN";
   } else if (phase === "RUNNING" && state) {
     const left = Math.max(0, def.duration - state.t);
     pill.textContent =
@@ -4259,7 +4479,7 @@ setInterval(() => {
   const sampleDue = now - lastSampleWall >= 100; // 10 Hz
   if (state && phase === "RUNNING" && registered && !spectator &&
       !isPreviewState()) {
-    if (clockReady()) {
+    if (clockReady() && !isAutoHeat(state.heat)) {
       advanceWithHistory(Math.min(elapsed(), heatDef(state.heat).duration));
     }
     if (sampleDue && clockReady()) {

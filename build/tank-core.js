@@ -5,30 +5,46 @@
 
 export const ALPHA = 10.0;   // %/s level rise at full valve, before drain (A39 v2: 2x)
 export const BETA = 5.86;    // gravity-drain coefficient (ratio preserved, holding unchanged)
-export const VALVE_TAU = 2.0; // s; actual valve chases command, Heats 2-3 only (A39)
-// Points per soft %*s. Recalibrated 1.7 -> 0.9 for the bold-step
-// schedules (2026-12-30, simulated): a skilled feedforward+P
-// policy accrues soft IAE ~203/344/348 (was 57/155/128), scoring
-// ~817/691/687; reactive P-only ~696/612/617; do-nothing still
-// floors at 0 in every round (soft >= 1120). Keeping 1.7 would
-// have capped skilled play near 410-655.
-export const SCORE_CHARGE = 0.9;
+export const VALVE_TAU = 2.0; // s; Round 4 actuator lag, total mean lag (below)
+// Round 4 real valve: pure-S actuator package — demand -> 3 first-order
+// lags in series (each VALVE_TAU/3, so the total mean lag is the
+// brief's tau = 2.0 s) -> 10%/s stem slew. Starts slowly, gathers
+// speed, eases in; no sharp deadtime. Rounds 1-3 valve is ideal.
+export const ACTUATOR_LAG_TAU = VALVE_TAU / 3; // s each, 3 in series
+export const VALVE_SLEW = 10; // %/s max stem travel
+// Points per soft %*s, recalibrated for the 45 s schedules
+// (2026-12-30, simulated). Achievable soft IAE differs by round
+// (the lagged valve and the P-only offset accrue unavoidable
+// error area), so the charge is per-round: skilled/best play
+// lands ~670-760 in every round instead of one round's best
+// being another round's mediocre. Measured soft IAE: R1 skilled
+// feedforward+P 191 (do-nothing 644); R2 best K_c 380 (K_c=0.2:
+// 613); R3 best K_c/tau_I 372; R4 best simple policy 476
+// (do-nothing 785). SCORE_CHARGE stays as the Round 1 scalar
+// for display/back-compat; score() uses scoreChargeFor(heat).
+export const SCORE_CHARGES = { 1: 1.25, 2: 0.85, 3: 0.85, 4: 0.7 };
+export const SCORE_CHARGE = SCORE_CHARGES[1];
+export const scoreChargeFor = (heatNo) => SCORE_CHARGES[heatNo] ?? SCORE_CHARGE;
 export const DEADBAND = 2;   // ±% around SP that costs no points
 export const SCORE_BASE = 1000;
 export const MAX_SUBSTEP = 0.05; // s; top crossing detected when it happens
 
-// Playtest overhaul (2026-12-30): bold, tactile SP steps in every
-// round — every move is 18-28% (up AND down), so students feel a
-// real rush/brake and a real drain-down/brake each segment, with
-// safe headroom: peaks 60/75/85% leave 40/25/15% below the rim
-// (was 93% peak / 98% recovery threshold in Round 3). One rhythm
-// for all rounds (steps at 5/24/43/60 s, 75 s rounds), levels
-// escalate. Peak is the third move; the close steps down 18-20%.
+// 7-step interactive (2026-12-30): Unit 100 is 4 instructor-armable
+// rounds, each 45 s. R1 manual ideal valve; R2 set-and-run P-only
+// ideal valve; R3 set-and-run PI ideal valve (same SP schedule as
+// R1/R2 so the only change is the controller); R4 manual real
+// lagged S-curve valve on a bolder schedule. Bold steps 18-28%
+// up AND down; peaks 60/75% leave 40/25% below the rim. Peak is
+// the third move; the close steps down 18-20%.
+// mode: "manual" | "P" | "PI"; valve: "ideal" (tau=0) | "lagged".
 export const HEATS = {
-  1: { heat: 1, h0: 30, duration: 75, steps: [[0, 30], [5, 55], [24, 35], [43, 60], [60, 42]] },
-  2: { heat: 2, h0: 40, duration: 75, steps: [[0, 40], [5, 68], [24, 48], [43, 75], [60, 55]] },
-  3: { heat: 3, h0: 50, duration: 75, steps: [[0, 50], [5, 78], [24, 58], [43, 85], [60, 65]] },
+  1: { heat: 1, mode: "manual", valve: "ideal", h0: 30, duration: 45, steps: [[0, 30], [4, 55], [16, 35], [28, 60], [37, 42]] },
+  2: { heat: 2, mode: "P", valve: "ideal", h0: 30, duration: 45, steps: [[0, 30], [4, 55], [16, 35], [28, 60], [37, 42]] },
+  3: { heat: 3, mode: "PI", valve: "ideal", h0: 30, duration: 45, steps: [[0, 30], [4, 55], [16, 35], [28, 60], [37, 42]] },
+  4: { heat: 4, mode: "manual", valve: "lagged", h0: 40, duration: 45, steps: [[0, 40], [4, 68], [16, 48], [28, 75], [37, 55]] },
 };
+export const isAutoHeat = (heatNo) =>
+  HEATS[heatNo]?.mode === "P" || HEATS[heatNo]?.mode === "PI";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -38,16 +54,20 @@ export function heatDef(heatNo) {
   return def;
 }
 
-// A39 scaffold: Heat 1 valve is instantaneous (learn the interface);
-// Heats 2-3 the actual stem lags the command (first-order, tau=2 s).
-export const valveTau = (heatNo) => (heatNo === 1 ? 0 : VALVE_TAU);
+// Rounds 1-3 valve is ideal/instantaneous (tau=0: learn the
+// interface, then the controller laws with nothing else moving);
+// Round 4 the stem lags the demand through the S-curve package.
+export const valveTau = (heatNo) =>
+  HEATS[heatNo]?.valve === "lagged" ? VALVE_TAU : 0;
 
 // Amendment A2/A3: the first SP step instant is randomized per heat by
-// the console (config.stepDelay, 3-15 s, default 5) so anticipatory
-// bang-bang cannot pre-open the valve. Later steps keep spec times.
-export const DEFAULT_STEP_DELAY = 5;
+// the console (config.stepDelay) so anticipatory bang-bang cannot
+// pre-open the valve. The 45 s schedules put the first step at 4 s
+// and the second at 16 s, so the randomized window is 3-6 s
+// (default 4 = the printed schedule); later steps keep spec times.
+export const DEFAULT_STEP_DELAY = 4;
 export const STEP_DELAY_MIN = 3;
-export const STEP_DELAY_MAX = 15;
+export const STEP_DELAY_MAX = 6;
 export const validStepDelay = (v) =>
   Number.isFinite(v) ? clamp(v, STEP_DELAY_MIN, STEP_DELAY_MAX)
     : DEFAULT_STEP_DELAY;
@@ -63,8 +83,8 @@ export function spAt(heatNo, t, stepDelay = DEFAULT_STEP_DELAY) {
   return sp;
 }
 
-// finalSp is the CLOSING target (42/55/65): settle + finalError
-// are judged against it. peakSp is the highest target (60/75/85):
+// finalSp is the CLOSING target (42/42/42/55): settle + finalError
+// are judged against it. peakSp is the highest target (60/60/60/75):
 // the round label and Best Recovery are judged against it (A46).
 export const finalSp = (heatNo) => heatDef(heatNo).steps.at(-1)[1];
 export const finalStepT = (heatNo, stepDelay = DEFAULT_STEP_DELAY) =>
@@ -76,7 +96,7 @@ export const peakStepT = (heatNo, stepDelay = DEFAULT_STEP_DELAY) =>
     .find(([, v]) => v === peakSp(heatNo))[0];
 
 // Best Recovery threshold (A46, re-based from A4's final SP + 5):
-// peak >= peak SP + 5 (65% / 80% / 90% for rounds 1-3) crossed
+// peak >= peak SP + 5 (65% / 65% / 65% / 80% for rounds 1-4) crossed
 // upward during/after the peak move, then return to the ±2% band
 // around the then-current SP.
 export const recoveryThreshold = (heatNo) => peakSp(heatNo) + 5;
@@ -100,7 +120,8 @@ export function createState(heatNo, stepDelay = DEFAULT_STEP_DELAY) {
     t: 0,
     h: def.h0,
     u: uSteady(def.h0),   // commanded valve %
-    uAct: uSteady(def.h0), // actual valve % (lags command in Heats 2-3)
+    uAct: uSteady(def.h0), // actual valve % (lags demand in Round 4)
+    _lag: [uSteady(def.h0), uSteady(def.h0), uSteady(def.h0)], // S-curve stages
     iae: 0,          // ∫|SP-h| dt
     softIae: 0,      // ∫max(0, |SP-h|-DEADBAND) dt — what score charges
     peak: def.h0,
@@ -129,7 +150,7 @@ export function setValve(state, u) {
   const clamped = clamp(u, 0, 100);
   state.valveTravel += Math.abs(clamped - state.u);
   state.u = clamped;
-  // Heat 1 instantaneous valve (A39): actual stem follows the
+  // Ideal valve (Rounds 1-3): actual stem follows the
   // command immediately, not only on the next advance() substep,
   // so OP readout/report/coaching never show a stale actual.
   if (valveTau(state.heat) === 0) state.uAct = clamped;
@@ -268,14 +289,31 @@ export function advance(state, dt) {
     const directionalExcess = (level) =>
       overshootDir > 0 ? level - sp : sp - level;
     const h0 = state.h;
-    // Actual valve chases the command (A39, Heats 2-3; Heat 1 tau=0
-    // so uAct === u exactly). Midpoint actual drives this substep.
+    // Actual valve chases the demand (Round 4 S-curve package;
+    // Rounds 1-3 tau=0 so uAct === u exactly). Midpoint actual
+    // drives this substep; the 3 lag stages advance exactly
+    // (exponential per stage under held demand), then the stem
+    // slew caps how far the output moves in the substep.
     const tau = valveTau(state.heat);
     const uAct0 = Number.isFinite(state.uAct) ? state.uAct : state.u;
-    const uActMid = tau === 0 ? state.u
-      : state.u + (uAct0 - state.u) * Math.exp(-step / (2 * tau));
-    const uActEnd = tau === 0 ? state.u
-      : state.u + (uAct0 - state.u) * Math.exp(-step / tau);
+    let uActMid = state.u, uActEnd = state.u;
+    if (tau > 0) {
+      if (!Array.isArray(state._lag) || state._lag.length !== 3 ||
+          state._lag.some((v) => !Number.isFinite(v)))
+        state._lag = [uAct0, uAct0, uAct0];
+      const prop = (stages, dt) => {
+        let x = state.u;
+        return stages.map((st) => {
+          const n = st + (x - st) * (1 - Math.exp(-dt / ACTUATOR_LAG_TAU));
+          x = n; return n;
+        });
+      };
+      const slew = (to, dt) =>
+        uAct0 + clamp(to - uAct0, -VALVE_SLEW * dt, VALVE_SLEW * dt);
+      uActMid = slew(prop(state._lag, step / 2)[2], step / 2);
+      state._lag = prop(state._lag, step);
+      uActEnd = slew(state._lag[2], step);
+    }
     const hMid = h0 + deriv(h0, uActMid) * (step / 2);
     // Near empty the midpoint can cross zero, where deriv() clamps the
     // drain to 0 and the level would stall asymptotically above 0.
@@ -312,7 +350,7 @@ export function advance(state, dt) {
         directionalExcess(state.h), 0);
     // Best Recovery (A46 peak segment; A3/A4/A6 shape): the
     // excursion must cross peak SP+5 upward during/after the PEAK
-    // move (t=43 s every round). Merely already being above the
+    // move (t=28 s every round). Merely already being above the
     // threshold when that step lands does not start an excursion;
     // the level must first be below it and then cross it. A
     // qualifying excursion later returns to the ±2% band around
@@ -359,7 +397,8 @@ export function advance(state, dt) {
 export const advanceTo = (state, targetT) => advance(state, targetT - state.t);
 
 export const score = (state) =>
-  clamp(SCORE_BASE - SCORE_CHARGE * Math.max(0, state.softIae), 0, SCORE_BASE);
+  clamp(SCORE_BASE - scoreChargeFor(state.heat) *
+    Math.max(0, state.softIae), 0, SCORE_BASE);
 export const survived = (state) => state.overflowT ?? state.t;
 
 // Single numeric board sort field (descending): finishers/running above
@@ -397,7 +436,8 @@ export function metrics(state) {
   // out-of-bound leaf rejects the whole write), silently excluding
   // the student from board, latch and snapshot. Honest play cannot
   // reach the cap (max 75 s x 100 = 7500), so nothing honest is
-  // truncated. softIae stays <= iae, as advance/restore maintain.
+  // truncated (45 s rounds: honest max is 45 x 100 = 4500).
+  // softIae stays <= iae, as advance/restore maintain.
   const iaeC = clamp(Number.isFinite(state.iae) ? state.iae : 0, 0, 10000);
   const softIaeC = clamp(Number.isFinite(state.softIae)
     ? state.softIae : 0, 0, iaeC);
@@ -439,7 +479,7 @@ export function metrics(state) {
 
 // localStorage resume (keyed by roundId in the page). Only known fields
 // cross the boundary, in either direction.
-const STATE_FIELDS = ["heat", "stepDelay", "t", "h", "u", "uAct", "iae", "softIae",
+const STATE_FIELDS = ["heat", "stepDelay", "t", "h", "u", "uAct", "_lag", "iae", "softIae",
   "peak", "valveTravel", "overflowT", "finished", "settleT", "overshoot",
   "joinedElapsed", "lateCharge", "entryWallMs", "entryProvisional",
   "recoveryPeak", "_excursionPeak", "_bandSince"];
@@ -466,6 +506,11 @@ export function restore(saved) {
   // Legacy saves have no uAct: actual starts at the command.
   state.uAct = Number.isFinite(saved.uAct) ? clamp(saved.uAct, 0, 100) : state.u;
   if (valveTau(state.heat) === 0) state.uAct = state.u;
+  // S-curve stages: legacy saves have none — start all at the stem.
+  state._lag = Array.isArray(saved._lag) && saved._lag.length === 3 &&
+      saved._lag.every((v) => Number.isFinite(v))
+    ? saved._lag.map((v) => clamp(v, 0, 100))
+    : [state.uAct, state.uAct, state.uAct];
   // Aligned to the rules bound (round 36): restoring above 10000
   // would emit reports the rules reject wholesale. metrics() also
   // clamps, so even a state corrupted after restore stays in bounds.
@@ -585,5 +630,80 @@ export function simulateIdealValve({ mode = "P", kc = IDEAL_BRIDGE.kcDefault,
     mode, kc, tauI: mode === "PI" ? tauI : null,
     finalLevel: h, finalSp: sp1, offset: sp1 - h,
     peak, overshoot: Math.max(0, peak - sp1), crossings, trace,
+  };
+}
+
+// ── Set-and-run auto rounds (Rounds 2-3, 7-step interactive) ───
+// The student sets K_c (and tau_I in Round 3), presses Run, and
+// the 45 s schedule plays back fast; no live mid-run tweaking.
+// Ideal valve (tau=0), textbook law
+//   OP = bias + K_c/10 * (e + (1/tau_I) * integral of e dt)
+// integral term off in Round 2 (P-only). Two deliberate choices,
+// both pinned by tests:
+//  * K_c is scaled by 1/10 (%OP per 10% error). With unscaled K_c
+//    the offset at K_c=6 would shrink under 1% and the lesson
+//    (P-only cannot erase offset) would vanish at the top of the
+//    band; scaled, the steady-state offset stays an unmistakable
+//    5-12% below SP at EVERY allowed K_c in [0.2, 6.0]. The math
+//    panel shows the /10 openly.
+//  * bias carries a small steady load (+0.3%OP over the starting
+//    holding valve) and is NOT returned: holding the closing SP
+//    needs a permanently higher OP than bias, so P-only must park
+//    below SP and let the leftover error supply the difference.
+// offset is the STEADY-STATE offset: after the 45 s schedule the
+// sim holds the closing SP (up to +240 s, not played back) until
+// the level parks, so offset is where it settles, not wherever
+// the closing down-step transient happened to leave it at 45 s.
+// Score/IAE/trace cover the 45 s schedule only.
+export const AUTO_KC_MIN = 0.2, AUTO_KC_MAX = 6.0;
+export const AUTO_KC_SCALE = 0.1; // %OP per %error per unit K_c
+export const AUTO_LOAD_BIAS = 0.3; // %OP over starting holding valve
+export const AUTO_TAUI_MIN = 3, AUTO_TAUI_MAX = 30; // s/repeat
+export const AUTO_HOLD_S = 240; // steady-state hold after the schedule
+
+export function simulateIdealAuto({ heat = 2, kc = 1.2, tauI = 12 } = {}) {
+  const def = heatDef(heat);
+  if (!isAutoHeat(heat)) throw new Error(`heat ${heat} is not an auto round`);
+  const mode = def.mode; // "P" | "PI"
+  const kcC = clamp(Number.isFinite(kc) ? kc : 1.2, AUTO_KC_MIN, AUTO_KC_MAX);
+  const tauIC = clamp(Number.isFinite(tauI) ? tauI : 12,
+    AUTO_TAUI_MIN, AUTO_TAUI_MAX);
+  const bias = uSteady(def.h0) + AUTO_LOAD_BIAS; // hidden by design
+  const dt = 0.05, holdEnd = def.duration + AUTO_HOLD_S;
+  let h = def.h0, integral = 0, iae = 0, softIae = 0, peak = def.h0;
+  let finalLevel = def.h0, overflowT = null;
+  const trace = [{ t: 0, h, sp: def.steps[0][1], op: bias }];
+  for (let t = 0; t < holdEnd - 1e-9; t += dt) {
+    const sp = t < def.duration ? spAt(heat, t + dt / 2) : finalSp(heat);
+    const e = sp - h;
+    let opRaw = bias + AUTO_KC_SCALE * kcC *
+      (e + (mode === "PI" ? integral / tauIC : 0));
+    // Conditional integration (anti-windup): do not keep winding
+    // the integral while OP is saturated in the error direction.
+    if (mode === "PI" &&
+        (opRaw >= 0 && opRaw <= 100 || Math.sign(e) !== Math.sign(opRaw - clamp(opRaw, 0, 100)))) {
+      integral += e * dt;
+      opRaw = bias + AUTO_KC_SCALE * kcC * (e + integral / tauIC);
+    }
+    const op = clamp(opRaw, 0, 100);
+    const hMid = h + deriv(h, op) * (dt / 2);
+    h = Math.max(0, h + deriv(Math.max(hMid, 0), op) * dt);
+    if (t < def.duration) {
+      const err = Math.abs(sp - Math.max(hMid, 0));
+      iae += err * dt;
+      softIae += Math.max(0, err - DEADBAND) * dt;
+      peak = Math.max(peak, h);
+      if (h >= 100 && overflowT === null) overflowT = t + dt;
+      if (Math.round((t + dt) * 20) % 2 === 0)
+        trace.push({ t: +(t + dt).toFixed(2), h, sp, op });
+      if (t + dt >= def.duration - 1e-9) finalLevel = h;
+    }
+  }
+  const runScore = clamp(SCORE_BASE - scoreChargeFor(heat) * softIae, 0, SCORE_BASE);
+  return {
+    heat, mode, kc: kcC, tauI: mode === "PI" ? tauIC : null,
+    duration: def.duration, score: runScore, iae, softIae,
+    finalLevel, finalSp: finalSp(heat), steadyLevel: h,
+    offset: finalSp(heat) - h, peak, overflowT, trace,
   };
 }
