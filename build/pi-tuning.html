@@ -1696,7 +1696,7 @@ function renderReveal(){
      sp.textContent=v; d.appendChild(sp);});
    return d;}
  rowsEl.textContent='';
- rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 3.9, τI 4 s, re-searched under tauI >= 3 s student floor, exact model)',
+ rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 3.9, τI 4 s, re-searched under τI ≥ 3 s student floor, exact model)',
    auto.s1,auto.s2,auto.combined,true));
  var mpc=mpcScores();
  if(BOSS.unleashed)
@@ -1798,7 +1798,9 @@ function drawBoard(top){
  SHOWDOWN.top=top;
  var bt=document.getElementById('boardTrendTitle');
  if(bt)bt.textContent=(top?(top.name||'Top student'):'Top student')+
-   ' vs autotune'+(BOSS.unleashed?' vs MPC':'')+' — Test 1 trend (SP 50→72→60%)';
+   ' vs autotune'+(BOSS.unleashed?' vs MPC':'')+(SHOWDOWN.test===2
+   ?' — TEST 2 TREND (DRAIN ×0.62 → ×1 → ×1.25, SP 60%)'
+   :' — Test 1 trend (SP 50→72→60%)');
  var cv4=document.getElementById('boardCv'),dpr=devicePixelRatio||1;
  var W=cv4.clientWidth,H=cv4.clientHeight;cv4.width=W*dpr;cv4.height=H*dpr;
  var g=cv4.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
@@ -1821,7 +1823,7 @@ function drawBoard(top){
   var sim=cfg[2]==='sp'?null:cfg[2]==='mpc'?simulateMpc(heat):simulate(heat,cfg[2],cfg[3]);
   g.beginPath();g.setLineDash(cfg[1]||[]);
   for(var t=0;t<=tMax;t+=0.5){
-   var v=cfg[2]==='sp'?(t>=52?60:t>=10?72:50):Math.min(100,sim.rows[Math.round(t/0.1)].h);
+   var v=cfg[2]==='sp'?(SHOWDOWN.test===2?60:(t>=52?60:t>=10?72:50)):Math.min(100,sim.rows[Math.round(t/0.1)].h);
    t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v));}
   g.strokeStyle=cfg[0];g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.lineWidth=1;});
  /* End labels (F11): fixed 72%/80% anchors overprint when the plot
@@ -1829,8 +1831,8 @@ function drawBoard(top){
     vertical separation around their midpoint, clamped inside the
     plot, with a white halo so text stays legible over the traces.
     X is clamped so a long name never clips at the right edge. */
- var autoLbl='Autotune '+Math.round(autotuneScores().s1);
- var topLbl=top?(top.name||'Top')+' '+Math.round(+top.scoreStep||0):null;
+ var autoLbl='Autotune '+Math.round(SHOWDOWN.test===2?autotuneScores().s2:autotuneScores().s1);
+ var topLbl=top?(top.name||'Top')+' '+Math.round(+(SHOWDOWN.test===2?top.scoreDist:top.scoreStep)||0):null;
  var yAuto=Y(72),yTop=Y(80),minSep=16;
  if(topLbl&&Math.abs(yTop-yAuto)<minSep){
    var mid=(yTop+yAuto)/2;
@@ -2046,7 +2048,7 @@ function syncStageChrome(){
  if(nav)nav.style.display=lockedExp?'none':'';
  var log=document.getElementById('expLog');
  if(log&&STATE.kind==='experiment'){
-   if(s1)log.textContent='One knob, no score race: crank K_c until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';
+   if(s1)log.textContent='One knob, no score race: crank Kc until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';
    else if(!document.getElementById('expBench')){
      var ab=autotuneScores();
      log.innerHTML='One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">'+
