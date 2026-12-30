@@ -1,0 +1,4536 @@
+{
+ "generated_at": "2026-12-30T17:20:41.509557+00:00",
+ "diffs": {
+  "student_standby": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "false",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1219,
+    "text_len_after": 1219,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "false",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1219,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "summary",
+    "id": null,
+    "type": null,
+    "text": "HOW TO TUNE LIC-101",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1187,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune\u2026",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "1.2",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "788",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1464,
+    "text_len_after": 1464,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_autotune": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 10,
+    "tag": "input",
+    "id": "lambda",
+    "type": "range",
+    "text": "5",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1187,
+    "text_len_after": 1187,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 11,
+    "tag": "button",
+    "id": "applyBest",
+    "type": null,
+    "text": "APPLY BEST TUNING",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1187,
+    "text_len_after": 1218,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_stage1": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "false",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 24,
+    "tag": "button",
+    "id": "expTest1",
+    "type": "button",
+    "text": "Test 1 \u00b7 SP 50\u219272\u219260%",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 25,
+    "tag": "button",
+    "id": "expTest2",
+    "type": "button",
+    "text": "Test 2 \u00b7 Drain \u00d70.62\u2192\u00d71\u2192\u00d71.25",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 26,
+    "tag": "button",
+    "id": "expSubmit",
+    "type": "button",
+    "text": "Submit best tuning",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1672,
+    "text_len_after": 1672,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: Lagged P-Only \u2014 one knob (Kc), \u03c4I = \u221e. Full 90 s horizon \u2014 both SP steps (50\u219272\u219260%) occur. Crank Kc: offset shrinks, then the actuator lag rings. Find",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 27,
+    "tag": "button",
+    "id": "expModeP",
+    "type": "button",
+    "text": "P-only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1672,
+    "text_len_after": 1675,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 28,
+    "tag": "button",
+    "id": "expModePi",
+    "type": "button",
+    "text": "Manual PI",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1675,
+    "text_len_after": 1675,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 29,
+    "tag": "button",
+    "id": "expImc",
+    "type": "button",
+    "text": "IMC starting values (Stage 3)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1675,
+    "text_len_after": 1675,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 30,
+    "tag": "button",
+    "id": "expStage4",
+    "type": "button",
+    "text": "Showdown",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1675,
+    "text_len_after": 1675,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1675,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "1.8",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "733",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": false,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1952,
+    "text_len_after": 1952,
+    "notices_after": [
+     "expScaffoldLog=Stage 1: P-only \u2014 one knob, \u03c4I = \u221e. Crank Kc up: offset shrinks, then the actuator lag makes it ring. Find Ku, where the ringing never settles. P-only scores ar",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_stage2": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 24,
+    "tag": "button",
+    "id": "expTest1",
+    "type": "button",
+    "text": "Test 1 \u00b7 SP 50\u219272\u219260%",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 25,
+    "tag": "button",
+    "id": "expTest2",
+    "type": "button",
+    "text": "Test 2 \u00b7 Drain \u00d70.62\u2192\u00d71\u2192\u00d71.25",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 26,
+    "tag": "button",
+    "id": "expSubmit",
+    "type": "button",
+    "text": "Submit best tuning",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 27,
+    "tag": "button",
+    "id": "expModeP",
+    "type": "button",
+    "text": "P-only (find Ku)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1560,
+    "text_len_after": 1560,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Lagged Manual PI \u2014 Set-and-Run Kc + \u03c4I on both tests. Integral removes the offset P-only left behind.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 28,
+    "tag": "button",
+    "id": "expModePi",
+    "type": "button",
+    "text": "Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1560,
+    "text_len_after": 1607,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 29,
+    "tag": "button",
+    "id": "expImc",
+    "type": "button",
+    "text": "IMC starting values (Stage 3)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1607,
+    "text_len_after": 1607,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 30,
+    "tag": "button",
+    "id": "expStage4",
+    "type": "button",
+    "text": "Showdown",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1607,
+    "text_len_after": 1607,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1607,
+    "text_len_after": 1837,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1837,
+    "text_len_after": 1837,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1837,
+    "text_len_after": 1837,
+    "notices_after": [
+     "expScaffoldLog=Stage 2: Manual PI \u2014 now two knobs. Integral removes the offset P-only left behind, but Kc and \u03c4I fight each other. Tune by hand first; that unlocks Stage 3.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "1.8",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1837,
+    "text_len_after": 1791,
+    "notices_after": [
+     "expScaffoldLog=Manual PI run recorded \u2014 Stage 3 unlocked: IMC starting values are available when you want a model-based start.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1791,
+    "text_len_after": 1791,
+    "notices_after": [
+     "expScaffoldLog=Manual PI run recorded \u2014 Stage 3 unlocked: IMC starting values are available when you want a model-based start.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1791,
+    "text_len_after": 1791,
+    "notices_after": [
+     "expScaffoldLog=Manual PI run recorded \u2014 Stage 3 unlocked: IMC starting values are available when you want a model-based start.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "733",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1791,
+    "text_len_after": 1791,
+    "notices_after": [
+     "expScaffoldLog=Manual PI run recorded \u2014 Stage 3 unlocked: IMC starting values are available when you want a model-based start.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1791,
+    "text_len_after": 1791,
+    "notices_after": [
+     "expScaffoldLog=Manual PI run recorded \u2014 Stage 3 unlocked: IMC starting values are available when you want a model-based start.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_stage3": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 24,
+    "tag": "button",
+    "id": "expTest1",
+    "type": "button",
+    "text": "Test 1 \u00b7 SP 50\u219272\u219260%",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 25,
+    "tag": "button",
+    "id": "expTest2",
+    "type": "button",
+    "text": "Test 2 \u00b7 Drain \u00d70.62\u2192\u00d71\u2192\u00d71.25",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 26,
+    "tag": "button",
+    "id": "expSubmit",
+    "type": "button",
+    "text": "Submit best tuning",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 27,
+    "tag": "button",
+    "id": "expModeP",
+    "type": "button",
+    "text": "P-only (find Ku)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 28,
+    "tag": "button",
+    "id": "expModePi",
+    "type": "button",
+    "text": "Manual PI",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1561,
+    "text_len_after": 1561,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC Starter + Fine-Tune \u2014 unlock Kc 1.65, \u03c4I 26.6 s from the step-test model, then fine-tune and beat it.",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 29,
+    "tag": "button",
+    "id": "expImc",
+    "type": "button",
+    "text": "IMC starting values",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1561,
+    "text_len_after": 1643,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 30,
+    "tag": "button",
+    "id": "expStage4",
+    "type": "button",
+    "text": "Showdown",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1643,
+    "text_len_after": 1643,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1643,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "1.8",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "733",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1859,
+    "text_len_after": 1859,
+    "notices_after": [
+     "expScaffoldLog=Stage 3: IMC starting values from the step-test model (Kp 2.7 %/%, \u03c4 29.6 s, \u03b8 1.65 s, \u03bb 5 s): Kc = \u03c4/(Kp(\u03bb+\u03b8)) \u2248 1.65, \u03c4I = min(\u03c4, 4(\u03bb+\u03b8)) \u2248 26.6 s. A strong s",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: 875 + 962 = 1837 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases i",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_stage4": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1546,
+    "text_len_after": 1546,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_reveal": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1601,
+    "text_len_after": 1601,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_watch_mpc": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 13,
+    "tag": "button",
+    "id": "rpPlay",
+    "type": "button",
+    "text": "Pause",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1570,
+    "text_len_after": 1569,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 14,
+    "tag": "button",
+    "id": "rpRestart",
+    "type": "button",
+    "text": "Restart",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1569,
+    "text_len_after": 1569,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 15,
+    "tag": "button",
+    "id": "rpSpeed",
+    "type": "button",
+    "text": "Speed 4\u00d7",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1569,
+    "text_len_after": 1569,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1569,
+    "text_len_after": 1949,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1949,
+    "text_len_after": 1949,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1949,
+    "text_len_after": 1949,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "3",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1949,
+    "text_len_after": 1949,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1949,
+    "text_len_after": 1949,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1949,
+    "text_len_after": 2264,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "400",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": false,
+    "text_len_before": 2264,
+    "text_len_after": 2264,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2264,
+    "text_len_after": 2264,
+    "notices_after": [
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "student_rematch": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Standby",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1424,
+    "text_len_after": 1424,
+    "notices_after": [
+     "brakeText=Rematch: unseen SP 55% \u2192 75% at 10 s, down to 63% at 52 s; drain \u00d70.8 at 30 s, normal at 62 s, \u00d71.15 at 76 s. Purple dashed: competitor Kc 8, \u03c4I 8 s, scored 843",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1424,
+    "text_len_after": 1424,
+    "notices_after": [
+     "brakeText=Rematch: unseen SP 55% \u2192 75% at 10 s, down to 63% at 52 s; drain \u00d70.8 at 30 s, normal at 62 s, \u00d71.15 at 76 s. Purple dashed: competitor Kc 8, \u03c4I 8 s, scored 843",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Experiment",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1424,
+    "text_len_after": 1424,
+    "notices_after": [
+     "brakeText=Rematch: unseen SP 55% \u2192 75% at 10 s, down to 63% at 52 s; drain \u00d70.8 at 30 s, normal at 62 s, \u00d71.15 at 76 s. Purple dashed: competitor Kc 8, \u03c4I 8 s, scored 843",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Reveal",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1424,
+    "text_len_after": 1424,
+    "notices_after": [
+     "brakeText=Rematch: unseen SP 55% \u2192 75% at 10 s, down to 63% at 52 s; drain \u00d70.8 at 30 s, normal at 62 s, \u00d71.15 at 76 s. Purple dashed: competitor Kc 8, \u03c4I 8 s, scored 843",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch autotune",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1424,
+    "text_len_after": 1424,
+    "notices_after": [
+     "brakeText=Rematch: unseen SP 55% \u2192 75% at 10 s, down to 63% at 52 s; drain \u00d70.8 at 30 s, normal at 62 s, \u00d71.15 at 76 s. Purple dashed: competitor Kc 8, \u03c4I 8 s, scored 843",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Watch MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1424,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Rematch",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": null,
+    "type": "button",
+    "text": "Your tuned PI controller",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 16,
+    "tag": "button",
+    "id": "benchPi",
+    "type": "button",
+    "text": "Competitor PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 17,
+    "tag": "button",
+    "id": "benchMpc",
+    "type": "button",
+    "text": "MPC (local)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1570,
+    "text_len_after": 1570,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 31,
+    "tag": "button",
+    "id": "mathBtn",
+    "type": "button",
+    "text": "Math & Optimization",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 1570,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 32,
+    "tag": "button",
+    "id": "autotuneBtn",
+    "type": null,
+    "text": "Autotune (standby only)",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 33,
+    "tag": "button",
+    "id": "kcMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 34,
+    "tag": "input",
+    "id": "kc",
+    "type": "range",
+    "text": "2.5",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": true,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 35,
+    "tag": "button",
+    "id": "kcPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": true,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 36,
+    "tag": "button",
+    "id": "tiMinus",
+    "type": null,
+    "text": "\u2212",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 37,
+    "tag": "input",
+    "id": "ti",
+    "type": "range",
+    "text": "655",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "range-step",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   },
+   {
+    "i": 38,
+    "tag": "button",
+    "id": "tiPlus",
+    "type": null,
+    "text": "+",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 1950,
+    "text_len_after": 1950,
+    "notices_after": [
+     "brakeText=Watch MPC run Test 1 on the same screen you played: SP 50% \u2192 72% at 10 s, down to 60% at 52 s. Orange: OP demand it plans 12 s ahead \u00b7 Grey dashed: lagged valve",
+     "expLog=One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: \u2014 \u2014 beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve stroke",
+     "connStatus2=Reporting to the class board."
+    ]
+   }
+  ],
+  "teacher_standby": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3078,
+    "text_len_after": 3001,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3001,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3159,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 4 NOT applied yet: submissions exist but are not snapshotted \u2014 Close experiment \u2192 submissions, then arm Stage 4 (it snapshots, then races the top stud",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3159,
+    "text_len_after": 3084,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Unleash NOT applied: arm Stage 4 \u00b7 Showdown first \u2014 the Final Boss only enters in Stage 4.",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3084,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2965,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2965,
+    "text_len_after": 3154,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, then pr",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3154,
+    "text_len_after": 3192,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm rematch (send competitor tuning) NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3192,
+    "text_len_after": 3166,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=End / abort competition NOT applied: \"Close submissions\" is still in progress (1s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, t",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   }
+  ],
+  "teacher_autotune": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3078,
+    "text_len_after": 3001,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3001,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3159,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 4 NOT applied yet: submissions exist but are not snapshotted \u2014 Close experiment \u2192 submissions, then arm Stage 4 (it snapshots, then races the top stud",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3159,
+    "text_len_after": 3084,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Unleash NOT applied: arm Stage 4 \u00b7 Showdown first \u2014 the Final Boss only enters in Stage 4.",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3084,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2965,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2965,
+    "text_len_after": 3154,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, then pr",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3154,
+    "text_len_after": 3192,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm rematch (send competitor tuning) NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3192,
+    "text_len_after": 3166,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=End / abort competition NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, t",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   }
+  ],
+  "teacher_stage1": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": false,
+    "text_len_before": 3001,
+    "text_len_after": 3001,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3001,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3159,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 4 NOT applied yet: submissions exist but are not snapshotted \u2014 Close experiment \u2192 submissions, then arm Stage 4 (it snapshots, then races the top stud",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3159,
+    "text_len_after": 3084,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Unleash NOT applied: arm Stage 4 \u00b7 Showdown first \u2014 the Final Boss only enters in Stage 4.",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3084,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2965,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2965,
+    "text_len_after": 3154,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, then pr",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3154,
+    "text_len_after": 3192,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm rematch (send competitor tuning) NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3192,
+    "text_len_after": 3166,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=End / abort competition NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, t",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   }
+  ],
+  "teacher_stage2": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3001,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3001,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3159,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 4 NOT applied yet: submissions exist but are not snapshotted \u2014 Close experiment \u2192 submissions, then arm Stage 4 (it snapshots, then races the top stud",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3159,
+    "text_len_after": 3084,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Unleash NOT applied: arm Stage 4 \u00b7 Showdown first \u2014 the Final Boss only enters in Stage 4.",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3084,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2965,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2965,
+    "text_len_after": 3154,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, then pr",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3154,
+    "text_len_after": 3192,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm rematch (send competitor tuning) NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3192,
+    "text_len_after": 3166,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=End / abort competition NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, t",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   }
+  ],
+  "teacher_stage3": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3001,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 1 experiment open \u2014 unlimited trials. P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3001,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 2 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 2993,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2993,
+    "text_len_after": 3159,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 4 NOT applied yet: submissions exist but are not snapshotted \u2014 Close experiment \u2192 submissions, then arm Stage 4 (it snapshots, then races the top stud",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3159,
+    "text_len_after": 3084,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Unleash NOT applied: arm Stage 4 \u00b7 Showdown first \u2014 the Final Boss only enters in Stage 4.",
+     "piStatus=Stage 3 experiment open \u2014 unlimited trials. Close the experiment when the class is ready to submit."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3084,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": false,
+    "text_len_before": 2965,
+    "text_len_after": 2965,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 2965,
+    "text_len_after": 3154,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, then pr",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3154,
+    "text_len_after": 3192,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm rematch (send competitor tuning) NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3192,
+    "text_len_after": 3166,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=End / abort competition NOT applied: \"Close submissions\" is still in progress (0s) \u2014 one console action at a time, so nothing was sent. Wait for it to finish, t",
+     "piStatus=Submissions open \u2014 1 valid submitted. Resubmission allowed until you close."
+    ]
+   }
+  ],
+  "teacher_stage4": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3326,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 1 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 1 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 2 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 2 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 3 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 3 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3150,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Stage 4 Showdown armed \u2014 top student Ava (Kc 8, \u03c4I 8 s) vs Autotuned PI. Unleash the Final Boss when ready.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3150,
+    "text_len_after": 3118,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Final Boss unleashed \u2014 MPC joins the Showdown on every student screen.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3118,
+    "text_len_after": 3174,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close experiment \u2192 submissions NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3174,
+    "text_len_after": 3170,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close submissions \u2192 reveal NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3170,
+    "text_len_after": 3161,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3161,
+    "text_len_after": 3048,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3048,
+    "text_len_after": 2962,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   }
+  ],
+  "teacher_reveal": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3326,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 1 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 1 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 2 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 2 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3257,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 3 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 3 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3257,
+    "text_len_after": 3150,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Stage 4 Showdown armed \u2014 top student Ava (Kc 8, \u03c4I 8 s) vs Autotuned PI. Unleash the Final Boss when ready.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3150,
+    "text_len_after": 3118,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Final Boss unleashed \u2014 MPC joins the Showdown on every student screen.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3118,
+    "text_len_after": 3174,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close experiment \u2192 submissions NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3174,
+    "text_len_after": 3170,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close submissions \u2192 reveal NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3170,
+    "text_len_after": 3161,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3161,
+    "text_len_after": 3048,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3048,
+    "text_len_after": 2962,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   }
+  ],
+  "teacher_watch_mpc": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3219,
+    "text_len_after": 3244,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 1 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 1 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3244,
+    "text_len_after": 3244,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 2 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 2 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3244,
+    "text_len_after": 3244,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 3 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 3 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3244,
+    "text_len_after": 3150,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Stage 4 Showdown armed \u2014 top student Ava (Kc 8, \u03c4I 8 s) vs Autotuned PI. Unleash the Final Boss when ready.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "FINAL BOSS MPC UNLEASHED \u2713",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3150,
+    "text_len_after": 3118,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Final Boss unleashed \u2014 MPC joins the Showdown on every student screen.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3118,
+    "text_len_after": 3174,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close experiment \u2192 submissions NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3174,
+    "text_len_after": 3170,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close submissions \u2192 reveal NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3170,
+    "text_len_after": 3161,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3161,
+    "text_len_after": 3048,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3048,
+    "text_len_after": 2962,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   }
+  ],
+  "teacher_rematch": [
+   {
+    "i": 0,
+    "tag": "button",
+    "id": "piStage1Btn",
+    "type": null,
+    "text": "Stage 1 \u00b7 Lagged P-Only (find Ku)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3162,
+    "text_len_after": 3258,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 1 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 1 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 1,
+    "tag": "button",
+    "id": "piStage2Btn",
+    "type": null,
+    "text": "Stage 2 \u00b7 Lagged Manual PI",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3258,
+    "text_len_after": 3258,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 2 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 2 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 2,
+    "tag": "button",
+    "id": "piStage3Btn",
+    "type": null,
+    "text": "Stage 3 \u00b7 IMC Starter + Fine-Tune",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3258,
+    "text_len_after": 3258,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Arm Stage 3 NOT applied: this competition is already revealed \u2014 End it, then arm Stage 3 fresh.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 3,
+    "tag": "button",
+    "id": "piStage4Btn",
+    "type": null,
+    "text": "Stage 4 \u00b7 Showdown",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3258,
+    "text_len_after": 3150,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Stage 4 Showdown armed \u2014 top student Ava (Kc 8, \u03c4I 8 s) vs Autotuned PI. Unleash the Final Boss when ready.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 1 \u2014 top student vs Autotuned PI. Unleash the Final Boss when the class is ready."
+    ]
+   },
+   {
+    "i": 4,
+    "tag": "button",
+    "id": "piUnleashBtn",
+    "type": null,
+    "text": "UNLEASH FINAL BOSS: MPC",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3150,
+    "text_len_after": 3118,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Final Boss unleashed \u2014 MPC joins the Showdown on every student screen.",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 5,
+    "tag": "button",
+    "id": "piSubmitBtn",
+    "type": null,
+    "text": "Close experiment \u2192 submissions",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3118,
+    "text_len_after": 3174,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close experiment \u2192 submissions NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 6,
+    "tag": "button",
+    "id": "piRevealBtn",
+    "type": null,
+    "text": "Close submissions \u2192 reveal",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3174,
+    "text_len_after": 3170,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Close submissions \u2192 reveal NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 7,
+    "tag": "button",
+    "id": "piReopenBtn",
+    "type": null,
+    "text": "Reopen experiment",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3170,
+    "text_len_after": 3161,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=Reopen experiment NOT applied: the PI competition is not in a phase where this step is available (state: reveal).",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 8,
+    "tag": "button",
+    "id": "piRematchBtn",
+    "type": null,
+    "text": "Arm rematch (send competitor tuning)",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": "true",
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3161,
+    "text_len_after": 3048,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   },
+   {
+    "i": 9,
+    "tag": "button",
+    "id": "piEndBtn",
+    "type": null,
+    "text": "End / abort competition",
+    "visible": true,
+    "disabled": false,
+    "aria_disabled": null,
+    "action": "click",
+    "changed": true,
+    "text_len_before": 3048,
+    "text_len_after": 2962,
+    "notices_after": [
+     "connStatus=CONNECTION: TEST MODE",
+     "actionError=",
+     "piStatus=Stage 4 Showdown \u00b7 Act 2 \u2014 Final Boss MPC is unleashed: top student vs autotune vs MPC."
+    ]
+   }
+  ]
+ }
+}

@@ -4942,6 +4942,37 @@ document.getElementById("piReopenBtn").onclick = piReopen;
 document.getElementById("piRematchBtn").onclick = piRematch;
 document.getElementById("piEndBtn").onclick = piEnd;
 
+// Test-only Unit 200 harness hook (?test=1 exactly; inert in
+// production and in ?test=N preview counts other than 1): lets
+// Playwright arm teacher stages 0-5 deterministically against the
+// local fake room, with no Firebase login or database write.
+// Stage 0 = locked/standby, 1-4 = piArmStage, 5 = rematch config.
+if (params.get("test") === "1") {
+  window.__piArmStage = async (n) => {
+    n = +n;
+    if (n === 0) {
+      await writeConfig({ activeActivity: null, heat: null,
+        roundState: "locked", roundId: null, armId: null,
+        competitorKc: null, competitorTauI: null,
+        competitorName: null, finalBoss: false, endKind: null });
+    } else if (n >= 1 && n <= 4) {
+      await piArmStage(n);
+    } else if (n === 5) {
+      await writeConfig({ activeActivity: "pi-tuning", heat: 4,
+        roundState: "rematch",
+        roundId: config.roundId || "test-u200-rematch",
+        competitorKc: Number(document.getElementById("piCompKc").value) || 3,
+        competitorTauI: Number(document.getElementById("piCompTauI").value) || 8,
+        competitorName: config.competitorName || null,
+        finalBoss: config.finalBoss === true });
+      updateActivityStates();
+    }
+    return { ...config };
+  };
+  window.__piUnleash = async () => { await piUnleash(); return { ...config }; };
+  window.__piTestConfig = () => ({ ...config });
+}
+
 const armActivity = (id) => withConsoleAction("Arm", () => armActivityInner(id));
 // Unit 210 practice/scored re-run (spec S7): default practice when
 // the selected round already has a scored record, scored otherwise;
