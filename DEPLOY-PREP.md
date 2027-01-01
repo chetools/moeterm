@@ -1,4 +1,53 @@
-# MoeTerm Unit 100 v2 — Deploy Prep (2026-12-28)
+# MoeTerm Deploy Prep
+
+## Current rule (2027-01-01 consolidation, supersedes the Dec-28
+## ship list below -- that list omitted unit210/unit300, which is
+## how both stayed Join-fallback live while available:true)
+
+Merged deploy tree, by construction (`verify/ship_verify.py`
+builds and checks exactly this; never hand-assemble a file list):
+
+- Root site files: `readiness.html`, `projector.html`,
+  `functions/`, `migrations/`, `firebase/`, `home-server/`,
+  `HANDOFF.md`, `PRE-MORTEM.md`, `README.md`
+- Overlaid with `build/` minus excludes: `ACTIVITY-INTERFACE.md`,
+  `tests/*`, `*.png`, `simulate.py`, `sim-results.json`
+
+Every `activities.js` page (tank, unit110, pi-tuning, unit210,
+unit300) and its core are therefore always included. Units 210
+and 300 stay `available:true` (Carlos, 2027-01-01).
+
+Gate, in order:
+```
+node --test build/tests/*.test.mjs
+uv run --no-project --offline --with playwright --with pillow \
+  python verify/ux_regression.py   # env -u DISPLAY -u WAYLAND_DISPLAY
+python3 -B verify/ship_verify.py --build-merged <merged-dir>
+# push HEAD:main, verify with git ls-remote, then deploy from
+# inside <merged-dir> so functions/ is bundled:
+npx wrangler pages deploy . --project-name moeterm
+python3 -B verify/ship_verify.py --merged <merged-dir> \
+  --live https://moeterm.stemunleashed.org
+```
+The live check fetches every activities.js page + roster + index +
+version.js, requires served bytes to hash to the merged file and
+the live `<title>` to be the page's real title (not the Join
+fallback), and requires `/api/ping` ok+d1. Never skip the
+unit210/unit300 live title check.
+
+Firebase rules: `firebase/database.rules.json` and
+`build/firebase/database.rules.json` were unified 2027-01-01
+(build copy was the newer superset: results node, config
+validates, field bounds; root copy was stale). Keep them
+identical; deploy rules only on an explicit rules go, before
+Pages if new pages emit fields old rules reject.
+
+Rollback: Pages dashboard -> previous deployment, or redeploy
+the prior merged tree. Note the prior deployment ID first.
+Hard-refresh open tabs after deploy (JS cache up to 4 h).
+
+---
+## Historical record (Dec-28 onward, ship list superseded above)
 
 Prep only. Nothing deployed, pushed, or committed.
 

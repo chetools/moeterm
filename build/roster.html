@@ -11083,7 +11083,7 @@ function syncTestRound() {
     // fallback, one partial — Closest Matrix is MEASURED-only).
     const stepSeed = (i) => {
       const strat = i % 8, e = (strat - 3) * 0.012 + 0.006 + (i % 3) * 0.004;
-      const entered = strat === 6 ? [-0.15, 0.05, -0.05, 0.15]
+      const entered = strat === 6 ? [-0.22, 0.05, -0.05, 0.22]
         : [-0.20 + e, 0.18 - e * 0.7, -0.15 + e * 0.5, 0.22 - e];
       const source = strat === 6 ? "FALLBACK"
         : strat === 7 ? "PARTIAL" : "MEASURED";
@@ -11134,7 +11134,7 @@ function syncTestRound() {
       let opts = {};
       if (heat === 3) {
         if (strat === 7)
-          opts = { matrix: [[-0.15, 0.05], [-0.05, 0.15]],
+          opts = { matrix: [[-0.22, 0.05], [-0.05, 0.22]],
             matrixSource: "PARTIAL" };
         else if (strat !== 6) {
           const e = (strat - 3) * 0.012 + 0.006 + (i % 3) * 0.004;

@@ -637,7 +637,7 @@ var R0=35, S0=38, TT0=76, TB0=104;
 var K=[[-0.20,0.18],[-0.15,0.22]];
 var TAU=[[12,18],[22,14]], THETA=[[2,5],[7,3]];
 var LAG_TAU=0.55, SLEW=10, LOAD_TAU=8, LOAD_DEN=175;
-var FALLBACK=[[-0.15,0.05],[-0.05,0.15]];
+var FALLBACK=[[-0.22,0.05],[-0.05,0.22]]; /* 2027-01-01: diag 0.15->0.22 so partial measurement never scores below skipping to fallback (fallback 712, partials >=731, measured ~885) */
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function kinv(m){var det=m[0][0]*m[1][1]-m[0][1]*m[1][0];
   return{inv:[[m[1][1]/det,-m[0][1]/det],[-m[1][0]/det,m[0][0]/det]],det:det};}
@@ -933,7 +933,7 @@ function checkColumn(st,entered){
     var v=entered[i];
     if(v===null||v===undefined||isNaN(v)){errors.push({row:i,kind:"blank"});continue;}
     if(v*signs[i]<=0){errors.push({row:i,kind:"sign"});continue;}
-    if(Math.abs(v-expected[i])>0.03)errors.push({row:i,kind:"mismatch"});
+    if(Math.abs(v-expected[i])>0.01)errors.push({row:i,kind:"mismatch"}); /* 2027-01-01: 0.03->0.01 so a shared true matrix fails an early (50 s) record; honest 2dp arithmetic from 2dp captured temps errs <=0.006 */
   }
   return{ok:errors.length===0,errors:errors,expected:expected};
 }
@@ -1107,7 +1107,7 @@ function buildControls(){
 }
 function fallbackMatrixState(){
   var gr=guardrail(FALLBACK);
-  return{entered:[[-0.15,0.05],[-0.05,0.15]],used:gr.matrix,
+  return{entered:[[-0.22,0.05],[-0.05,0.22]],used:gr.matrix,
     source:"FALLBACK",intervened:gr.intervened,clamped:gr.clamped,
     error:null};
 }

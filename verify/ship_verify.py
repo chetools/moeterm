@@ -1,31 +1,208 @@
-import http.server, socketserver, threading, os, json
+#!/usr/bin/env python3
+"""Deterministic MoeTerm ship gate (2027-01-01 consolidation).
+
+Replaces the one-off Unit 200 screenshot script that used to live
+here (hard-coded ~/workspace/wt-fullship, checked no live routes --
+which is how Units 210/300 could be available:true in activities.js
+while /unit210.html and /unit300.html fell back to the Join page
+live).
+
+Merged deploy tree, by construction (DEPLOY-PREP.md):
+  root site files  readiness.html, projector.html, functions/,
+                   migrations/, firebase/, home-server/,
+                   HANDOFF.md, PRE-MORTEM.md, README.md
+  overlaid with    build/ minus ACTIVITY-INTERFACE.md, tests/*,
+                   *.png, simulate.py, sim-results.json
+so every activities.js page and its core are always included.
+
+Usage:
+  python3 -B verify/ship_verify.py
+      Build the merged tree in a temp dir and verify it: every
+      activities.js page + roster + index present with its real
+      <title>, no excluded files, functions/readiness/projector
+      present. This is the pre-push gate.
+  python3 -B verify/ship_verify.py --build-merged DIR
+      Build the merged tree at DIR (deploy source) and verify it.
+  python3 -B verify/ship_verify.py --merged DIR --live BASE
+      Verify DIR, then fetch BASE/<page> for every activities.js
+      page + roster + index + version.js: served bytes must hash
+      to the merged file and the live <title> must be the page's
+      real title (not the Join fallback); /api/ping must answer
+      ok+d1. Retries briefly for edge-cache propagation.
+Exit 0 only if every check passes; prints one JSON object.
+"""
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
-os.environ.pop("DISPLAY", None); os.environ.pop("WAYLAND_DISPLAY", None)
-from playwright.sync_api import sync_playwright
-ROOT = Path.home() / "workspace/wt-fullship"
-OUT = ROOT / "harness/full-site-ship-r1"; OUT.mkdir(parents=True, exist_ok=True)
-class Q(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a): pass
-h = lambda *a, **k: Q(*a, directory=str(ROOT/"build"), **k)
-socketserver.ThreadingTCPServer.allow_reuse_address = True
-srv = socketserver.ThreadingTCPServer(("127.0.0.1", 8976), h)
-threading.Thread(target=srv.serve_forever, daemon=True).start()
-res = {}; errors = []
-with sync_playwright() as pw:
-    br = pw.chromium.launch(args=["--no-sandbox"])
-    ctx = br.new_context(viewport={"width":1366,"height":768}); pg = ctx.new_page()
-    pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
-    pg.on("console", lambda m: errors.append(m.text[:200]) if m.type=="error" else None)
-    pg.on("dialog", lambda d: d.accept())
-    pg.goto("http://127.0.0.1:8976/pi-tuning.html?test=1&phase=reveal&stage=4&competitorName=Preview%20A", wait_until="load")
-    pg.wait_for_timeout(1200)
-    res["manual_card1_score"] = pg.evaluate("() => +document.getElementById('arcManual').innerText")
-    res["board_text"] = pg.evaluate("() => document.getElementById('boardRows').innerText")[:400]
-    pg.evaluate("() => document.getElementById('showdownToggle').click()")
-    pg.wait_for_timeout(4600)
-    pg.screenshot(path=str(OUT/"stage4_showdown_ship_1366x768.png"))
-    ctx.close(); br.close()
-srv.shutdown()
-res["console_error_count"] = len(errors); res["errors"] = errors[:5]
-print(json.dumps(res, indent=1))
-(OUT/"verify.json").write_text(json.dumps(res, indent=1))
+
+ROOT = Path(__file__).resolve().parent.parent
+ROOT_SITE = ["readiness.html", "projector.html", "functions",
+             "migrations", "firebase", "home-server",
+             "HANDOFF.md", "PRE-MORTEM.md", "README.md"]
+BUILD_EXCLUDE_FILES = {"ACTIVITY-INTERFACE.md", "simulate.py",
+                       "sim-results.json"}
+BUILD_EXCLUDE_DIRS = {"tests"}
+JOIN_TITLE = "MoeTerm — Join the Workshop"
+
+
+def activity_pages():
+    text = (ROOT / "build" / "activities.js").read_text()
+    pages = re.findall(r'page:\s*"([^"]+\.html)"', text)
+    if len(pages) != len(set(pages)) or not pages:
+        raise SystemExit(f"activities.js pages unparseable: {pages}")
+    return pages
+
+
+def title_of(data):
+    m = re.search(r"<title>([^<]*)</title>",
+                  data.decode("utf-8", "replace"), re.I)
+    return m.group(1).strip() if m else None
+
+
+def build_merged(dest):
+    dest = Path(dest)
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    for name in ROOT_SITE:
+        src = ROOT / name
+        if src.is_dir():
+            shutil.copytree(src, dest / name)
+        elif src.exists():
+            shutil.copy2(src, dest / name)
+    for src in sorted((ROOT / "build").rglob("*")):
+        rel = src.relative_to(ROOT / "build")
+        if rel.parts[0] in BUILD_EXCLUDE_DIRS:
+            continue
+        if src.is_dir():
+            continue
+        if rel.name in BUILD_EXCLUDE_FILES or rel.suffix == ".png":
+            continue
+        out = dest / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out)
+    return dest
+
+
+def verify_merged(merged, pages):
+    failures, titles = [], {}
+    for page in pages + ["roster.html", "index.html"]:
+        f = merged / page
+        if not f.exists():
+            failures.append(f"merged missing {page}")
+            continue
+        titles[page] = title_of(f.read_bytes())
+        local = title_of((ROOT / "build" / page).read_bytes())
+        if titles[page] != local:
+            failures.append(
+                f"merged {page} title {titles[page]!r} != build {local!r}")
+        if page != "index.html" and titles[page] == JOIN_TITLE:
+            failures.append(f"merged {page} has Join fallback title")
+    for required in ["functions/api/[[path]].js", "readiness.html",
+                     "projector.html", "version.js", "activities.js"]:
+        if not (merged / required).exists():
+            failures.append(f"merged missing {required}")
+    for excluded in ["ACTIVITY-INTERFACE.md", "simulate.py",
+                     "sim-results.json"]:
+        if (merged / excluded).exists():
+            failures.append(f"merged must exclude {excluded}")
+    if (merged / "tests").exists():
+        failures.append("merged must exclude tests/")
+    pngs = [str(p.relative_to(merged)) for p in merged.rglob("*.png")]
+    if pngs:
+        failures.append(f"merged must exclude PNGs: {pngs[:5]}")
+    return failures, titles
+
+
+def fetch(url):
+    req = urllib.request.Request(
+        url, headers={"Cache-Control": "no-cache",
+                      "User-Agent": "moeterm-ship-verify"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.status, resp.read()
+
+
+def verify_live(base, merged, pages, attempts=6):
+    base = base.rstrip("/")
+    checks = pages + ["roster.html", "index.html", "version.js"]
+    last = []
+    for attempt in range(attempts):
+        failures, live_titles = [], {}
+        stamp = int(time.time())
+        for page in checks:
+            try:
+                status, data = fetch(f"{base}/{page}?ship_verify={stamp}")
+            except Exception as exc:  # noqa: BLE001 - report, retry
+                failures.append(f"live {page} fetch failed: {exc}")
+                continue
+            if status != 200:
+                failures.append(f"live {page} HTTP {status}")
+                continue
+            want = hashlib.sha256((merged / page).read_bytes()).hexdigest()
+            got = hashlib.sha256(data).hexdigest()
+            if got != want:
+                failures.append(f"live {page} served-bytes mismatch")
+            if page.endswith(".html"):
+                live_titles[page] = title_of(data)
+                local = title_of((merged / page).read_bytes())
+                if live_titles[page] != local:
+                    failures.append(
+                        f"live {page} title {live_titles[page]!r} "
+                        f"!= real {local!r}")
+                if page != "index.html" and live_titles[page] == JOIN_TITLE:
+                    failures.append(f"live {page} is Join fallback")
+        try:
+            status, data = fetch(f"{base}/api/ping?ship_verify={stamp}")
+            ping = json.loads(data)
+            if status != 200 or not ping.get("ok") or not ping.get("d1"):
+                failures.append(f"live /api/ping unhealthy: {ping}")
+        except Exception as exc:  # noqa: BLE001
+            failures.append(f"live /api/ping failed: {exc}")
+        last = (failures, live_titles)
+        if not failures:
+            return failures, live_titles
+        if attempt + 1 < attempts:
+            time.sleep(10)
+    return last
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--merged", help="existing merged tree to verify")
+    ap.add_argument("--build-merged", help="build merged tree here")
+    ap.add_argument("--live", help="live base URL to verify")
+    args = ap.parse_args()
+    pages = activity_pages()
+    tmp = None
+    if args.build_merged:
+        merged = build_merged(args.build_merged)
+    elif args.merged:
+        merged = Path(args.merged)
+    else:
+        tmp = tempfile.mkdtemp(prefix="moeterm-merged-")
+        merged = build_merged(Path(tmp) / "merged")
+    failures, titles = verify_merged(merged, pages)
+    result = {"ok": not failures, "pages": pages, "titles": titles,
+              "merged_files": sum(1 for p in merged.rglob("*")
+                                  if p.is_file()),
+              "failures": failures}
+    if args.live and not failures:
+        live_failures, live_titles = verify_live(args.live, merged, pages)
+        result["live_titles"] = live_titles
+        result["failures"] += live_failures
+        result["ok"] = not result["failures"]
+    print(json.dumps(result, indent=1, ensure_ascii=False))
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

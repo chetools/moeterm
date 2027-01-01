@@ -324,8 +324,8 @@ export const ACTIVITIES = [
           valve: "steam", from: 38, to: 58, recordFromS: 45, timeoutS: 90 },
       ],
       matrixOrder: ["refluxTop", "steamTop", "refluxBot", "steamBot"],
-      entryTolerance: 0.03, magnitudeClamp: [0.05, 0.45],
-      fallbackMatrix: [-0.15, 0.05, -0.05, 0.15],
+      entryTolerance: 0.01, magnitudeClamp: [0.05, 0.45],
+      fallbackMatrix: [-0.22, 0.05, -0.05, 0.22],
     },
     board: {
       sortBy: "rank", sortDir: "desc", plot: "dual",

@@ -6,6 +6,8 @@
 // roster snapshot/awards must match them exactly.
 import { ACTIVITIES, activityById, activityByUnit, boardConfigFor }
   from "../activities.js";
+import { createState, stepGame, scores, makeStepTest, stepStepTest,
+  recordStepTest, checkColumn } from "../unit300-core.js";
 
 let fails = 0, n = 0;
 const ok = (name, c, d = "") => {
@@ -59,7 +61,7 @@ ok("stepTest model: reflux then steam, +20, record 45 s, timeout 90 s",
   dist.stepTest.matrixOrder.join() ===
     "refluxTop,steamTop,refluxBot,steamBot" &&
   JSON.stringify(dist.stepTest.fallbackMatrix) ===
-    JSON.stringify([-0.15, 0.05, -0.05, 0.15]));
+    JSON.stringify([-0.22, 0.05, -0.05, 0.22]));
 
 // Board: Unit 210 pattern (sortBy rank desc, spark keys, string
 // precisions), spec §7 field names.
@@ -91,6 +93,78 @@ ok("awardMetrics incl Closest Matrix (matrixError)",
   dist.awardMetrics.join());
 ok("Closest Matrix label present",
   /Closest Matrix/.test(b.labels.matrixError));
+
+
+// --- 2027-01-01 scoring-flag regressions (HANDOFF flags a/b/c) ---
+// (a) Entry tolerance 0.01 (was 0.03): a shared true matrix must fail
+// an early 50 s record, while honest 2dp arithmetic passes.
+ok("entryTolerance pinned 0.01", dist.stepTest.entryTolerance === 0.01);
+function recordedColumn(valve, recordT) {
+  const st = makeStepTest(valve); st.started = true;
+  let guard = 0;
+  while (st.t < recordT && guard++ < 5000) stepStepTest(st, 0.05);
+  recordStepTest(st);
+  return st;
+}
+{
+  const stR = recordedColumn(0, 50), stS = recordedColumn(1, 50);
+  ok("shared true reflux column fails 50 s record",
+    !checkColumn(stR, [-0.20, -0.15]).ok);
+  ok("shared true steam column fails 50 s record",
+    !checkColumn(stS, [0.18, 0.22]).ok);
+  for (const st of [stR, stS]) {
+    const honest = [0, 1].map((i) =>
+      Math.round(((st.final[i] - st.base[i]) / 20) * 100) / 100);
+    ok("honest 2dp gains pass checkColumn", checkColumn(st, honest).ok,
+      honest.join(","));
+  }
+}
+// (b) Partial matrix never scores below skipping to fallback.
+// Fallback diagonals 0.22 (was 0.15): fallback 712, partials >= 731
+// over record times and +-0.01 entered perturbations, measured ~885.
+function runHeat3(matrix) {
+  const g = createState(3, [0, 0, 0], { matrix });
+  let guard = 0;
+  while (!g.done && guard++ < 10000) stepGame(g, 0.05);
+  return scores(g).total;
+}
+const FALLBACK_M = [[-0.22, 0.05], [-0.05, 0.22]];
+const fallbackScore = runHeat3(FALLBACK_M);
+ok("fallback score below measured, near paired",
+  fallbackScore > 680 && fallbackScore < 760, fallbackScore.toFixed(0));
+for (const recordT of [45, 60, 89]) {
+  const cols = [0, 1].map((v) => {
+    const st = recordedColumn(v, recordT);
+    return [(st.final[0] - st.base[0]) / 20,
+            (st.final[1] - st.base[1]) / 20];
+  });
+  const partialR = runHeat3([[cols[0][0], 0.05], [cols[0][1], 0.22]]);
+  const partialS = runHeat3([[-0.22, cols[1][0]], [-0.05, cols[1][1]]]);
+  ok("partial reflux-only >= fallback @" + recordT + "s",
+    partialR >= fallbackScore,
+    partialR.toFixed(0) + " vs " + fallbackScore.toFixed(0));
+  ok("partial steam-only >= fallback @" + recordT + "s",
+    partialS >= fallbackScore,
+    partialS.toFixed(0) + " vs " + fallbackScore.toFixed(0));
+  const measured = runHeat3([[cols[0][0], cols[1][0]],
+                             [cols[0][1], cols[1][1]]]);
+  ok("measured beats fallback @" + recordT + "s",
+    measured > fallbackScore + 100, measured.toFixed(0));
+}
+// (c) Decoupler beats compromise-park, incl. the scripted three-move
+// park (65/63 -> 35/38 @68 s -> 58.5/58.6 @98 s, 857 nominal).
+{
+  const decoupler = runHeat3([[-0.20, 0.18], [-0.15, 0.22]]);
+  const g = createState(1, [0, 0, 0], {});
+  let guard = 0;
+  while (!g.done && guard++ < 10000) {
+    g.manDem = g.t < 68 ? [65, 63] : g.t < 98 ? [35, 38] : [58.5, 58.6];
+    stepGame(g, 0.05);
+  }
+  const park = scores(g).total;
+  ok("decoupler strictly beats scripted compromise-park",
+    decoupler > park, decoupler.toFixed(0) + " vs " + park.toFixed(0));
+}
 
 console.log(fails ? fails + " FAILURES" : `ALL PASS (${n})`);
 process.exit(fails ? 1 : 0);
