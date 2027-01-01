@@ -50,13 +50,13 @@ const stage = dist.heats[2];
 ok("step-test stage unscored, 6 min timeout",
   stage.stage === "steptest" && stage.scored === false &&
   stage.duration === 360);
-ok("stepTest model: reflux then steam, +20, record 45 s, timeout 90 s",
+ok("stepTest model: reflux then steam, +20, record 75 s, timeout 90 s",
   dist.stepTest && dist.stepTest.afterHeat === 2 &&
   dist.stepTest.beforeHeat === 3 && dist.stepTest.scored === false &&
   dist.stepTest.stepPoints === 20 &&
   dist.stepTest.tests.map((t) => `${t.valve}:${t.from}->${t.to}`).join() ===
     "reflux:35->55,steam:38->58" &&
-  dist.stepTest.tests.every((t) => t.recordFromS === 45 &&
+  dist.stepTest.tests.every((t) => t.recordFromS === 75 &&
     t.timeoutS === 90) &&
   dist.stepTest.matrixOrder.join() ===
     "refluxTop,steamTop,refluxBot,steamBot" &&

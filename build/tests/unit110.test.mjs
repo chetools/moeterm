@@ -113,7 +113,7 @@ check("qRef non-finite k falls back to baseline",
   check("slim collapsible math panel 272px",
     html.includes("qref-callout math-panel") &&
     html.includes("width: min(272px, 100%)") &&
-    html.includes("Stage 5"));
+    html.includes("Math · drain model"));
 }
 // silent visual drain drops: same rate mapping as teacher sound.
 // Clamp raised to k=1.35 so k=1.30/1.32 do not saturate.

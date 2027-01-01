@@ -896,20 +896,20 @@ footer {
 <div id="expBar" style="display:none;gap:.45rem .6rem;align-items:center;flex-wrap:wrap;margin-bottom:.55rem;
     background:#fff7e6;border:1px solid #b97d00;border-radius:3px;padding:.45rem .7rem;font-weight:800;color:#4d3400;">
     <span style="white-space:nowrap;" id="expTitle">EXPERIMENT — unlimited trials</span>
-    <button id="expTest1" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 1 · SP 50→72→60%</button>
-    <button id="expTest2" type="button" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 2 · Drain ×0.62→×1→×1.25</button>
+    <button id="expTest1" type="button" aria-pressed="true" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 1 · SP 50→72→60%</button>
+    <button id="expTest2" type="button" aria-pressed="false" style="min-height:38px;padding:.2rem .7rem;white-space:nowrap;">Test 2 · Drain ×0.62→×1→×1.25</button>
     <span id="expScores" style="white-space:nowrap;">This tuning: — + — = —</span>
-    <span id="expBest" style="white-space:nowrap;">Best so far: —</span>
-    <button id="expSubmit" type="button" style="min-height:38px;padding:.2rem .9rem;white-space:nowrap;background:#b97d00;color:#fff;border-color:#b97d00;">Submit best tuning</button>
+    <span id="expBest" style="white-space:nowrap;">Move a slider to set your first tuning</span>
+    <button id="expSubmit" type="button" disabled style="min-height:38px;padding:.2rem .9rem;white-space:nowrap;background:#b97d00;color:#fff;border-color:#b97d00;">Submit best tuning</button>
     <span style="flex-basis:100%;display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;">
-      <b>Stage 1</b><button id="expModeP" type="button" style="min-height:38px;padding:.2rem .7rem;">P-only (find K<sub>u</sub>)</button>
-      <b>Stage 2</b><button id="expModePi" type="button" style="min-height:38px;padding:.2rem .7rem;">Manual PI</button>
+      <b>Stage 1</b><button id="expModeP" type="button" aria-pressed="true" style="min-height:38px;padding:.2rem .7rem;">P-only (find K<sub>u</sub>)</button>
+      <b>Stage 2</b><button id="expModePi" type="button" aria-pressed="false" style="min-height:38px;padding:.2rem .7rem;">Manual PI</button>
       <b>Stage 3</b><button id="expImc" type="button" disabled style="min-height:38px;padding:.2rem .7rem;">Load IMC starting values</button>
       <b>Stage 4</b><button id="expStage4" type="button" style="min-height:38px;padding:.2rem .7rem;">Showdown</button>
       <span id="kuRecord" hidden style="white-space:nowrap;"><label for="kuInput">Record my K<sub>u</sub></label> <input id="kuInput" type="number" min="0" max="30" step="0.1" style="width:4.2rem" aria-label="Record my Ku"> <button id="kuCheck" type="button" style="min-height:32px;padding:.15rem .6rem;">Check</button> <span id="kuFeedback" role="status"></span></span>
       <span id="expScaffoldLog" style="font-weight:700;">Stage 1: P-only — one knob. Crank K<sub>c</sub> up: the offset shrinks, then the actuator lag makes it ring. Find K<sub>u</sub>, where the ringing never settles.</span>
     </span>
-    <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
+    <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — top it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
   </div>
 
   <div class="work">
@@ -1074,7 +1074,7 @@ footer {
       headroom instead of flat-lining at a rail.</li>
       <li>Valve moves: yes, there is a small move penalty —
       0.01 per %OP of first-move demand change, plus +0.03
-      hysteresis a rival policy must beat. It stops demand jitter;
+      hysteresis a rival policy must clear. It stops demand jitter;
       it does not trade away tracking.</li>
       <li>Hard limits, same as yours: demand clamped 0–100%, stem slew
       ≤ 10%/s through the same actuator lag, and h ≥ 100% scores
@@ -1248,7 +1248,7 @@ function applyRematchBenchmark(){
    brake.innerHTML=
      'Rematch: unseen SP 55% → 75% at 10 s, down to 63% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
      'Purple dashed: MPC benchmark (local, not recorded), scored '+
-     Math.round(scoreOf(mpcSim))+' — beat it. Same valve lag/slew and scoring as your PI; '+
+     Math.round(scoreOf(mpcSim))+' — top it. Same valve lag/slew and scoring as your PI; '+
      'it estimates the drain online and never sees future SP or drain moves. Live retuning allowed; your trace redraws with your tuning.';
  }else{
    var comp=competitorTuning();
@@ -1257,7 +1257,7 @@ function applyRematchBenchmark(){
    brake.innerHTML=
      'Rematch: unseen SP 55% → 75% at 10 s, down to 63% at 52 s; drain ×0.8 at 30 s, normal at 62 s, ×1.15 at 76 s. '+
      'Purple dashed: competitor K<sub>c</sub> '+comp.kc+', τ<sub>I</sub> '+comp.tauI+' s, scored '+
-     Math.round(scoreOf(compSim))+' — beat it. Live retuning allowed; your trace redraws with your tuning.';
+     Math.round(scoreOf(compSim))+' — top it. Live retuning allowed; your trace redraws with your tuning.';
  }
  [['benchPi','pi'],['benchMpc','mpc']].forEach(function(pair){
    var b=document.getElementById(pair[0]);if(!b)return;
@@ -1447,7 +1447,7 @@ function setHeat(n){
  if(STATE.kind==='experiment'){
    var ab=autotuneScores();
    document.getElementById('brakeText').innerHTML=STATE.brake+
-     ' Autotune benchmark '+Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined)+' — beat it.';
+     ' Autotune benchmark '+Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined)+' — top it.';
    var eb=document.getElementById('expBench');
    if(eb)eb.textContent=Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined);
  }
@@ -1489,6 +1489,7 @@ function setHeat(n){
     el.disabled=!!STATE.locked||!!(window.__PI&&window.__PI.spectator);});
  var _sb=document.getElementById('expSubmit');
  if(_sb)_sb.disabled=!!(window.__PI&&window.__PI.spectator)||
+   (typeof EXP!=='undefined'&&!EXP.best)||
    (U200.locked&&(U200.stage===1||U200.stage===4));
  var pill=document.getElementById('drainPill');
  if(STATE.disturbance){
@@ -1506,7 +1507,7 @@ function setHeat(n){
 }
 kcEl.addEventListener('input',refresh);
 tiEl.addEventListener('input',refresh);
-function bump(el,d){el.value=Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value)+d));refresh();}
+function bump(el,d){el.value=Math.max(Number(el.min),Math.min(Number(el.max),Number(el.value)+d));if(STATE.kind==='experiment'&&typeof EXP!=='undefined'&&EXP.mode!=='p')EXP.touched=true;refresh();}
 document.getElementById('kcMinus').addEventListener('click',function(){bump(kcEl,-0.1);});
 document.getElementById('kcPlus').addEventListener('click',function(){bump(kcEl,0.1);});
 document.getElementById('tiMinus').addEventListener('click',function(){bump(tiEl,-40);});
@@ -1738,7 +1739,7 @@ function renderReveal(){
    var gap=Math.round(auto.combined-top.bestScore);
    verdict.textContent=(gap>0
      ? 'Autotune leads the top student by '+gap+' points — it searched tunings offline on the exact model. That gap is why plants run in AUTO.'
-     : gap<0 ? 'The top student beat autotune by '+(-gap)+' points. Tuning works.'
+     : gap<0 ? 'The top student outscored autotune by '+(-gap)+' points. Tuning works.'
      : 'Top student tied the autotune benchmark.')
      +' Scores re-simulated by the console from submitted Kc + τI.';
  }else verdict.textContent='Scores are re-simulated by the console from each submitted Kc + τI — never taken from student laptops.';
@@ -1747,7 +1748,7 @@ function renderReveal(){
  document.getElementById('arcAuto').textContent=Math.round(auto.combined);
  var comp=competitorTuning();
  var remScore=Math.round(scoreOf(simulate(rematchState(),comp.kc,comp.tauI)));
- document.getElementById('arcRematch').textContent='Beat '+remScore;
+ document.getElementById('arcRematch').textContent='Top '+remScore;
  document.getElementById('arcRematchNote').textContent=
    'Competitor Kc '+comp.kc+', τI '+comp.tauI+' s scored '+remScore+' on the unseen test. Live retuning allowed.';
  document.getElementById('arcBoss').textContent=BOSS.unleashed?Math.round(mpc.combined):'???';
@@ -1976,7 +1977,7 @@ function drawRace(){
  if(rm)rm.textContent=Math.round(rs.manual);
  if(ra)ra.textContent=Math.round(rs.auto);
 }
-var EXP={test:1,best:null,trials:1,mode:'p',manualRun:false,imcUsed:false,kuRecord:null};
+var EXP={test:1,best:null,trials:1,mode:'p',manualRun:false,imcUsed:false,kuRecord:null,touched:false};
 /* Instructor-armed stage (room, locked) vs solo practice stage.
    Gate decision itself is the pure core u200StageGate; this is
    only the page-side application of it. */
@@ -1999,7 +2000,7 @@ function applyU200Stage(stage,locked){
  if(log)log.innerHTML={
   1:'Stage 1: Lagged P-Only — one knob (K<sub>c</sub>), τ<sub>I</sub> = ∞. Full 90 s horizon — both SP steps (50→72→60%) occur. Crank K<sub>c</sub>: offset shrinks, then the actuator lag rings. Find K<sub>u</sub> yourself and record it below. Not submittable.',
   2:'Stage 2: Lagged Manual PI — Set-and-Run K<sub>c</sub> + τ<sub>I</sub> on both tests. Integral removes the offset P-only left behind.',
-  3:'Stage 3: IMC Starter + Fine-Tune — load the model-based starting values, then fine-tune and beat them.',
+  3:'Stage 3: IMC Starter + Fine-Tune — load the model-based starting values, then fine-tune and top them.',
   4:'Stage 4: Showdown — top student vs autotuned PI (Act 1); Final Boss MPC joins only on the instructor trigger (Act 2).'}[stage];
  var title=document.getElementById('expTitle');
  if(title&&locked)title.textContent='STAGE '+stage+' · '+
@@ -2053,7 +2054,7 @@ function syncStageChrome(){
      var ab=autotuneScores();
      log.innerHTML='One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">'+
        Math.round(ab.s1)+' + '+Math.round(ab.s2)+' = '+Math.round(ab.combined)+
-       '</span> — beat it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';}}
+       '</span> — top it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';}}
  var pill=document.getElementById('drainPill');
  if(pill&&!STATE.disturbance)
    pill.textContent=STATE.mpc?'LIC-101 · AUTO · MPC'
@@ -2091,6 +2092,7 @@ function expScaffoldUi(){
  [['expModeP',p&&!stage3],['expModePi',!p&&!stage3]].forEach(function(pair){
    var b=document.getElementById(pair[0]);
    b.style.background=pair[1]?'#b97d00':'';b.style.color=pair[1]?'#fff':'';
+   b.setAttribute('aria-pressed',String(!!pair[1]));
    b.style.opacity=stage3?'0.65':'';});
  var imc=document.getElementById('expImc');
  imc.disabled=U200.locked?U200.stage!==3:!EXP.manualRun;
@@ -2105,7 +2107,7 @@ function expScaffoldUi(){
    var b=document.getElementById(pair[0]);if(!b)return;
    b.disabled=U200.locked&&U200.stage!==pair[1];});
  var sub=document.getElementById('expSubmit');
- if(sub)sub.disabled=!!(window.__PI&&window.__PI.spectator)||
+ if(sub)sub.disabled=!!(window.__PI&&window.__PI.spectator)||!EXP.best||
    (U200.locked&&(U200.stage===1||U200.stage===4));
  [tiEl,document.getElementById('tiMinus'),document.getElementById('tiPlus')]
    .forEach(function(el){el.disabled=(p&&STATE.kind==='experiment')||!!STATE.locked||!!(window.__PI&&window.__PI.spectator);});
@@ -2116,9 +2118,12 @@ function expUpdate(){
  document.getElementById('expScores').textContent=
   (EXP.mode==='p'?'P-only (not submittable): ':'This tuning: ')+
   Math.round(r.s1)+' + '+Math.round(r.s2)+' = '+Math.round(r.combined);
- /* Only Manual PI tunings can become the submitted best. */
- if(EXP.mode!=='p'&&(!EXP.best||r.combined>EXP.best.combined))EXP.best=r;
- if(!EXP.best){document.getElementById('expBest').textContent='Best so far: — (Manual PI)';}
+ /* Only Manual PI tunings can become the submitted best, and
+    only after the student actually moves a slider/stepper (or
+    deliberately loads IMC): the untouched default tuning must
+    never be recorded as their best (MT-002). */
+ if(EXP.mode!=='p'&&EXP.touched&&(!EXP.best||r.combined>EXP.best.combined))EXP.best=r;
+ if(!EXP.best){document.getElementById('expBest').textContent='Move a slider to set your first tuning';}
  expScaffoldUi();
  if(EXP.best)document.getElementById('expBest').innerHTML=
   'Best so far (this is what Submit sends, not the current sliders): '+
@@ -2129,6 +2134,8 @@ function expUpdate(){
  document.getElementById('expTest1').style.color=EXP.test===1?'#fff':'';
  document.getElementById('expTest2').style.background=EXP.test===2?'#b97d00':'';
  document.getElementById('expTest2').style.color=EXP.test===2?'#fff':'';
+ document.getElementById('expTest1').setAttribute('aria-pressed',String(EXP.test===1));
+ document.getElementById('expTest2').setAttribute('aria-pressed',String(EXP.test===2));
 }
 function expShow(test){
  EXP.test=test;EXP.trials++;
@@ -2146,7 +2153,7 @@ document.getElementById('expSubmit').addEventListener('click',function(){
    'Not submitted — no live Unit 200 round is armed (phase: '+ph+'). This is practice only.';
    return;}
  if(!b){document.getElementById('expLog').innerHTML=
-   'Nothing to submit yet — P-only is exploration. Switch to Manual PI (Stage 2) and tune first.';
+   'Nothing to submit yet — move a slider to set your first tuning (P-only is exploration; switch to Manual PI, Stage 2).';
    return;}
  if(b.ti<3){document.getElementById('expLog').innerHTML=
    'Not submitted — your best has τ<sub>I</sub> '+b.ti+' s, below the 3 s submittable floor. It will not be silently re-simulated at 3 s. Tune with τ<sub>I</sub> ≥ 3 s and submit that best.';
@@ -2187,13 +2194,14 @@ document.getElementById('expImc').addEventListener('click',function(){
  if(U200.locked&&U200.stage!==3)return;
  if(!EXP.manualRun)return;
  if(!U200.locked)applyU200Stage(3,false);
- var imc=imcInitialTuning(5);EXP.imcUsed=true;EXP.imcPreset={kc:imc.kc,tauI:imc.tauI};
+ var imc=imcInitialTuning(5);EXP.imcUsed=true;EXP.touched=true; /* deliberate click arms best/submit */EXP.imcPreset={kc:imc.kc,tauI:imc.tauI};
  kcEl.value=imc.kc.toFixed(2);tiEl.value=tiToSlider(imc.tauI);var _in=document.getElementById('imcNumeric');if(_in)_in.hidden=false;var _ih=document.getElementById('imcNumericHint');if(_ih)_ih.hidden=true;updateMathStage();expScaffoldUi();
  document.getElementById('expScaffoldLog').innerHTML=
-  'Stage 3: IMC starting values from the step-test model (K<sub>p</sub> '+imc.kp+' %/%, τ '+imc.tau+' s, θ '+imc.theta+' s, λ '+imc.lambda+' s): K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ '+imc.kc.toFixed(2)+', τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ '+imc.tauI.toFixed(1)+' s. λ=5 s is deliberately conservative (gentler than the autotune search) — a safe starter, now fine-tune it and beat it.';
+  'Stage 3: IMC starting values from the step-test model (K<sub>p</sub> '+imc.kp+' %/%, τ '+imc.tau+' s, θ '+imc.theta+' s, λ '+imc.lambda+' s): K<sub>c</sub> = τ/(K<sub>p</sub>(λ+θ)) ≈ '+imc.kc.toFixed(2)+', τ<sub>I</sub> = min(τ, 4(λ+θ)) ≈ '+imc.tauI.toFixed(1)+' s. λ=5 s is deliberately conservative (gentler than the autotune search) — a safe starter, now fine-tune it and top it.';
  refresh();});
 [kcEl,tiEl].forEach(function(el){el.addEventListener('input',function(){
  if(STATE.kind==='experiment'){
+   if(EXP.mode!=='p')EXP.touched=true;
    if(EXP.mode==='pi'&&!EXP.manualRun&&EXP.trials>=2&&!U200.locked){EXP.manualRun=true;
      document.getElementById('expScaffoldLog').innerHTML=
       'Manual PI run recorded — Stage 3 unlocked: IMC starting values are available when you want a model-based start.';}
@@ -2245,7 +2253,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
    var raw=localStorage.getItem(window.__PI._key(rid)); if(!raw)return;
    var saved=JSON.parse(raw);
    if(saved.best&&window.__EXP){window.__EXP.best=saved.best;
-     window.__PI.restoredBest=true;}
+     window.__EXP.touched=true;window.__PI.restoredBest=true;}
    if(saved.submitted&&saved.submittedBest){
      window.__PI.submitted=true;
      window.__PI.submittedBest=saved.submittedBest;}
@@ -2303,7 +2311,7 @@ window.__PI={phase:'locked',config:{},submitted:false,best:null,
   window.__PI._gateKey=gateKey;
   if(cfg&&cfg.roundId&&cfg.roundId!==prevRound){
     window.__PI.submitted=false;window.__PI.submittedBest=null;
-    if(window.__EXP)window.__EXP.best=null;
+    if(window.__EXP){window.__EXP.best=null;window.__EXP.touched=false;}
     window.__PI.revealData=null;
     window.__PI.restoreLocal(cfg.roundId);
   }

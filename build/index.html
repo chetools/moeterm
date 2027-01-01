@@ -395,6 +395,8 @@
         </div>
         <div class="not-me">
           <button type="button" id="notMeBtn" aria-describedby="notMeNote">Not you? Switch identity</button>
+          <button type="button" id="notMeCancelBtn" hidden>Cancel</button>
+          <p class="not-me-note" id="notMeConfirmNote" hidden></p>
         </div>
       </div>
       <div class="hub" id="hub">
@@ -471,7 +473,7 @@
               instant.</li>
             <li><b>Enter on time.</b> Join a round late and you're
               charged as if your level sat at the start while the
-              target moved — waiting outside can't beat playing from
+              target moved — waiting outside can't outscore playing from
               the start. The charge shows on your tank screen. Enter
               more than 10 s late and you also lose awards and
               standings points for that round — unless the console saw
@@ -544,7 +546,7 @@
               restricted drain from about 28 s.</li>
             <li><b>Score</b> = 1000 &minus; 4.5 &times; error area
               (beyond &plusmn;2%) &minus; 0.20 &times; valve travel.
-              Smooth trims beat slamming.</li>
+              Smooth trims outscore slamming.</li>
             <li><b>Awards:</b> Round Winner, Fastest Recovery (back
               in band after the last drain change), Least Overshoot,
               Smoothest Valve. Late entry is charged for the
@@ -576,6 +578,35 @@
             <li><b>Math &amp; Optimization</b> panel on the Unit 200
               page explains the PI equation, the IMC starting
               values, and how MPC optimizes — open it any time.</li>
+          </ul>
+        </details>
+        <details class="howto">
+          <summary><h3>Unit 210 — how to play</h3></summary>
+          <ul>
+            <li><b>Two feeds, two targets.</b> Hot and cold feed
+              blend in one tank: hold the level and the temperature
+              together for 110 s. Both valves have actuator lag —
+              the stem trails your demand, so move early and brake
+              before the target, not at it.</li>
+            <li><b>Round 1: manual</b> both valves.
+              <b>Round 2: AUTO paired PI</b> — TIC-210 drives the
+              hot valve, LIC-210 the cold, and the loops fight:
+              each correction disturbs the other variable.
+              <b>Round 3: AUTO ratio</b> — same targets as Round 2,
+              but LIC-210 sets total feed (hot + cold) and TIC-210
+              sets the hot fraction, so level answers to total feed
+              and temperature to the fraction. In AUTO you tune
+              K<sub>c</sub> and &tau;<sub>I</sub> live (bumpless);
+              AUTO means automatic control, not autotune.</li>
+            <li><b>Trips end your round:</b> overflow at 100%, or
+              temperature below 35&nbsp;°C or above 70&nbsp;°C.
+              A tripped round shows no total; finishers rank above
+              tripped players.</li>
+            <li><b>Score:</b> level /500 + temperature /500, minus a
+              small valve-travel charge. Entering late charges the
+              missed error; more than 10 s late also loses awards
+              and standings points unless the console saw you
+              present early.</li>
           </ul>
         </details>
         <details class="howto">
@@ -1830,11 +1861,30 @@ try {
 // while a heat is counting down or running: abandoning an identity
 // mid-heat would strand its run, and re-entry is the instructor's
 // call, not a self-service escape from a bad heat.
+// MT-002 zero confirmation modals: inline two-step on the button.
+// First click arms it ("Confirm switch identity?" + adjacent
+// Cancel, auto-disarm after 6 s); second click proceeds.
+let notMeArmed = false;
+let notMeArmTimer = null;
+function disarmNotMe() {
+  notMeArmed = false;
+  clearTimeout(notMeArmTimer);
+  notMeArmTimer = null;
+  const btn = $("notMeBtn");
+  if (!btn.disabled) btn.textContent = "Not you? Switch identity";
+  $("notMeCancelBtn").hidden = true;
+  $("notMeConfirmNote").hidden = true;
+}
+$("notMeCancelBtn").addEventListener("click", () => {
+  disarmNotMe();
+  $("notMeBtn").focus({ preventScroll: true });
+});
 $("notMeBtn").addEventListener("click", async () => {
   const btn = $("notMeBtn");
   const note = $("notMeNote");
   if (roundConfig.roundState === "countdown" ||
       roundConfig.roundState === "running") {
+    disarmNotMe();
     note.textContent = "A round is starting or running — identity " +
       "switching is locked until it ends. If this is not your name, " +
       "tell your instructor now.";
@@ -1846,18 +1896,27 @@ $("notMeBtn").addEventListener("click", async () => {
   const name = identity && identity.name ? identity.name : "this identity";
   const joiningOpen = joining.mode === "open" ||
     (joining.mode === "admit-one" && joining.admitSlots > 0);
-  const ok = confirm(
-    "Switch identity on this laptop?\n\n" +
-    "This signs this browser out as \u201c" + name + "\u201d and returns " +
-    "to the join screen, where you can register your own name.\n\n" +
-    "\u201c" + name + "\u201d stays on the class roster with any results " +
-    "already recorded under it until your instructor removes it. " +
-    (joiningOpen
-      ? "Joining is open, so you can claim your own name right away."
-      : "Joining is currently closed, so you will need your " +
-        "instructor to open joining or admit you before you can " +
-        "claim a name."));
-  if (!ok) return;
+  if (!notMeArmed) {
+    notMeArmed = true;
+    btn.textContent = "Confirm switch identity?";
+    $("notMeCancelBtn").hidden = false;
+    const confirmNote = $("notMeConfirmNote");
+    confirmNote.textContent =
+      "This signs this browser out as \u201c" + name + "\u201d and returns " +
+      "to the join screen, where you can register your own name. " +
+      "\u201c" + name + "\u201d stays on the class roster with any results " +
+      "already recorded under it until your instructor removes it. " +
+      (joiningOpen
+        ? "Joining is open, so you can claim your own name right away."
+        : "Joining is currently closed, so you will need your " +
+          "instructor to open joining or admit you before you can " +
+          "claim a name.");
+    confirmNote.hidden = false;
+    clearTimeout(notMeArmTimer);
+    notMeArmTimer = setTimeout(disarmNotMe, 6000);
+    return;
+  }
+  disarmNotMe();
   btn.disabled = true;
   btn.textContent = "Switching\u2026";
   try {

@@ -434,8 +434,20 @@ def main():
               and "gradient" in d["unleashBg"], str(d)[:160])
         pg.wait_for_timeout(1200)
         ev(pg, "() => document.getElementById('piSubmitBtn').click()")
+        pg.wait_for_timeout(600)
+        # MT-002: zero native modals - teacher confirms in the inline bar
+        ev(pg, """() => {const b=document.getElementById(
+          'confirmBarConfirm'); const bar=document.getElementById('confirmBar');
+          if(b && bar && !bar.hidden) b.click()}""")
         pg.wait_for_timeout(1500)
-        ev(pg, "async () => { await window.__piArmStage(4); }")
+        # MT-002: arming Stage 4 asks in the inline confirm bar
+        # (snapshot reveal); do not await it before confirming.
+        ev(pg, "() => { window.__mt002arm4 = window.__piArmStage(4); }")
+        pg.wait_for_timeout(800)
+        ev(pg, """() => {const b=document.getElementById(
+          'confirmBarConfirm'); const bar=document.getElementById('confirmBar');
+          if(b && bar && !bar.hidden) b.click()}""")
+        ev(pg, "async () => { await window.__mt002arm4; }")
         pg.wait_for_timeout(1500)
         see = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
         check("UX-016 students-see Stage4 Act1", "Act 1" in see, see)
@@ -507,6 +519,46 @@ def main():
                 pg.wait_for_timeout(400)
         check("UX-011R2 standby sweep changed=True all",
               all(sweep.values()), str(sweep))
+        ctx.close()
+
+        # --- MT-002 ratchets ---
+        ctx, pg = page("/pi-tuning.html?test=1&phase=experiment&stage=2")
+        d = ev(pg, """() => ({dis:document.getElementById('expSubmit').disabled,
+          best:document.getElementById('expBest').innerText})""")
+        check("MT002 U200 submit disabled pre-move",
+              d["dis"] and "Move a slider" in d["best"], str(d))
+        ev(pg, """() => {const k=document.getElementById('kc');
+          k.value=Number(k.value)+0.1;
+          k.dispatchEvent(new Event('input',{bubbles:true}))}""")
+        pg.wait_for_timeout(400)
+        d = ev(pg, """() => ({dis:document.getElementById('expSubmit').disabled,
+          best:document.getElementById('expBest').innerText})""")
+        check("MT002 U200 best arms after slider move",
+              not d["dis"] and "Move a slider" not in d["best"], str(d))
+        ctx.close()
+        ctx, pg = page("/roster.html?projector=1&test=30", wait=1400)
+        d = ev(pg, """() => ({bar:!!document.getElementById('confirmBar'),
+          board:[...document.querySelectorAll('[role=tab],button')]
+            .filter(b=>/live board/i.test(b.innerText||''))
+            .map(b=>b.getAttribute('aria-selected')||b.className).join(','),
+          body:document.body.innerText.slice(0,400)})""")
+        check("MT002 roster inline confirm bar exists", d["bar"], str(d)[:160])
+        ctx.close()
+        ctx, pg = page("/unit300.html?test=1", wait=1200)
+        d = ev(pg, """() => {const els=[...document.querySelectorAll(
+            'input[type=range],button')].filter(e=>
+            /locked until first step/.test(e.getAttribute('aria-label')||''));
+          return {locked:els.length,
+            allDisabled:els.every(e=>e.disabled),
+            beat:/\bbeats?\b/i.test(document.body.innerText
+              .replace(/heartbeat/gi,''))}}""")
+        check("MT002 U300 pre-step controls locked+disabled",
+              d["locked"] >= 2 and d["allDisabled"], str(d))
+        ctx.close()
+        ctx, pg = page("/unit210.html?test=1", wait=1200)
+        d = ev(pg, """() => ({beat:/can beat fighting/i.test(
+          document.body.innerText)})""")
+        check("MT002 U210 no banned beat wording", not d["beat"], str(d))
         ctx.close()
         browser.close()
     httpd.shutdown()

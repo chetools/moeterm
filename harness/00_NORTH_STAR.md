@@ -113,3 +113,39 @@ the entry it supersedes.
 - LOCK-003 (2026-12-30): Stage 3 hides numeric IMC values until clicking Load IMC starting values OVER upfront IMC numbers BECAUSE students should experience model-based values actively applying.
 - LOCK-004 (2026-12-30): Add 1-line live "Students currently see: ..." banner on Teacher Unit 200 panel, restyle End/abort as red destructive (separated + guarded), and restyle UNLEASH FINAL BOSS: MPC as gold/purple showtime accent OVER keeping Final Boss red BECAUSE destructive abort actions must stand apart from normal classroom showtime cues.
 - LOCK-005 (2026-12-30): Enforce native disabled=true on every aria-disabled="true" nav/control button (blocking Watch MPC hijack in Rematch), add explicit "Back to Standby" button in Autotune + enabled Standby pill, and highlight Stage 3 [Load IMC starting values] as active gold pill in Stage 3 OVER keeping Manual PI gold BECAUSE armed-stage affordances must match live controls.
+
+## MT-002 Full-Site Locked Contract (Carlos, 2027-01-01)
+
+Added by MT-002 (muse_moeterm_metaplan_audit_fix_20270101_r1) at base
+`a88129cf`. The Unit 200 invariants above remain intact; this section
+extends the contract to the whole site.
+
+1. Scope: all 5 units (U100 `tank.html`, U110 `unit110.html`, U200
+   `pi-tuning.html`, U210 `unit210.html`, U300 `unit300.html`), Student
+   Hub (`index.html`), Teacher Console / Live Board (`roster.html`,
+   `projector.html`). Cold fresh-eyes scrutiny on U210, U300, roster.
+2. Viewports: students Chromebook 1366x768 (primary) + 1280x720 with
+   zero vertical page scroll during active gameplay (PFD + trend +
+   controls + status above the fold). Teacher/Live Board 1366x768 +
+   1920x1080 projector with 30 simulated students.
+3. Grade-12 gamer bar: run wall-clock ceiling 45 s; first interactive
+   control within 15 s of page load; short scannable objectives (no
+   text walls); run-end feedback states WHY points were lost and WHAT
+   move improves the next run.
+4. Visual/PFD consistency: high cross-unit consistency (PV/SP/OP/alarm
+   colours, Run/Reset/Submit/Mute/Help layout, status bar, PFD style);
+   compromises only for substantial ergonomic gain. Centering, margins,
+   spacing, PFD wiring/pipe routing, figure proportions, >=4 px label
+   clearance. Zero banned UI words: "Beat"/"Beats" for sections/steps,
+   "in plain English".
+5. Teacher Console: ZERO confirmation modals; blocking confirms are
+   replaced by direct reversible Cancel/Undo in place. Harden
+   double-click stage advance, late joiners, tab-refresh sync,
+   unambiguous active unit/stage indicator, 30-student 1080p grid fit.
+   Teacher controls on the projector are acceptable.
+6. Mode B: auto-fix clear P0/P1 mechanical, click-flow,
+   layout/centering/margin, PFD/wiring/proportion, modal-to-undo and
+   invariant defects, each ratcheted into `verify/ux_regression.py`
+   and/or `build/tests/*.test.mjs`. Genuine judgment calls (major
+   pacing/physics/copy trade-offs) are parked as binary [A]/[B]
+   FORK_NEEDED items, never guessed.

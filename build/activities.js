@@ -319,9 +319,9 @@ export const ACTIVITIES = [
       startTop: 76, startBot: 104,
       tests: [
         { id: "reflux", label: "Test 1 · reflux FV-301 +20 (35% → 55%)",
-          valve: "reflux", from: 35, to: 55, recordFromS: 45, timeoutS: 90 },
+          valve: "reflux", from: 35, to: 55, recordFromS: 75, timeoutS: 90 },
         { id: "steam", label: "Test 2 · steam FV-302 +20 (38% → 58%)",
-          valve: "steam", from: 38, to: 58, recordFromS: 45, timeoutS: 90 },
+          valve: "steam", from: 38, to: 58, recordFromS: 75, timeoutS: 90 },
       ],
       matrixOrder: ["refluxTop", "steamTop", "refluxBot", "steamBot"],
       entryTolerance: 0.01, magnitudeClamp: [0.05, 0.45],

@@ -1,0 +1,257 @@
+{
+ "job": "muse_moeterm_metaplan_audit_fix_20270101_r1",
+ "base_sha": "a88129cf06238e449115e0ec843e73f463e71d5e",
+ "baseline": {
+  "node_test_files_pass": "25/25",
+  "ux_regression": "69/69"
+ },
+ "coverage": {
+  "unit210+unit300": {
+   "loads": 28,
+   "viewports": [
+    "1366x768",
+    "1280x720"
+   ],
+   "controls": 76,
+   "dead": 0,
+   "console_errors": 0,
+   "scroll_px": 0,
+   "unchecked": [
+    "hubLink follow",
+    "keyboard",
+    "countdown/spectator/late-entry",
+    "step-test-2 entry",
+    "R3 fallback run",
+    "Firefox",
+    "Firebase sync"
+   ]
+  },
+  "roster+projector+index": {
+   "roster_controls_by_tab": [
+    77,
+    47,
+    67,
+    18
+   ],
+   "projector_controls": 6,
+   "hub_controls": 3,
+   "hub_clicked": 0,
+   "console_errors": 0,
+   "unchecked": [
+    "hub join submit/cards (Firebase)",
+    "real refresh/late-join sync",
+    "sign-out",
+    "awards replay",
+    "U200 stage dblclick",
+    "Firefox"
+   ]
+  },
+  "tank+unit110+pi-tuning": {
+   "viewports": [
+    "1366x768",
+    "1280x720"
+   ],
+   "scroll_px": 0,
+   "dead": 0,
+   "unchecked": [
+    "armed-room Firebase flow",
+    "Firefox",
+    "practice buttons after math collapse",
+    "audio"
+   ]
+  }
+ },
+ "findings": [
+  {
+   "id": "MT002-P0-1",
+   "sev": "P0",
+   "route": "roster+index",
+   "title": "17 native confirmDialog sites + hub identity confirm vs zero-modal contract",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-1",
+   "sev": "P1",
+   "route": "unit210+unit300",
+   "title": "Run-end WHY partial, WHAT-to-improve absent",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-2",
+   "sev": "P1",
+   "route": "unit300",
+   "title": "Step-test Record enables 45s but gains cannot pass 0.01 check until ~90s",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-3",
+   "sev": "P1",
+   "route": "unit300",
+   "title": "R1 pre-step valves enabled but snap back (locked in core)",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-4",
+   "sev": "P1",
+   "route": "roster",
+   "title": "Double-click Start/Arm shows false NOT-applied banner",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-5",
+   "sev": "P1",
+   "route": "roster",
+   "title": "Reset panel occludes live controls, background still enabled",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-6",
+   "sev": "P1",
+   "route": "projector",
+   "title": "Projector lands on Roll Call not Live Board",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-7",
+   "sev": "P1",
+   "route": "roster",
+   "title": "Console Live Board 30 students scrolls (2034px @1080p); projector fits",
+   "status": "parked-fork-console-fit (projector fits; console scroll 2034px@1080p)"
+  },
+  {
+   "id": "MT002-P1-8",
+   "sev": "P1",
+   "route": "unit110",
+   "title": "Rules text score charge 3.5 vs core 4.5",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-9",
+   "sev": "P1",
+   "route": "site",
+   "title": "Student-facing beat/beats wording",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-10",
+   "sev": "P1",
+   "route": "tank+unit110",
+   "title": "Manual round end lacks causal WHY + next WHAT",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-11",
+   "sev": "P1",
+   "route": "pi-tuning",
+   "title": "Best pre-populated 1903 untouched, Submit sends it",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-12",
+   "sev": "P1",
+   "route": "unit110",
+   "title": "?heat=2 ignored; math summary Stage 5 stale",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P1-13",
+   "sev": "P1",
+   "route": "tank+unit110+index",
+   "title": "No test/offline hook; manual valve never enables offline, hub Firebase-gated ~10s watchdog",
+   "status": "fork"
+  },
+  {
+   "id": "MT002-P2-1",
+   "sev": "P2",
+   "route": "unit300+unit210",
+   "title": "PFD label overlap T PROFILE/FLOODING, <4px gaps",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P2-2",
+   "sev": "P2",
+   "route": "unit210+unit300",
+   "title": "soft IAE bare code; 300 travel shown not charged",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P2-3",
+   "sev": "P2",
+   "route": "unit210",
+   "title": "Temp freezes when total feed ~0 (no ambient loss)",
+   "status": "backlog"
+  },
+  {
+   "id": "MT002-P2-4",
+   "sev": "P2",
+   "route": "roster",
+   "title": "Zoom label drift, no persistent active unit/stage header chip, duplicate unit control sets",
+   "status": "backlog"
+  },
+  {
+   "id": "MT002-P2-5",
+   "sev": "P2",
+   "route": "pi-tuning+tank",
+   "title": "Plain Kc/tauI notation slips in textContent strings",
+   "status": "backlog"
+  },
+  {
+   "id": "MT002-P2-6",
+   "sev": "P2",
+   "route": "index",
+   "title": "No Unit 210 how-to",
+   "status": "fixed+ratcheted"
+  },
+  {
+   "id": "MT002-P2-7",
+   "sev": "P2",
+   "route": "unit110",
+   "title": "Duplicate settle/recovery metrics; late-entry core inconsistency",
+   "status": "backlog"
+  }
+ ],
+ "forks": [
+  {
+   "id": "FORK-1",
+   "title": "Run duration ceiling vs calibrated rounds: U210 110s, U300 130s (+step test ~4min) wall-clock; U100 R2/R3 60s sim in 2.6s playback, U200 90s sim instant/22.5s replay",
+   "A": "Exempt multivariable U210/U300 (and sim-horizon reading) - amend ceiling per unit, keep calibration",
+   "B": "Compress schedules to <=45s wall-clock + full recalibration job (schedules, charges, awards, tests)"
+  },
+  {
+   "id": "FORK-2",
+   "title": "U110 plant differs: holding 60% needs 45.4% vs 15.1% U100/U200, same LIC-101 tag",
+   "A": "Recalibrate U110 to U100/U200 plant",
+   "B": "Keep calibration, relabel U110 loop tags"
+  },
+  {
+   "id": "FORK-3",
+   "title": "U200 OP waterfall BIAS segment on true 0-100 scale reads out hidden bias",
+   "A": "Remove/rescale BIAS segment (demand-vs-stem only)",
+   "B": "Keep as deliberate visual estimate, amend hidden-bias rule"
+  },
+  {
+   "id": "FORK-4",
+   "title": "Offline/test hooks tank/unit110/hub",
+   "A": "Add ?test=1 practice bypass mirroring pi-tuning/roster",
+   "B": "Unlock practice when identity pending and no room round armed (school-network failure mode)"
+  },
+  {
+   "id": "FORK-5",
+   "title": "Roster irreversible actions after modal removal",
+   "A": "Inline two-step Confirm/Cancel (shipped MT-002) is enough friction",
+   "B": "Add Undo window with snapshot restore for Delete/Void (extra Firebase restore work)"
+  }
+ ],
+ "final_crawl": {
+  "routes": 13,
+  "unit_scroll_px": 0,
+  "beat_wording": false,
+  "errors": "only route-blocked Firebase on hub/u100/u110",
+  "projector30_scroll_px": 3,
+  "roster30_console_scroll_px": 285
+ },
+ "gates": {
+  "node": "33/33",
+  "ux_regression": "74/74"
+ }
+}

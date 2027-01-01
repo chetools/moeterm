@@ -120,7 +120,7 @@
     margin-left: .35rem; }
   .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
   .readout.sp .val { color: #b8011c; }
-  /* Stage 5 Math/ODE panel: slim collapsible, right-aligned
+  /* Math / drain-model panel: slim collapsible, right-aligned
      under the readouts (272px, same slim-panel style as the
      other units). Summary stays in flow so the trend never
      resizes; the body overlays upward over the trend, like
@@ -1896,7 +1896,7 @@
     <b>Round 2:</b> HV-102 is not named — listen to the drips
     and watch them fall: faster and louder means the drain is
     more open.</p>
-    <p>Touching 100% ends your round. Smooth, small trims beat
+    <p>Touching 100% ends your round. Smooth, small trims outscore
     slamming the valve.</p>
     </div>
   </details>
@@ -1995,7 +1995,7 @@
         <div class="readout"><div class="lbl" id="opLbl">OP · Valve</div><div class="val" id="roOp">—%</div></div>
       </div>
       <details class="qref-callout math-panel">
-        <summary>Stage 5 · Math / ODE</summary>
+        <summary>Math · drain model</summary>
         <div class="math-body">
           <p><b>Why automate?</b> Holding level by hand means
             re-trimming the valve after every drain change —
@@ -2071,7 +2071,7 @@ import { createState, advanceTo, applyLateEntry, recomputeLateEntry,
          metrics, statusOf, score, serialize, restore, DEADBAND,
          deriv, validStepDelay, effectiveSteps, uSteady, valveTau, kAt, validEvents, ROUNDS,
          drainDropRate, nextDrainImpact, qRefAt, Q_REF_AXIS_MAX,
-         SCORE_CHARGE } from "./unit110-core.js";
+         SCORE_CHARGE, TRAVEL_CHARGE } from "./unit110-core.js";
 
 const $ = (id) => document.getElementById(id);
 const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
@@ -2093,6 +2093,9 @@ let returnCancelled = false;
 let returnRound = null;     // round the auto-return/cancel belongs to
 let returnAnnounced = null; // last SR countdown bucket announced
 let brakeLatch = null;      // "rising"|"falling": brake-line hysteresis
+let practiceHeat = null;  // solo practice selection (no room round)
+const urlHeat = +new URLSearchParams(location.search).get("heat");
+if ([1, 2].includes(urlHeat)) practiceHeat = urlHeat;
 let brakeSettled = null;    // braked short of band: coast, don't flip-flop
 let brakeSp = null;         // SP the latch/settled state was earned against
 let registered = false;     // roster identity confirmed for this uid
@@ -2636,7 +2639,7 @@ function applyConfig() {
   if (mine && rs !== "locked") wasInRound = true;
   if (!mine || rs === "locked") {
     phase = "STANDBY";
-    if (!state) { state = createState(heatNo, stepDelay()); history = []; }
+    if (!state) { state = createState(practiceHeat || heatNo, stepDelay()); history = []; }
     // Disarm returns tank students to the hub (round 10): the console
     // writes roundState locked + activeActivity null + endKind
     // "disarmed". A student who was in this round (or lands here
@@ -3054,13 +3057,47 @@ const ownMetricsText = () => {
     (m.settleTime < 0 ? "not settled" : `${m.settleTime.toFixed(1)} s`) +
     ` · overshoot ${m.overshoot.toFixed(1)}%` +
     ` · valve travel ${m.valveTravel.toFixed(0)}%` +
-    ` · recovery after last drain change ` +
-    (m.settleTime < 0 ? "not recovered" : `${m.settleTime.toFixed(1)} s`) +
     ` · raw error area ${m.iae.toFixed(1)} %·s.`;
 };
+const endFeedbackText = () => {
+  // MT-002 WHY+WHAT: one computed line at manual-round end.
+  if (!state || endedNoResult || isPreviewState() ||
+      (state.overflowT === null && !state.finished)) return "";
+  const m = metrics(state);
+  if (state.overflowT !== null) {
+    const demand = Math.round(state.u);
+    const stem = Math.round(state.uAct ?? state.u);
+    return `<b>Why:</b> at overflow the valve demand was ${demand}% ` +
+      `(stem ${stem}%) with the level already at 100% (peak ` +
+      `${m.peakLevel}%). <b>Next:</b> brake earlier — cut the ` +
+      `valve before 95% and let the level coast back to SP.`;
+  }
+  const errLoss = Math.round(SCORE_CHARGE * m.softIae);
+  const travelLoss = Math.round(TRAVEL_CHARGE * m.valveTravel);
+  if (travelLoss > errLoss && travelLoss >= 40)
+    return `<b>Why:</b> biggest loss was valve travel — ` +
+      `${m.valveTravel.toFixed(0)}% of movement cost ` +
+      `~${travelLoss} pts, more than error area (~${errLoss}). ` +
+      `<b>Next:</b> smooth, small trims; let the stem catch up ` +
+      `before trimming again.`;
+  if (m.settleTime < 0 || Math.abs(m.finalError) > 2)
+    return `<b>Why:</b> you never settled — ended ` +
+      `${Math.abs(m.finalError).toFixed(1)}% ` +
+      `${m.finalError > 0 ? "above" : "below"} SP, costing ` +
+      `~${errLoss} pts of error area. <b>Next:</b> trim sooner ` +
+      `when the drain changes, then hold the valve steady.`;
+  if (m.overshoot >= 5)
+    return `<b>Why:</b> biggest loss was overshoot — ` +
+      `${m.overshoot.toFixed(1)}% past SP (~${errLoss} pts of ` +
+      `error area). <b>Next:</b> ease the valve back before PV ` +
+      `reaches SP, not after it crosses.`;
+  return `<b>Why:</b> biggest remaining loss was error area ` +
+    `${m.softIae} %·s (~${errLoss} pts); peak ${m.peakLevel}%. ` +
+    `<b>Next:</b> move sooner when the drain changes, then trim small.`;
+};
 const rulesText = (heatNo) =>
-  "Score = 1000 − 3.5 × shaded error area (error beyond ±2% of SP) " +
-  "− 0.20 × valve travel. " +
+  `Score = 1000 − ${SCORE_CHARGE} × shaded error area (error beyond ±2% of SP) ` +
+  `− ${TRAVEL_CHARGE.toFixed(2)} × valve travel. ` +
   "Touching 100% overflows and ends your round; overflowed students rank " +
   "below finishers, by survival time. Award definitions are on the " +
   "activity hub.";
@@ -3111,7 +3148,7 @@ $("revealContinue")?.addEventListener("click", () => {
   $("ovTitle")?.focus({ preventScroll: true });
 });
 function syncReveal() {
-  const show = phase === "STANDBY" && (config.heat || 1) === 1 &&
+  const show = phase === "STANDBY" && (state?.heat || config.heat || 1) === 1 &&
     config.activeActivity === "disturbance-rejection" &&
     (config.roundState === "armed") &&
     revealDismissedKey !== revealKey();
@@ -3502,7 +3539,9 @@ function renderPhase() {
       "Next: keep this tab open and wait — your final trend stays below, " +
       "the rest of the class is still playing, and awards follow on the " +
       "projector when the round ends. Do not reload or leave yet.",
-      false, null, ownMetricsText() + "<br>" + rulesText(heatNo));
+      false, null, ownMetricsText() + "<br>" +
+      (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+      rulesText(heatNo));
   } else if (phase === "RUNNING" && state?.finished) {
     pill.textContent = "FINISHED"; pill.className = "pill running";
     showBanner("Finished — waiting for round end",
@@ -3514,7 +3553,9 @@ function renderPhase() {
           "ends the round."
         : "is frozen and still reporting. Keep this tab open — awards follow " +
           "on the projector when your instructor ends the round."),
-      false, null, ownMetricsText() + "<br>" + rulesText(heatNo));
+      false, null, ownMetricsText() + "<br>" +
+      (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+      rulesText(heatNo));
   } else if (phase === "RUNNING" && (!clockReady() || clockAhead())) {
     pill.textContent = "SYNCING CLOCK"; pill.className = "pill";
     showBanner("Syncing the round clock — controls locked",
@@ -3561,7 +3602,9 @@ function renderPhase() {
         "No result, awards, or standings were recorded for it. " +
         (m ? "Your trend is below; " : "") +
         "wait for the next round or return to activities.",
-        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     } else if (endKind === "partial") {
       showBanner("Round ended early — partial result",
         "Your instructor ended this round before the clock ran out. " +
@@ -3569,7 +3612,9 @@ function renderPhase() {
         "A partial result was recorded, but there are no awards or " +
         "standings for an early-ended round." +
         (m ? " Your trend is below." : ""),
-        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     } else {
       showBanner(endedNoResult ? "Round ended — no result for you"
           : state?.overflowT !== null && state ? "Round over — overflow" : "Round complete",
@@ -3585,7 +3630,9 @@ function renderPhase() {
               ? ` · joined at ${state.joinedElapsed.toFixed(1)} s ` +
                 "(award/standings-ineligible unless seen present early)" : "") +
             ". Awards are on the projector; your final trend is below."
-          : "Awards are on the projector.", true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+          : "Awards are on the projector.", true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     }
     // Auto-return to the hub; ANY keydown/pointer interaction
     // cancels it (listener below). The countdown is announced to
@@ -3629,7 +3676,7 @@ function renderPhase() {
       // the hub and countdown banner; long text clipped at 768 tall.
       `<b>${scheduleText(heatNo)}</b><br>` +
       "<b>You are the controller</b> (LIC-101 in MAN): PV = level, " +
-      "SP = target, OP = your valve. Score = 1000 − 1.7 × error area " +
+      `SP = target, OP = your valve. Score = 1000 − ${SCORE_CHARGE} × error area ` +
       "beyond ±2% of SP; touching 100% overflows and ends your round." +
       lagText(heatNo));
     // Auto-navigation from the hub fires once per arm and is already

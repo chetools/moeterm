@@ -458,8 +458,8 @@ canvas.trend{height:12dvh;min-height:96px}
         <path d="M214 32 H356 V46" fill="none" stroke="#333" stroke-width="2.5"/><polygon points="262,27 262,37 272,32" fill="#333"/>
         <rect x="306" y="46" width="100" height="44" rx="18" fill="#fff" stroke="#333" stroke-width="2.2"/>
         <path d="M316 84 H396" fill="none" stroke="#9db8c4" stroke-width="2"/>
-        <text x="356" y="66" font-size="11.5" font-weight="900" fill="#111" text-anchor="middle">V-301</text>
-        <text x="356" y="78" font-size="9.5" font-weight="800" fill="#4d4d4d" text-anchor="middle">REFLUX DRUM</text>
+        <text x="356" y="63" font-size="11.5" font-weight="900" fill="#111" text-anchor="middle">V-301</text>
+        <text x="356" y="80" font-size="9.5" font-weight="800" fill="#4d4d4d" text-anchor="middle">REFLUX DRUM</text>
         <!-- Distillate out -->
         <path d="M388 90 V112 H420 V146" fill="none" stroke="#333" stroke-width="2.5"/>
         <polygon points="415,146 425,146 420,157" fill="#333"/>
@@ -490,8 +490,8 @@ canvas.trend{height:12dvh;min-height:96px}
             <circle cx="150" cy="220" r="7"/><circle cx="176" cy="232" r="8"/>
             <circle cx="158" cy="272" r="8"/>
           </g>
-          <rect x="134" y="176" width="64" height="19" rx="2" fill="#e00122"/>
-          <text x="166" y="189.5" font-size="11" font-weight="900" fill="#ffffff" text-anchor="middle">FLOODING</text>
+          <rect x="134" y="140" width="64" height="19" rx="2" fill="#e00122"/>
+          <text x="166" y="153.5" font-size="11" font-weight="900" fill="#ffffff" text-anchor="middle">FLOODING</text>
         </g>
         <rect x="136" y="114" width="60" height="18" rx="2" fill="#ffffff" stroke="#1455a5"/>
         <text id="topTempSvg" x="166" y="127" font-size="11.5" font-weight="900" fill="#0d3f7d" text-anchor="middle">76.0 °C</text>
@@ -570,7 +570,7 @@ canvas.trend{height:12dvh;min-height:96px}
     <section class="trend-card" aria-label="Top and bottom temperature trends">
       <div class="card-title">
         <span>Trends — black PV · red SP · green scored band · pink scored error</span>
-        <span class="legend" id="iaeNote">Soft IAE outside ±0.5 °C</span>
+        <span class="legend" id="iaeNote">Error area (soft IAE) outside ±0.5 °C</span>
       </div>
       <div class="trend-wrap">
         <div class="trend-pane">
@@ -987,9 +987,9 @@ var STANDBY={
    text:"TIC-301 (reflux → top, <b>reverse-acting</b>: top too hot → more reflux) and TIC-302 (steam → bottom) start at single-loop tuning. Watch them <b>fight</b>: each correction disturbs the other end. Tune K<sub>c</sub>/τ<sub>I</sub> live — changes are bumpless, OP = bias + P + I, anti-windup freezes the integral under saturation. Same targets as Round 1.",
    details:"<b>130 s</b> · identical targets, steps near 10 s / 68 s / 98 s (±4 s)<br><b>Trips:</b> top &gt;82 · bottom &lt;98 / &gt;112 °C · load outside 30–100% for 5 s<br>Finishers rank above trips; late entry charges missed error area, over 10 s late loses awards. No pausing.<br><b>Awards</b> Winner · Both Ends · Fastest Settle · Best Recovery<br>τ<sub>I</sub> = reset time, seconds per repeat (glossary)"},
  "step":{title:"Step test — measure how each valve moves each temperature",
-   text:"Two tests, about <b>4 minutes</b>, not scored. Each time the system steps <b>one valve up exactly 20 points</b> and locks the sliders. Watch both temperatures settle, press <b>Record</b> (enabled at 45 s), then enter <b>gain = temperature change ÷ 20</b> for each end. Round 3's decoupler is built from <b>your</b> four numbers.",
-   details:"<b>Test 1</b> reflux 35 → 55% · <b>Test 2</b> steam 38 → 58%<br>Closest measured matrix wins the <b>Closest Matrix</b> award. No standings points.<br>Recording early underestimates the gains — Round 3 inherits it."},
- 3:{title:"Round 3 · Auto decoupled — structure beats fighting",
+   text:"Two tests, about <b>4 minutes</b>, not scored. Each time the system steps <b>one valve up exactly 20 points</b> and locks the sliders. Watch both temperatures settle, press <b>Record</b> (unlocks when settled or at 75 s; auto-record at 90 s), then enter <b>gain = temperature change ÷ 20</b> for each end. Round 3's decoupler is built from <b>your</b> four numbers.",
+   details:"<b>Test 1</b> reflux 35 → 55% · <b>Test 2</b> steam 38 → 58%<br>Closest measured matrix wins the <b>Closest Matrix</b> award. No standings points.<br>Record stays locked until the temperatures settle or 75 s, so the measured gain is accurate enough to pass the check — recording at the first moment underestimates the gains and Round 3 inherits it."},
+ 3:{title:"Round 3 · Auto decoupled — structure outscores fighting",
    text:"Two virtual-demand PI loops ask for temperature corrections v<sub>top</sub>/v<sub>bot</sub>; the decoupler allocates both valves at once from <b>your measured matrix</b>. Same targets again. If a valve clamps at 0/100%, decoupling is broken until demand returns in range — the screen says so.",
    details:"<b>130 s</b> · identical targets, steps near 10 s / 68 s / 98 s (±4 s, re-drawn)<br><b>Trips:</b> top &gt;82 · bottom &lt;98 / &gt;112 °C · load outside 30–100% for 5 s<br>Finishers rank above trips; late entry charges missed error area, over 10 s late loses awards. No pausing.<br><b>Awards</b> Winner · Both Ends · Fastest Settle · Best Recovery · Best Decoupler (measured matrix only)<br>K<sub>c</sub> here is °C demand per °C error (0–1.5)"}
 };
@@ -1116,6 +1116,36 @@ function setControlsEnabled(on){
     el.disabled=!on;});
   /* AUTO valve bars are driven displays, never inputs. */
   ["refluxBar","steamBar"].forEach(function(id){if($(id))$(id).disabled=true;});
+  /* Round 1 pre-step lock overrides a blanket enable. */
+  applyManualLock();
+}
+function applyManualLock(){
+  /* MT-002: Round 1 valves used to look live before the first setpoint
+     step, then snap back. Disable sliders + steppers until stepT with
+     a locked label (step-test lock pattern); renderAll re-applies this
+     every frame, so crossing stepT re-enables them. AUTO rounds and
+     the step test have no manual sliders and are unaffected. */
+  if(stage!==1||!game)return;
+  var locked=game.t<game.stepT;
+  var live=phase==="running"&&!spectator&&!game.done;
+  [["refluxValve","Reflux valve demand percent"],
+   ["steamValve","Steam valve demand percent"]].forEach(function(pair){
+    var id=pair[0],base=pair[1];
+    var els=[{el:$(id),label:base}];
+    document.querySelectorAll("[data-step^='"+id+":']").forEach(function(btn){
+      els.push({el:btn,label:(btn.dataset.step.split(":")[1]==="-1"?
+        "Decrease ":"Increase ")+base});
+    });
+    els.forEach(function(item){
+      var el=item.el;if(!el)return;
+      el.disabled=locked||!live;
+      var label=item.label+(locked?" (locked until first step)":"");
+      if(el.getAttribute("aria-label")!==label)
+        el.setAttribute("aria-label",label);
+      var title=locked?"Locked until first step":"";
+      if(el.title!==title)el.title=title;
+    });
+  });
 }
 function syncTuningControls(){
   if(!game||!game.loops)return;
@@ -1192,6 +1222,12 @@ function buildStepControls(){
   $("ctlNote").innerHTML="<span class='eq'>Gain = ΔT ÷ 20.</span>"+
    "<span>Baseline and final temperatures are captured by the system (5 s averages). Sliders lock during each test; the other valve is held.</span>";
 }
+function recordReady(st){
+  /* MT-002: at 45 s the temperatures are still moving enough that the
+     measured gain cannot pass the 0.01 check against the settled gain;
+     unlock only once settled or at 75 s (auto-record stays at 90 s). */
+  return !!st&&(st.settled||st.t>=75);
+}
 function applyStepControlState(){
   /* Worksheet rebuilds lose disabled state; re-apply after every render.
      Step buttons live only while the activity is running for this tab. */
@@ -1199,7 +1235,7 @@ function applyStepControlState(){
   document.querySelectorAll("#worksheetBlock button,#worksheetBlock input")
     .forEach(function(el){el.disabled=!live;});
   var rec=$("recordBtn");
-  if(rec&&live&&stepState.st.t<45)rec.disabled=true;
+  if(rec&&live&&!recordReady(stepState.st))rec.disabled=true;
 }
 function renderStepValves(){
   var ss=stepState,st=ss.st,p=st.plant;
@@ -1231,14 +1267,15 @@ function renderWorksheet(){
      "<p style='font-weight:700;margin:.4rem 0'>Baseline captured: top <b>"+fmt(st.base[0],2)+" °C</b> · bottom <b>"+fmt(st.base[1],2)+" °C</b> at reflux 35% / steam 38%.</p>"+
      "<div class='ws-actions'><button class='primary' id='stepBtn'>Step "+valveName+" +20 ("+(ss.test===0?"35 → 55%":"38 → 58%")+")</button></div>";
   }else if(ss.phase==="running"){
-    var rec=st.t>=45;
+    var rec=recordReady(st);
     h+="<p style='font-weight:700;margin:.2rem 0'>Test running: <b>"+fmt(st.t,0)+" s</b> · "+
      (st.settled?"<span class='chip ok'>Settled</span>":"<span class='chip wait'>Not settled yet</span>")+
      " <span class='chip lock'>Sliders locked</span></p>"+
      "<p style='font-weight:700;margin:.2rem 0'>Baseline top "+fmt(st.base[0],2)+" · bottom "+fmt(st.base[1],2)+" °C → now top <b>"+fmt(st.plant.top,2)+"</b> · bottom <b>"+fmt(st.plant.bot,2)+"</b> °C.</p>"+
      "<div class='ws-actions'><button class='primary' id='recordBtn' "+(rec?"":"disabled")+">Record temperatures</button>"+
-     "<span>"+(rec?(st.settled?"Settled — record when ready.":"Record enabled, but not settled: early recording underestimates gains."):
-       "Record enables at 45 s ("+fmt(45-st.t,0)+" s to go). Auto-record at 90 s.")+"</span></div>";
+     "<span>"+(rec?(st.settled?"Settled — record when ready. Waiting gave a gain accurate enough to pass the check.":
+       "Record unlocked at 75 s — the gain is now accurate enough to pass the check. Auto-record at 90 s."):
+       "Record unlocks when settled or at 75 s ("+Math.ceil(75-st.t-1e-6)+" s to go) — waiting lets both temperatures settle so the measured gain is accurate enough to pass the check. Auto-record at 90 s.")+"</span></div>";
   }else if(ss.phase==="entry"){
     var cap=ss.captured[ss.test];
     h+="<table class='ws'><tr><th></th><th>Baseline</th><th>Final (captured)</th><th>ΔT</th><th>Gain = ΔT ÷ 20</th></tr>"+
@@ -1284,7 +1321,7 @@ function startStepTest(){
   series=[{t:0,top:TT0,bot:TB0,spTop:TT0,spBot:TB0}];lastSample=0;
   stepStamp=performance.now()-ss.st.t*1000;
   hideBanner();
-  $("brakeLine").innerHTML="Test "+(ss.test+1)+" running — sliders locked, other valve held. Watch both temperatures settle; Record enables at 45 s.";
+  $("brakeLine").innerHTML="Test "+(ss.test+1)+" running — sliders locked, other valve held. Watch both temperatures settle; Record unlocks when settled or at 75 s, so the gain is accurate enough to pass.";
   buildStepControls();renderAll();saveLocal();
   cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
 }
@@ -1651,7 +1688,7 @@ function beginRunning(){
       stepState.phase==="entry"?
       "Recorded. Enter each gain to 2 decimal places: gain = ΔT ÷ 20, sign included.":
       stepState.phase==="running"?
-      "Test "+(stepState.test+1)+" running — sliders locked, other valve held.":
+      "Test "+(stepState.test+1)+" running — sliders locked, other valve held. Record unlocks when settled or at 75 s.":
       "Press <b>Step "+(stepState.test===0?"reflux":"steam")+" +20</b> in the worksheet when ready. Not scored."+
       (config.practiceRun?" <b>Practice re-run.</b>":"");
     buildControls();
@@ -1744,6 +1781,39 @@ function finishHeat(){
     (stage===1?"<br><b>Smoothest Valves</b> travel "+fmt(game.plant.travel,0)+"%"+
       (!game.cause&&game.settledAtEnd&&sc.total>=700&&sc.minSub>=320?" · qualifies":" · needs settled at end, total ≥700, min ≥320"):"")+
     (stage===3?"<br><b>Best Decoupler</b> "+(game.matrixSource==="MEASURED"?"eligible (measured matrix)":"ineligible ("+String(game.matrixSource).toLowerCase()+" matrix)"):"");
+  /* MT-002 WHY+WHAT: name the end that lost more of its 500 and the
+     lever that moves it most; both valves move both ends, so the fix
+     is earlier, smaller, braked moves (or a better matrix in R3). */
+  var lossTop=500-sc.sTop,lossBot=500-sc.sBot;
+  var worstTop=lossTop>=lossBot;
+  var whyWhat;
+  if(game.cause){
+    whyWhat={
+      TOP_HIGH:"<b>Why:</b> the top ran past 82 °C. <b>What next time:</b> cool the top earlier — favour reflux over steam (reflux moves the top most), in smaller moves, braking well before 82 °C; both valves move both ends, so watch the bottom.",
+      BOTTOM_LOW:"<b>Why:</b> the bottom fell below 98 °C. <b>What next time:</b> heat the bottom earlier — favour steam over reflux (steam moves the bottom most), in smaller moves, braking well before 98 °C; both valves move both ends, so watch the top.",
+      BOTTOM_HIGH:"<b>Why:</b> the bottom ran past 112 °C. <b>What next time:</b> back the steam off earlier (it moves the bottom most) and favour reflux, in smaller moves, braking well before 112 °C; both valves move both ends, so watch the top.",
+      FLOODING:"<b>Why:</b> column load stayed above 100% for 5 s — both valves were too open together. <b>What next time:</b> do not drive reflux and steam up together for long; ease off as load nears the 90% amber mark and use smaller moves.",
+      WEEPING:"<b>Why:</b> column load stayed below 30% for 5 s — both valves were too shut together. <b>What next time:</b> bring steam and reflux back up gradually, in smaller moves, keeping load above 30%; both valves move both ends, so recheck both temperatures as load recovers."
+    }[game.cause]||"";
+  }else if(stage===3&&(game.matrixSource==="FALLBACK"||
+      game.matrixSource==="PARTIAL")){
+    whyWhat="<b>Why:</b> the "+(worstTop?"top":"bottom")+" lost more ("+
+      fmt(worstTop?lossTop:lossBot,0)+" of 500), and the decoupler was working from a "+
+      String(game.matrixSource).toLowerCase()+" matrix, so its valve allocation was only approximate. "+
+      "<b>What next time:</b> measure both step-test columns and wait for Record to unlock (settled or 75 s) so the matrix is accurate; reflux moves the top most, steam the bottom most, and both interact — smaller, earlier moves brake the overshoot.";
+  }else if(worstTop){
+    whyWhat="<b>Why:</b> the top lost more ("+fmt(lossTop,0)+" of 500 vs "+
+      fmt(lossBot,0)+" at the bottom). <b>What next time:</b> reflux moves the top most — "+
+      (stage===1?"move it earlier in smaller steps and brake before the top reaches target":
+       "give the top loop the first, smaller tuning change")+
+      "; steam also heats the top, so ease it as you add reflux. Both valves move both ends.";
+  }else{
+    whyWhat="<b>Why:</b> the bottom lost more ("+fmt(lossBot,0)+" of 500 vs "+
+      fmt(lossTop,0)+" at the top). <b>What next time:</b> steam moves the bottom most — "+
+      (stage===1?"move it earlier in smaller steps and brake before the bottom reaches target":
+       "give the bottom loop the first, smaller tuning change")+
+      "; reflux also cools the bottom, so ease it as you add steam. Both valves move both ends.";
+  }
   var nextText=config.practiceRun?
     " Practice re-run: shown live, not counted in standings or awards.":
     stage===1?" Next: Round 2 lets two paired PI loops do the juggling — and fight.":
@@ -1751,12 +1821,12 @@ function finishHeat(){
     " Compare Round 2 vs Round 3 — identical targets; the gap is the structure (and your matrix).";
   if(game.cause){
     showBanner(TRIP_NAMES[game.cause]+" · round ended",
-      "No total for a failed round: finishers rank above failures, failures by survival time. Subscores at trip are shown for diagnosis only. Other students keep playing — watch the board."+nextText,
+      "No total for a failed round: finishers rank above failures, failures by survival time. Subscores at trip are shown for diagnosis only. "+whyWhat+" Other students keep playing — watch the board."+nextText,
       "<b>Survived</b> "+fmt(game.survived,1)+" s · <b>Top / Bottom</b> "+fmt(game.plant.top)+" / "+fmt(game.plant.bot)+" °C · <b>Load</b> "+fmt(game.plant.load,0)+"%<br>"+awardBits,true);
   }else{
     showBanner(stageLabel()+" finished — score "+Math.round(sc.total),
-      "Top "+Math.round(sc.sTop)+" / 500 + bottom "+Math.round(sc.sBot)+" / 500."+nextText,
-      awardBits+"<br><b>Soft IAE</b> "+fmt(game.soft[0],1)+"+"+fmt(game.soft[1],1)+" °C·s · <b>Travel</b> "+fmt(game.plant.travel,0)+"% · <b>Peak load</b> "+fmt(game.peakLoad,0)+"%",false);
+      "Top "+Math.round(sc.sTop)+" / 500 + bottom "+Math.round(sc.sBot)+" / 500. "+whyWhat+nextText,
+      awardBits+"<br><b>Error area (soft IAE)</b> "+fmt(game.soft[0],1)+"+"+fmt(game.soft[1],1)+" °C·s · <b>Travel (not charged)</b> "+fmt(game.plant.travel,0)+"% · <b>Peak load</b> "+fmt(game.peakLoad,0)+"%",false);
   }
   $("brakeLine").innerHTML=game.cause?
     "Round ended at "+fmt(game.survived,1)+" s. Your result is on the board; wait for your instructor.":
@@ -2058,6 +2128,7 @@ function renderAll(){
     "AUTO PAIRED · LOOPS INTERACT":"AUTO DECOUPLED · ALLOCATED VALVES";}
   /* controls live bits */
   if(stage===1&&game){
+    applyManualLock();
     [["refluxValve",0],["steamValve",1]].forEach(function(pair){
       var id=pair[0],i=pair[1],el=$(id);
       if(!el)return;

@@ -477,6 +477,25 @@
   #resetPanel .reset-warn { font-weight: 800; color: var(--maroon); }
   #resetPanel .reset-actions { display: flex; gap: .6rem; margin-top: .8rem; }
   #resetPanel .reset-actions button { flex: 1; padding: .6rem .5rem; }
+  /* MT-002 zero-modal: reset backdrop blocks the live controls
+     behind the panel (background is also inert, set in JS). */
+  #resetBackdrop { position: fixed; inset: 0; z-index: 59;
+    background: rgba(0,0,0,.45); }
+  #resetBackdrop[hidden] { display: none; }
+  /* MT-002 inline confirm bar: fixed bottom slot, so showing it
+     moves nothing else; non-blocking (timers/Firebase keep
+     running), one at a time, Esc cancels, Cancel is focused. */
+  #confirmBar { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: 1rem; z-index: 80; width: min(44rem, calc(100vw - 2rem));
+    background: var(--white); color: var(--ink);
+    border: 2px solid var(--ink); border-top: 6px solid var(--red);
+    border-radius: 6px; padding: .9rem 1.1rem;
+    box-shadow: 0 10px 32px rgba(0,0,0,.28);
+    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  #confirmBar[hidden] { display: none; }
+  #confirmBarMsg { flex: 1 1 16rem; white-space: pre-wrap; line-height: 1.4; }
+  #confirmBar .confirm-actions { display: flex; gap: .6rem; flex: 0 0 auto; }
+  #confirmBar .confirm-actions button { padding: .6rem .9rem; }
   #replayPlay { flex: 0 0 6.5rem; }
   #replayClock { display: inline-block; width: 9ch; text-align: right;
     font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -837,6 +856,7 @@
       <button class="danger" id="resetBtn" disabled>Reset room</button>
     </div>
     <div id="actionError" class="error" role="status" tabindex="-1" style="margin:.4rem 0"></div>
+    <div id="resetBackdrop" hidden></div>
     <div id="resetPanel" role="alertdialog" aria-labelledby="resetPanelTitle"
          aria-describedby="resetPanelBody" hidden>
       <h3 id="resetPanelTitle">Reset the room?</h3>
@@ -850,6 +870,13 @@
       <div class="reset-actions">
         <button type="button" class="danger" id="resetConfirmBtn">Reset everything</button>
         <button type="button" id="resetCancelBtn">Cancel</button>
+      </div>
+    </div>
+    <div id="confirmBar" role="alertdialog" aria-labelledby="confirmBarMsg" hidden>
+      <div id="confirmBarMsg"></div>
+      <div class="confirm-actions">
+        <button type="button" class="danger" id="confirmBarConfirm">Confirm</button>
+        <button type="button" id="confirmBarCancel">Cancel</button>
       </div>
     </div>
 
@@ -1093,8 +1120,9 @@ const testCount = (() => {
   return n >= 1 && n <= 60 ? n : 0;
 })();
 const TEST = testCount > 0;
-// Projector mode (?projector=1): board/awards toggle only — toolbar
-// and danger controls hidden (CSS), Roll Call/Activities unreachable.
+// Projector mode (?projector=1): lands on the Live Board (below);
+// toolbar and danger controls hidden (CSS), Activities unreachable,
+// Roll Call/Awards tabs still work.
 const PROJECTOR = params.get("projector") === "1";
 // Projector VIEW (user 2026-12-28): the teacher's own laptop drives
 // the projector, so the console is the single home — WALL is an
@@ -1164,17 +1192,56 @@ let config = {};
 let consoleActionInFlight = null;   // action name, or null
 let consoleActionSince = 0;         // Date.now() the lock was taken
 let consoleListenSince = 0;         // Date.now() listen() started
-// Native confirm() freezes the whole page (round 17): timers and
-// Firebase callbacks queue behind the modal, so a dialog held
-// across the buzzer leaves final reports unprocessed when it
-// closes. Every confirm goes through this wrapper so auto-end can
-// defer its snapshot until 5 s after the dialog closed, letting
-// the queued reports land first instead of recording INCOMPLETE.
+// MT-002 zero confirmation modals: the native dialog froze the
+// whole page (round 17) — timers and Firebase callbacks queued
+// behind it, so a dialog held across the buzzer left final
+// reports unprocessed. Every confirm now goes through this
+// inline bottom bar instead: non-blocking (timers and Firebase
+// callbacks keep running while it is open), Esc cancels, Cancel
+// takes focus (destructive safety), and only one bar shows at a
+// time — a new request cancels the old one (resolves false).
+// Callers MUST await it: an un-awaited Promise is truthy and the
+// destructive action would proceed unconfirmed (ratchet test
+// build/tests/mt002-trackc.test.mjs pins every call site).
+// lastConfirmClosedAt is still stamped on resolve, preserving
+// the auto-end deferral / waitForQueuedReports semantics.
 let lastConfirmClosedAt = 0;   // Date.now() of last confirm close
-function confirmDialog(message) {
-  try { return window.confirm(message); }
-  finally { lastConfirmClosedAt = Date.now(); }
+let confirmBarResolve = null;
+let confirmBarReturnFocus = null;
+function settleConfirmBar(ok) {
+  if (!confirmBarResolve) return;
+  const resolve = confirmBarResolve;
+  confirmBarResolve = null;
+  document.getElementById("confirmBar").hidden = true;
+  lastConfirmClosedAt = Date.now();
+  const back = confirmBarReturnFocus;
+  confirmBarReturnFocus = null;
+  if (back && document.contains(back) && !back.disabled)
+    back.focus({ preventScroll: true });
+  resolve(ok);
 }
+function confirmDialog(message) {
+  if (confirmBarResolve) settleConfirmBar(false);
+  return new Promise((resolve) => {
+    confirmBarResolve = resolve;
+    confirmBarReturnFocus = document.activeElement;
+    document.getElementById("confirmBarMsg").textContent = message;
+    document.getElementById("confirmBar").hidden = false;
+    document.getElementById("confirmBarCancel")
+      .focus({ preventScroll: true });
+  });
+}
+document.getElementById("confirmBarConfirm").onclick =
+  () => settleConfirmBar(true);
+document.getElementById("confirmBarCancel").onclick =
+  () => settleConfirmBar(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && confirmBarResolve) {
+    e.preventDefault();
+    e.stopPropagation();
+    settleConfirmBar(false);
+  }
+}, true);
 // Round 19: after a confirm closes, Firebase callbacks queued
 // behind the modal need a moment to deliver final reports into
 // the local students map before a snapshot rebuild reads it.
@@ -1302,6 +1369,23 @@ document.addEventListener("click", (e) => {
   if (!btn) return;
   e.preventDefault();
   e.stopPropagation();
+  // MT-002: a repeat click on an action already in its intended
+  // state (already armed, countdown running, or the same Arm/Start
+  // still in flight from the first click) is an idempotent no-op,
+  // not a failure — neutral notice, never a "NOT applied" banner
+  // claiming the thing that just worked did not happen.
+  const label = gateLabel(btn);
+  const sameAction = consoleBusy() &&
+    ((label === "Arm" || label === "Armed") &&
+      consoleActionInFlight === "Arm" ||
+     label === "Start round" && consoleActionInFlight === "Start");
+  if (btn.dataset.gateKind === "idempotent" || sameAction) {
+    showActionNotice(sameAction
+      ? `${consoleActionInFlight} is already in progress — ` +
+        `nothing else was sent.`
+      : btn.dataset.gateReason);
+    return;
+  }
   showActionError(localRefusal(gateReasonNow(btn)));
 }, true);
 // Projector/Export/Reset have no mode-specific disabling of
@@ -4277,15 +4361,25 @@ function updateActivityStates() {
         `${pendingSnapshot.roundId} is pending — retry or void ` +
         `it first (banner above), so its results cannot be ` +
         `overwritten.` : null;
+    // MT-002: re-clicking Arm on the round already armed (the
+    // selected round is the armed one) is an idempotent no-op —
+    // neutral notice via gate kind, not a "NOT applied" error.
+    // A different selected round still explains itself as an error.
+    const armIdempotent = !busy && !pendingSnapshot &&
+      ((armed && selectedHeat.get(a.id) === +config.heat) ||
+       armInFlight);
     gateButton(rec.armBtn,
       busy ? "busy"
       : pendingReason("Arm")
       || ((!a.available && !TEST) || !a.heats.length
         ? `Arm NOT applied: ${a.title} is coming later in the ` +
           `workshop — it cannot be armed today.`
-        : armed ? `Arm NOT applied: ${a.title} Round ` +
-            `${config.heat ?? "—"} is already armed — Start it, ` +
-            `or Disarm it first.`
+        : armed ? (selectedHeat.get(a.id) === +config.heat
+            ? `${a.title} Round ${config.heat ?? "—"} is already ` +
+              `armed — Start it when the class is ready.`
+            : `Arm NOT applied: ${a.title} Round ` +
+              `${config.heat ?? "—"} is already armed — Start it, ` +
+              `or Disarm it first.`)
         : live ? "Arm NOT applied: this round is live — end or " +
             "abort it before arming again."
         : anotherLive ? "Arm NOT applied: another activity's " +
@@ -4299,13 +4393,22 @@ function updateActivityStates() {
         : armInFlight ? "Arm is already in progress — wait for " +
             "it to finish."
         : null),
-      busy ? "busy" : null);
+      busy ? "busy" : armIdempotent ? "idempotent" : null);
     if (!rec.startBtn.classList.contains("gate-disabled"))
       rec.startBtn.title = !(TEST || serverOffsetKnown)
         ? "Waiting for the server clock offset — Start unlocks when it lands"
         : "";
+    // MT-002: Start stays gate-disabled (never truly disabled —
+    // a click must still explain itself) once the countdown is
+    // running, and that click is an idempotent no-op with a
+    // neutral notice, not "nothing is armed" (the old lie: the
+    // round was already counting down). Same for startInFlight.
+    const startIdempotent = !busy && (live || startInFlight);
     gateButton(rec.startBtn,
       busy ? "busy"
+      : live ? (st === "countdown"
+          ? "Countdown already running — Start was already applied."
+          : "Round already running — Start was already applied.")
       : pendingReason("Start")
       || (!armed ? "Start NOT applied: nothing is armed — press " +
             "Arm first, wait for students to reach standby, " +
@@ -4320,7 +4423,7 @@ function updateActivityStates() {
             "clock offset — Start unlocks when it lands, so " +
             "the countdown is synchronized."
           : null),
-      busy ? "busy" : null);
+      busy ? "busy" : startIdempotent ? "idempotent" : null);
     rec.endBtn.textContent = live && st === "countdown" &&
       !(Number.isFinite(+config.startAt) &&
         Date.now() + serverOffset >= +config.startAt)
@@ -4785,7 +4888,7 @@ async function piTransition(to, patch = {}, opts = {}) {
 // room #1 submitted tuning; otherwise cleared).
 const piToSubmit = () => withConsoleAction("Close experiment", async () => {
   const { ranked } = rankSubmissions(piSubmissionRows());
-  if (!confirmDialog(
+  if (!await confirmDialog(
       `Close the experiment window? ${ranked.length} of ${roster.size} ` +
       `students have submitted so far. Students can still submit ` +
       `and resubmit until you close submissions.`)) return;
@@ -4800,7 +4903,7 @@ const piReopen = () => withConsoleAction("Reopen experiment", async () => {
       "replace it. Void the recorded round from Awards first."));
     return;
   }
-  if (!confirmDialog(
+  if (!await confirmDialog(
       "Reopen the experiment window? Submissions stay recorded " +
       "and can be resubmitted; nothing is snapshotted yet.")) return;
   clearActionError();
@@ -4815,7 +4918,7 @@ async function piRevealInner() {
   if (!buildPiSnapshot) return false;
   let { payload, ranked, excluded } = buildPiSnapshot({
     roundId, endedAt: Date.now() + serverOffset, rows: piSubmissionRows() });
-  if (!confirmDialog(
+  if (!await confirmDialog(
       `Close submissions and reveal? ${ranked.length} of ${roster.size} ` +
       `roster students have a valid submission. This snapshots the ` +
       `re-simulated scores and cannot be undone (void from Awards ` +
@@ -4898,7 +5001,7 @@ const piEnd = () => withConsoleAction("End PI competition", async () => {
       "cannot discard it; void the record from Awards instead."));
     return;
   }
-  if (to === "locked" && !confirmDialog(
+  if (to === "locked" && !await confirmDialog(
       "Abort the PI competition without recording submissions?")) return;
   clearActionError();
   try {
@@ -5332,7 +5435,7 @@ async function disarmActivityInner(id, opts = {}) {
   if (opts.confirmRecovery) {
     const st = roundState();
     const live = ["countdown", "running", ...PI_PHASES].includes(st);
-    if (!confirmDialog(
+    if (!await confirmDialog(
         `Recovery Disarm ${activityLabel(id)} Round ${config.heat ?? "—"} ` +
         `(${st}${config.roundId ? `, round ${config.roundId}` : ""}) ` +
         `and clear the round config? ` +
@@ -5420,7 +5523,7 @@ async function abortHeatInner(id) {
       ["COUNTDOWN", "RUNNING", "FINISHED", "OVERFLOW"]
         .includes(s.data?.status);
   }).length;
-  if (!confirmDialog(`Abort ${activityLabel(id)} Round ${config.heat} ` +
+  if (!await confirmDialog(`Abort ${activityLabel(id)} Round ${config.heat} ` +
       `(${clockText}; ${participants} student(s) reporting in this round) ` +
       "WITHOUT recording results? Students return to the hub and " +
       "this round leaves no record.")) return;
@@ -7048,7 +7151,7 @@ async function endHeatInner(id, opts = {}) {
   // clock there is no evidence the heat never started, so End
   // falls through to a partial snapshot below.
   if (roundState() === "countdown" && elapsed !== null && elapsed < 0) {
-      if (!opts.auto && !confirmDialog(
+      if (!opts.auto && !await confirmDialog(
           "Cancel the countdown? The round has not started; no results " +
           "are recorded and the activity stays armed.")) return;
       // Recompute at confirm time (round 9): the dialog may have
@@ -7167,7 +7270,7 @@ async function endHeatInner(id, opts = {}) {
     const needsConfirm = !opts.auto || early || participants === 0 ||
       incompleteMajority ||
       (roster.size >= 4 && participants * 2 < roster.size);
-    if (needsConfirm && !confirmDialog(`${verb} ${activityLabel(id)} Round ${config.heat} now? ` +
+    if (needsConfirm && !await confirmDialog(`${verb} ${activityLabel(id)} Round ${config.heat} now? ` +
         `Results${early ? " (partial)" : " and awards"} are snapshotted ` +
         `for ${participants} student(s) and students return to the hub.` +
         (notes.length ? `\n\n${notes.join("\n\n")}` : ""))) {
@@ -7394,7 +7497,7 @@ async function retrySnapshotInner() {
           `may have aged out; demoted students lose awards and ` +
           `standings points)`);
       }
-      const shrinkDeclined = shrinkNotes.length > 0 && !confirmDialog(
+      const shrinkDeclined = shrinkNotes.length > 0 && !await confirmDialog(
           `Rebuilding the snapshot now records ${shrinkNotes.join("; ")}.` +
           `\n\nOK records the rebuilt snapshot; Cancel retries ` +
           `the original ${before}-student record instead.`);
@@ -7508,7 +7611,7 @@ async function abortSnapshotInner() {
       ? "; a results record for this round HAS already landed " +
         "and will be deleted"
       : "; no results record for this round has landed yet");
-  if (!confirmDialog(mismatch
+  if (!await confirmDialog(mismatch
       ? `Discard the pending snapshot (${pendingWhat})? It ` +
         `does not match the current round state ` +
         `(${roundState()}${config.roundId ? `, round ${config.roundId}` : ""}), ` +
@@ -7593,7 +7696,7 @@ async function voidRecordInner(roundId) {
         ? "It is superseded by a later run; voiding it does not " +
           "change standings unless that later run is also voided."
         : "Standings recompute without it.";
-  if (!confirmDialog(`Void ${activityLabel(rec.activity)} ` +
+  if (!await confirmDialog(`Void ${activityLabel(rec.activity)} ` +
       `${rec.activity === "pi-tuning" ? "experiment competition" : `Round ${rec.heat}`} \u2014 ` +
       `run ${roundId}, ended ${when}, ${nStudents} student(s)` +
       `${winnerName ? `, winner ${winnerName}` : ""}` +
@@ -9202,7 +9305,7 @@ async function exportResults(format = "json") {
   const pending = pendingExportEntry();
   const recordCount = Object.keys(payload).length;
   if (!recordCount && !pending &&
-      !confirmDialog("No results records were found for this room " +
+      !await confirmDialog("No results records were found for this room " +
         "— the export would be an empty file. Export anyway?")) {
     return;
   }
@@ -9495,14 +9598,14 @@ function clearActionError() {
 // Guard: Reset / Sign out / Delete / Open joining during a live
 // heat or with a pending snapshot need an explicit confirm naming
 // the consequence. Returns true when the action may proceed.
-function confirmDuringHeat(action, consequence) {
+async function confirmDuringHeat(action, consequence) {
   const live = ["countdown", "running", ...PI_PHASES].includes(roundState());
   if (!live && !pendingSnapshot) return true;
   const what = pendingSnapshot
     ? "a results snapshot is pending (not yet recorded)"
     : `a round is ${roundState()} (${activityLabel(config.activeActivity)} ` +
       `Round ${config.heat ?? "—"})`;
-  return confirmDialog(`${action} while ${what}?\n${consequence}`);
+  return await confirmDialog(`${action} while ${what}?\n${consequence}`);
 }
 
 const setJoining = (mode, admitSlots) => withConsoleAction("Joining change", () => setJoiningInner(mode, admitSlots));
@@ -9532,7 +9635,7 @@ async function setJoiningInner(mode, admitSlots = 0) {
       `Delete stale registrations first.`));
     return;
   }
-  if (mode !== "closed" && !confirmDuringHeat(
+  if (mode !== "closed" && !await confirmDuringHeat(
       mode === "open" ? "Open joining" : "Admit one student",
       "New registrations during a round join the schedule late " +
       "(retroactive error charge, award-ineligible after 10 s) and " +
@@ -9609,7 +9712,7 @@ async function deleteStudentInner(uid) {
       "to finish before deleting"));
     return;
   }
-  if (!confirmDuringHeat("Delete a student",
+  if (!await confirmDuringHeat("Delete a student",
       "Their reporting stops immediately and they cannot rejoin " +
       "unless admitted. " +
       (pendingSnapshot
@@ -9619,7 +9722,7 @@ async function deleteStudentInner(uid) {
   if (TEST) {   // local only: remove the fake student and re-render
     const r = roster.get(uid);
     if (!r) return;
-    if (!confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
+    if (!await confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
                  `Their reporting stops immediately and they cannot rejoin unless you admit them.` +
                  recordedResultsNote(uid, "Deleting"))) return;
     roster.delete(uid); students.delete(uid);
@@ -9639,7 +9742,7 @@ async function deleteStudentInner(uid) {
   } catch (err) { showActionError(err); return; }
   if (!entry) { roster.delete(uid); render(); return; }
   const r = { uid, ...entry };
-  if (!confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
+  if (!await confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
                `Their reporting stops immediately and they cannot rejoin unless you admit them.` +
                recordedResultsNote(uid, "Deleting"))) return;
   // The confirm dialog is the longest staleness window of all: read
@@ -9708,7 +9811,7 @@ async function saveRename(uid) {
     return;
   }
   const resultsNote = recordedResultsNote(uid, "Renaming");
-  if (resultsNote && !confirmDialog(
+  if (resultsNote && !await confirmDialog(
       `Rename \u201c${current.name}\u201d to \u201c${next}\u201d?` +
       resultsNote)) return;
   renameSaving.add(uid);
@@ -9922,9 +10025,9 @@ function checkLeftoverRound() {
       const adoptBtn = document.createElement("button");
       adoptBtn.textContent = "Adopt & auto-end";
       gateButton(adoptBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
-      adoptBtn.onclick = () => {
+      adoptBtn.onclick = async () => {
         if (!bannerStillCurrent()) return;
-        if (!confirmDialog(
+        if (!await confirmDialog(
           `Adopt this overdue round and let auto-end snapshot it ` +
           `now?\n${activityLabel(id)} Round ${config.heat}, started ` +
           `${fmtClock(elapsed)} ago. The snapshot records whatever ` +
@@ -10264,7 +10367,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 document.getElementById("projectorSignOut").onclick = () =>
   withConsoleAction("Sign out", async () => {
-    if (!confirmDialog("Sign out of the projector? The wall goes back to " +
+    if (!await confirmDialog("Sign out of the projector? The wall goes back to " +
         "the sign-in screen; the round (if any) keeps running.\n\n" +
         "This ends ONLY the projector session: it is confined to " +
         "its own sign-in, separate from the instructor console, " +
@@ -10276,7 +10379,7 @@ document.getElementById("projectorSignOut").onclick = () =>
   });
 document.getElementById("signOutBtn").onclick = () =>
   withConsoleAction("Sign out", async () => {
-  if (!confirmDuringHeat("Sign out",
+  if (!await confirmDuringHeat("Sign out",
       "This console will no longer auto-end the round or snapshot " +
       "its results; the round keeps running on student screens. " +
       (pendingSnapshot
@@ -10378,6 +10481,7 @@ document.getElementById("exportBtn").addEventListener("click", () =>
 // Opening the panel takes NO console-action lock (auto-end etc.
 // keep running); only "Reset everything" takes the lock.
 let resetPanelTimer = null;
+let resetInerted = [];   // background elements inerted while open
 function resetPanelText() {
   const warn = (["countdown", "running", ...PI_PHASES].includes(roundState()) ||
       pendingSnapshot)
@@ -10406,6 +10510,9 @@ function closeResetPanel(refocus = true) {
   const panel = document.getElementById("resetPanel");
   if (panel.hidden) return;
   panel.hidden = true;
+  document.getElementById("resetBackdrop").hidden = true;
+  for (const el of resetInerted) el.inert = false;
+  resetInerted = [];
   clearInterval(resetPanelTimer); resetPanelTimer = null;
   if (refocus) document.getElementById("resetBtn").focus({ preventScroll: true });
 }
@@ -10423,6 +10530,16 @@ function openResetPanel() {
   }
   const panel = document.getElementById("resetPanel");
   panel.hidden = false;
+  // MT-002: backdrop + inert background — the panel used to float
+  // over live controls that stayed clickable/focusable behind it.
+  // The confirm bar is exempt: an auto-end confirm must stay
+  // usable above the backdrop while the panel is open.
+  document.getElementById("resetBackdrop").hidden = false;
+  resetInerted = [...document.querySelectorAll(
+      "body > *, main > *, #console > *")]
+    .filter((el) => el !== panel && el.id !== "resetBackdrop" &&
+      el.id !== "confirmBar" && !el.contains(panel));
+  for (const el of resetInerted) el.inert = true;
   refreshResetPanel();
   clearInterval(resetPanelTimer);
   // Live counts: another tab auto-ending / a late join updates the
@@ -10433,14 +10550,40 @@ function openResetPanel() {
 }
 document.getElementById("resetBtn").onclick = openResetPanel;
 document.getElementById("resetCancelBtn").onclick = () => {
-  closeResetPanel();
   showActionNotice("Reset cancelled — nothing was changed.");
+  closeResetPanel();
 };
 document.getElementById("resetPanel").addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     e.preventDefault();
-    closeResetPanel();
     showActionNotice("Reset cancelled — nothing was changed.");
+    closeResetPanel();
+  } else if (e.key === "Tab") {
+    // Keep focus inside the panel (background is inert; this
+    // cycles Confirm/Cancel instead of leaving to browser chrome).
+    const btns = [document.getElementById("resetConfirmBtn"),
+      document.getElementById("resetCancelBtn")];
+    const i = btns.indexOf(document.activeElement);
+    e.preventDefault();
+    btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length]
+      .focus({ preventScroll: true });
+  }
+});
+// Esc/Tab must work even after a backdrop click moves focus to
+// <body> (the panel keydown above only fires with focus inside).
+// The confirm bar's capture-phase Esc runs first and stops
+// propagation, so an open confirm bar still wins over the panel.
+document.addEventListener("keydown", (e) => {
+  const panel = document.getElementById("resetPanel");
+  if (panel.hidden || e.defaultPrevented) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    showActionNotice("Reset cancelled — nothing was changed.");
+    closeResetPanel();
+  } else if (e.key === "Tab" && !panel.contains(document.activeElement)) {
+    e.preventDefault();
+    document.getElementById("resetCancelBtn")
+      .focus({ preventScroll: true });
   }
 });
 document.getElementById("resetConfirmBtn").onclick = () => {
@@ -10641,6 +10784,9 @@ try {
   const saved = localStorage.getItem(VIEW_KEY);
   if (["board", "activities", "awards"].includes(saved)) consoleView = saved;
 } catch { /* storage unavailable: start on Roll Call */ }
+// MT-002: projector mode lands on the Live Board, not Roll Call
+// (its title/tagline already say Live Board); tabs still switch.
+if (PROJECTOR) consoleView = "board";
 let appliedView = null;
 function applyView() {
   if (wallView() && !["rollcall", "board", "awards"].includes(consoleView)) {
@@ -10666,7 +10812,11 @@ function applyView() {
   }
   if (consoleView === "activities") updateActivityStates();
   if (consoleView === "awards") renderAwards();
-  try { localStorage.setItem(VIEW_KEY, consoleView); } catch { /* ignore */ }
+  // The confined projector must not overwrite the console's
+  // remembered view in a shared browser profile.
+  if (!PROJECTOR) {
+    try { localStorage.setItem(VIEW_KEY, consoleView); } catch { /* ignore */ }
+  }
 }
 for (const [view, id] of Object.entries({
   rollcall: "tabRollcall", board: "tabBoard",
@@ -10869,7 +11019,9 @@ function setWall(on) {
     preWallManual = manualZoom;
     WALL = true;
     manualZoom = false;   // wall auto-fits; manual state restored on return
-    if (consoleView === "activities") consoleView = "board";
+    // MT-002: projector view lands on the Live Board (pre-wall
+    // view is restored on return; Roll Call tab still works).
+    consoleView = "board";
     // A detail box opened on the console can carry an identity
     // code in its heading; close it rather than carry it to the wall.
     for (const id of ["cardDetail", "awardDetail"]) {

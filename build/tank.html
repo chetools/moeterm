@@ -1948,7 +1948,7 @@
           <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
           <div class="mb-eq">e = SP − PV</div>
           <p><b>h</b> is the level and <b>dh/dt</b> is how fast it is
-          changing right now. Tap beats drain, level rises; drain
+          changing right now. Tap outruns drain, level rises; drain
           wins, it falls; equal, it holds — that rate rule, stepped
           in tiny slices, is an ODE.</p>
         </div>
@@ -3393,6 +3393,36 @@ const ownMetricsText = () => {
     (m.recoveryPeak < 0 ? "none" : `${m.recoveryPeak.toFixed(1)}%`) +
     ` · raw error area ${m.iae.toFixed(1)} %·s.`;
 };
+const endFeedbackText = () => {
+  // MT-002 WHY+WHAT: one computed line at manual-round end.
+  if (!state || endedNoResult || isPreviewState() ||
+      isAutoHeat(state.heat) ||
+      (state.overflowT === null && !state.finished)) return "";
+  const m = metrics(state);
+  if (state.overflowT !== null) {
+    const demand = Math.round(state.u);
+    const stem = Math.round(state.uAct ?? state.u);
+    return `<b>Why:</b> at overflow the valve demand was ${demand}% ` +
+      `(stem ${stem}%) with the level already at 100%. ` +
+      `<b>Next:</b> brake earlier — cut the valve before 95% and ` +
+      `let the level coast up to SP.`;
+  }
+  const errLoss = Math.round(scoreChargeFor(state.heat) * m.softIae);
+  if (m.settleTime < 0 || Math.abs(m.finalError) > 2)
+    return `<b>Why:</b> you never settled — ended ` +
+      `${Math.abs(m.finalError).toFixed(1)}% ` +
+      `${m.finalError > 0 ? "above" : "below"} SP, costing ` +
+      `~${errLoss} pts of error area. <b>Next:</b> smaller, ` +
+      `earlier trims near SP, then hold the valve steady.`;
+  if (m.overshoot >= 5)
+    return `<b>Why:</b> biggest loss was overshoot — ` +
+      `${m.overshoot.toFixed(1)}% past SP (~${errLoss} pts of ` +
+      `error area). <b>Next:</b> ease the valve back before PV ` +
+      `reaches SP, not after it crosses.`;
+  return `<b>Why:</b> biggest remaining loss was error area ` +
+    `${m.softIae} %·s (~${errLoss} pts); peak ${m.peakLevel}%. ` +
+    `<b>Next:</b> move sooner after each SP change, then trim small.`;
+};
 const rulesText = (heatNo) =>
   `Score = 1000 − ${scoreChargeFor(heatNo)} × shaded error area (error beyond ±2% of SP). ` +
   "Touching 100% overflows and ends your round; overflowed students rank " +
@@ -3798,7 +3828,9 @@ function renderPhase() {
       "Next: keep this tab open and wait — your final trend stays below, " +
       "the rest of the class is still playing, and awards follow on the " +
       "projector when the round ends. Do not reload or leave yet.",
-      false, null, ownMetricsText() + "<br>" + rulesText(heatNo));
+      false, null, ownMetricsText() + "<br>" +
+      (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+      rulesText(heatNo));
   } else if (phase === "RUNNING" && state?.finished) {
     pill.textContent = "FINISHED"; pill.className = "pill running";
     showBanner("Finished — waiting for round end",
@@ -3810,7 +3842,9 @@ function renderPhase() {
           "ends the round."
         : "is frozen and still reporting. Keep this tab open — awards follow " +
           "on the projector when your instructor ends the round."),
-      false, null, ownMetricsText() + "<br>" + rulesText(heatNo));
+      false, null, ownMetricsText() + "<br>" +
+      (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+      rulesText(heatNo));
   } else if (phase === "RUNNING" && (!clockReady() || clockAhead())) {
     pill.textContent = "SYNCING CLOCK"; pill.className = "pill";
     showBanner("Syncing the round clock — controls locked",
@@ -3862,7 +3896,9 @@ function renderPhase() {
         "No result, awards, or standings were recorded for it. " +
         (m ? "Your trend is below; " : "") +
         "wait for the next round or return to activities.",
-        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     } else if (endKind === "partial") {
       showBanner("Round ended early — partial result",
         "Your instructor ended this round before the clock ran out. " +
@@ -3870,7 +3906,9 @@ function renderPhase() {
         "A partial result was recorded, but there are no awards or " +
         "standings for an early-ended round." +
         (m ? " Your trend is below." : ""),
-        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+        true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     } else {
       showBanner(endedNoResult ? "Round ended — no result for you"
           : state?.overflowT !== null && state ? "Round over — overflow" : "Round complete",
@@ -3886,7 +3924,9 @@ function renderPhase() {
               ? ` · joined at ${state.joinedElapsed.toFixed(1)} s ` +
                 "(award/standings-ineligible unless seen present early)" : "") +
             ". Awards are on the projector; your final trend is below."
-          : "Awards are on the projector.", true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") + rulesText(heatNo));
+          : "Awards are on the projector.", true, null, (ownMetricsText() ? ownMetricsText() + "<br>" : "") +
+        (endFeedbackText() ? endFeedbackText() + "<br>" : "") +
+        rulesText(heatNo));
     }
     // Auto-return to the hub; ANY keydown/pointer interaction
     // cancels it (listener below). The countdown is announced to
