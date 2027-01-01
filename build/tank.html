@@ -1836,11 +1836,14 @@
     <p><b>Valve % is not level %.</b> Inflow vs drain: drain grows
     with level. Holding takes less valve than the level number.
     Still rising = too open; falling = too closed.</p>
-    <p><b>Four rounds.</b> R1 manual, instant valve. R2/R3 set-and-run:
-    pick K<sub>c</sub> (and τ<sub>I</sub> in R3), press Run, watch the
-    60 s play back, iterate, submit your best. From R2 the valve
-    is real and lags the demand (actuator lag). R4 manual again —
-    now your hand must brake much earlier.</p>
+    <p><b>Five rounds, two tanks.</b> Feed fills TK-101; the tanks
+    trade flow both ways; TK-102 drains and its level is scored.
+    R1 manual, instant valve. R2 manual with the real lagged valve.
+    R3 manual, Measured Drain: hold 60% while the drain schedule
+    measured in Unit 110 Round 1 plays (surge at 12 s, restricted
+    at 28 s). R4/R5 set-and-run: pick K<sub>c</sub> (and
+    τ<sub>I</sub> in R5), press Run, watch the 60 s play back,
+    iterate, submit your best.</p>
     <p><b>Rush, then brake.</b> Open wide, ease back before the red
     target, trim to hold. Brake late and you overflow. Touching
     100% ends your round.</p>
@@ -1859,60 +1862,55 @@
 
   <div class="work">
     <section class="schematic" aria-label="Tank schematic">
-      <div class="card-title"><span>TK-101</span><span id="schemLevel">—%</span></div>
-      <svg id="pid" viewBox="0 0 264 412" preserveAspectRatio="xMidYMid meet" role="img" aria-label="P and ID: feed through LV-101 into TK-101, drain out, LT-101 and LIC-101">
-        <!-- Clearance layout (1366x768 render audit): every label keeps
-             >=10 units from lines, symbols and the dashed signal.
-             FEED ends x~48, actuator dome starts x66; OVERFLOW ends
-             x~216, signal vertical at x224; valve bowtie 44x24. -->
-        <!-- controller output signal: routed above the tank to the
-             LV-101 actuator, clear gaps at bubble and actuator -->
-        <path d="M224 146 V16 H84 V20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
-        <polygon points="79,20 89,20 84,31" fill="#666"/>
-        <!-- feed: label above the line, clear of the actuator dome -->
+      <div class="card-title"><span>TK-101 → TK-102</span><span id="schemLevel">—%</span></div>
+      <svg id="pid" viewBox="0 0 360 412" preserveAspectRatio="xMidYMid meet" role="img" aria-label="P and ID: feed through LV-101 into TK-101, connecting line both ways to TK-102, drain out of TK-102, LT-102 and LIC-102">
+        <!-- Two-tank layout: TK-101 x30-94, TK-102 x150-214, rims
+             y=110 (100%), floors y=348 (0%). Labels keep clear of
+             lines and bubbles; interconnect at y=320. -->
+        <path d="M288 154 V16 H48 V20" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <polygon points="43,20 53,20 48,31" fill="#666"/>
         <text x="8" y="44" font-size="13" font-weight="800" fill="#333">FEED</text>
-        <path d="M8 60 H116 V96" fill="none" stroke="#333" stroke-width="2.5"/>
-        <polygon points="111,96 121,96 116,106" fill="#333"/>
-        <!-- LV-101 bowtie on feed line + diaphragm actuator above -->
-        <polygon points="62,48 62,72 84,60" fill="#fff" stroke="#333" stroke-width="2"/>
-        <polygon points="106,48 106,72 84,60" fill="#fff" stroke="#333" stroke-width="2"/>
-        <line x1="84" y1="60" x2="84" y2="44" stroke="#333" stroke-width="2"/>
-        <path d="M66 44 A18 12 0 0 1 102 44 Z" fill="#fff" stroke="#333" stroke-width="2"/>
-        <text x="84" y="94" font-size="12" font-weight="800" fill="#333" text-anchor="middle">LV-101</text>
-        <!-- vent off the tank roof, label clear of feed drop and signal -->
-        <path d="M132 110 V88" fill="none" stroke="#333" stroke-width="2"/>
-        <polygon points="127,88 137,88 132,78" fill="#333"/>
-        <text x="150" y="84" font-size="12" font-weight="800" fill="#333">VENT</text>
-        <!-- tank: no freeboard, rim (y=110) = 100% = overflow,
-             floor (y=348) = 0% = empty -->
-        <rect x="64" y="110" width="72" height="238" fill="#fff" stroke="#333" stroke-width="2.5"/>
-        <rect id="liquid" x="65" y="270" width="70" height="78" fill="#9db8c4"/>
-        <line x1="58" y1="110" x2="142" y2="110" stroke="#e00122" stroke-width="2.5"/>
-        <text x="148" y="106" font-size="12" font-weight="900" fill="#b8011c">100%</text>
-        <text x="148" y="124" font-size="12" font-weight="900" fill="#b8011c">OVERFLOW</text>
-        <text x="148" y="352" font-size="12" font-weight="800" fill="#4d4d4d">0% EMPTY</text>
-        <text id="tankPct" x="100" y="240" font-size="15" font-weight="900" fill="#1a1a1a" text-anchor="middle">—%</text>
-        <!-- drain: orthogonal route out the bottom, label clear of
-             the LT bubble and inside the viewBox with margin -->
-        <path d="M100 348 V388 H158" fill="none" stroke="#333" stroke-width="2.5"/>
-        <polygon points="128,380 128,396 140,388" fill="#fff" stroke="#333" stroke-width="1.8"/>
-        <polygon points="152,380 152,396 140,388" fill="#fff" stroke="#333" stroke-width="1.8"/>
-        <polygon points="158,383 158,393 168,388" fill="#333"/>
-        <text x="176" y="394" font-size="13" font-weight="800" fill="#333">DRAIN</text>
-        <!-- LT-101: plain circle = field-mounted transmitter (no
-             shared-display line; that is LIC-101 above). Solid
-             process tap from the tank wall to the bubble. -->
-        <path d="M136 308 H204" fill="none" stroke="#333" stroke-width="2"/>
-        <circle cx="224" cy="308" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
-        <text x="224" y="304" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LT</text>
-        <text x="224" y="321" font-size="12" font-weight="900" fill="#111" text-anchor="middle">101</text>
-        <!-- LIC-101 bubble above, signal routed orthogonally -->
-        <path d="M224 282 V210" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
-        <polygon points="219,210 229,210 224,199" fill="#666"/>
-        <circle cx="224" cy="176" r="22" fill="#fff" stroke="#333" stroke-width="2"/>
-        <line x1="202" y1="176" x2="246" y2="176" stroke="#333" stroke-width="1.4"/>
-        <text x="224" y="172" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LIC</text>
-        <text x="224" y="189" font-size="12" font-weight="900" fill="#111" text-anchor="middle">101</text>
+        <path d="M8 60 H62 V96" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon points="57,96 67,96 62,106" fill="#333"/>
+        <polygon points="28,48 28,72 40,60" fill="#fff" stroke="#333" stroke-width="2"/>
+        <polygon points="52,48 52,72 40,60" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="40" y1="60" x2="40" y2="44" stroke="#333" stroke-width="2"/>
+        <path d="M22 44 A18 12 0 0 1 58 44 Z" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="40" y="94" font-size="12" font-weight="800" fill="#333" text-anchor="middle">LV-101</text>
+        <path d="M182 110 V88" fill="none" stroke="#333" stroke-width="2"/>
+        <polygon points="177,88 187,88 182,78" fill="#333"/>
+        <text x="196" y="84" font-size="12" font-weight="800" fill="#333">VENT</text>
+        <rect x="30" y="110" width="64" height="238" fill="#fff" stroke="#333" stroke-width="2.5"/>
+        <rect id="liquid1" x="31" y="270" width="62" height="78" fill="#c7d8df"/>
+        <line x1="24" y1="110" x2="100" y2="110" stroke="#e00122" stroke-width="2.5"/>
+        <text x="104" y="106" font-size="12" font-weight="900" fill="#b8011c">100%</text>
+        <text id="tank1Pct" x="62" y="240" font-size="14" font-weight="900" fill="#1a1a1a" text-anchor="middle">—%</text>
+        <text x="62" y="368" font-size="12" font-weight="800" fill="#333" text-anchor="middle">TK-101</text>
+        <path d="M94 320 H150" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon points="150,315 150,325 140,320" fill="#333"/>
+        <polygon points="94,315 94,325 104,320" fill="#333"/>
+        <text x="122" y="306" font-size="12" font-weight="800" fill="#333" text-anchor="middle">q12</text>
+        <rect x="150" y="110" width="64" height="238" fill="#fff" stroke="#333" stroke-width="2.5"/>
+        <rect id="liquid" x="151" y="270" width="62" height="78" fill="#9db8c4"/>
+        <line x1="144" y1="110" x2="220" y2="110" stroke="#e00122" stroke-width="2.5"/>
+        <text x="224" y="106" font-size="12" font-weight="900" fill="#b8011c">100%</text>
+        <text x="224" y="124" font-size="12" font-weight="900" fill="#b8011c">OVERFLOW</text>
+        <text x="224" y="352" font-size="12" font-weight="800" fill="#4d4d4d">0% EMPTY</text>
+        <text id="tankPct" x="182" y="240" font-size="15" font-weight="900" fill="#1a1a1a" text-anchor="middle">—%</text>
+        <text x="182" y="404" font-size="12" font-weight="800" fill="#333" text-anchor="middle">TK-102</text>
+        <path d="M182 348 V388 H238" fill="none" stroke="#333" stroke-width="2.5"/>
+        <polygon points="238,383 238,393 248,388" fill="#333"/>
+        <text x="256" y="394" font-size="13" font-weight="800" fill="#333">DRAIN</text>
+        <path d="M214 308 H268" fill="none" stroke="#333" stroke-width="2"/>
+        <circle cx="288" cy="308" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
+        <text x="288" y="304" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LT</text>
+        <text x="288" y="321" font-size="12" font-weight="900" fill="#111" text-anchor="middle">102</text>
+        <path d="M288 282 V210" fill="none" stroke="#666" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <polygon points="283,210 293,210 288,199" fill="#666"/>
+        <circle cx="288" cy="176" r="22" fill="#fff" stroke="#333" stroke-width="2"/>
+        <line x1="266" y1="176" x2="310" y2="176" stroke="#333" stroke-width="1.4"/>
+        <text x="288" y="172" font-size="12" font-weight="900" fill="#111" text-anchor="middle">LIC</text>
+        <text x="288" y="189" font-size="12" font-weight="900" fill="#111" text-anchor="middle">102</text>
       </svg>
     </section>
 
@@ -1941,6 +1939,7 @@
           <button type="button" data-practice="2" aria-pressed="false">R2</button>
           <button type="button" data-practice="3" aria-pressed="false">R3</button>
           <button type="button" data-practice="4" aria-pressed="false">R4</button>
+          <button type="button" data-practice="5" aria-pressed="false">R5</button>
         </div>
 
         <div class="mb-stage" data-stage="1">
@@ -1954,35 +1953,53 @@
         </div>
 
         <div class="mb-stage" data-stage="2" hidden>
-          <h3>Round 2 · P-only control</h3>
-          <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
+          <h3>Round 2 · Manual with actuator lag</h3>
+          <div class="mb-eq">demand → stem (S-curve, 3 × 0.55 s lags, ≤10%/s)</div>
+          <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
           <p>From this round the valve is real: demand travels
           through the actuator lag (3 × 0.55 s S-curve, ≤10%/s)
-          before the stem moves. The controller opens the valve in proportion to the
-          error <b>e</b>. Holding a higher level needs a permanently
-          higher OP than bias, so a leftover error must stay to
-          supply it — the level parks below SP. That gap is
-          <b>proportional offset</b>: bigger K<sub>c</sub> shrinks
-          it, nothing in P-only erases it.</p>
+          before the stem moves. The stem starts slowly, gathers
+          speed, then eases in, so where you demand the valve go is
+          not where it is yet. The levels keep moving while you
+          wait: brake early, before the target, not at it. This is
+          the one full statement of the lag; later rounds tag it
+          briefly as: lag as in Round 2.</p>
         </div>
 
         <div class="mb-stage" data-stage="3" hidden>
-          <h3>Round 3 · PI control</h3>
+          <h3>Round 3 · Manual, Measured Drain</h3>
+          <div class="mb-eq">dh<sub>1</sub>/dt = (inflow − q<sub>12</sub>) / 2</div>
+          <div class="mb-eq">dh<sub>2</sub>/dt = q<sub>12</sub> − k · drain(h<sub>2</sub>)</div>
+          <p>Hold 60% in TK-102. The drain multiplier <b>k</b> is
+          the schedule measured in Unit 110 Round 1, and it is
+          named here: k = 1 until 12 s, k = 1.30 (surge) until
+          28 s, then k = 0.72 (restricted). Feed the surge, close
+          against the restriction, and use TK-101 as the buffer
+          it is: q<sub>12</sub> follows the head difference both
+          ways. <span class="lag-tag">Lag: as Round 2.</span></p>
+        </div>
+
+        <div class="mb-stage" data-stage="4" hidden>
+          <h3>Round 4 · P-only control</h3>
+          <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
+          <p>The controller opens the valve in proportion to the
+          error <b>e</b>. Holding a higher level needs a permanently
+          higher OP than bias, so a leftover error must stay to
+          supply it: the level parks below SP. That gap is
+          <b>proportional offset</b>: bigger K<sub>c</sub> shrinks
+          it, nothing in P-only erases it. Past the ultimate gain
+          K<sub>u</sub> (about 13.5 here) the ringing never settles.
+          <span class="lag-tag">Lag: as Round 2.</span></p>
+        </div>
+
+        <div class="mb-stage" data-stage="5" hidden>
+          <h3>Round 5 · PI control</h3>
           <div class="mb-eq">OP demand = bias + K<sub>c</sub> · (e + (1/τ<sub>I</sub>)∫e dt)</div>
           <p>Integral action remembers past error: while any error
           remains, the ∫e term keeps nudging OP until the offset
           is gone. <b>τ<sub>I</sub></b> is the reset time
-          (s/repeat) — smaller nudges faster, too small overshoots.</p>
-        </div>
-
-        <div class="mb-stage" data-stage="4" hidden>
-          <h3>Round 4 · Manual with actuator lag</h3>
-          <div class="mb-eq">demand → stem (S-curve, 3 × 0.55 s lags, ≤10%/s)</div>
-          <div class="mb-eq">dh/dt = <span class="in">inflow</span> − <span class="out">outflow</span></div>
-          <p>The real stem travels: it starts slowly, gathers speed,
-          then eases in, so where you demand the valve go is not
-          where it is yet. The level keeps moving while you wait —
-          brake early, before the target, not at it.</p>
+          (s/repeat): smaller nudges faster, too small overshoots.
+          <span class="lag-tag">Lag: as Round 2.</span></p>
         </div>
 
         <details class="mb-drawer" id="mbDrawer">
@@ -1992,16 +2009,20 @@
             <div class="mb-eq">dh/dt = inflow − outflow · e = SP − PV</div>
           </div>
           <div data-sofar="2" hidden>
-            <p><b>R2</b> — P-only (offset stays):</p>
-            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
+            <p><b>R2</b>: actuator lag:</p>
+            <div class="mb-eq">demand → stem, S-curve 3 × 0.55 s, ≤10%/s</div>
           </div>
           <div data-sofar="3" hidden>
-            <p><b>R3</b> — PI (integral erases offset):</p>
-            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · (e + (1/τ<sub>I</sub>)∫e dt)</div>
+            <p><b>R3</b>: measured drain (Unit 110 Round 1 schedule):</p>
+            <div class="mb-eq">k = 1 → 1.30 at 12 s → 0.72 at 28 s</div>
           </div>
           <div data-sofar="4" hidden>
-            <p><b>R4</b> — actuator lag:</p>
-            <div class="mb-eq">demand → stem, S-curve 3 × 0.55 s, ≤10%/s</div>
+            <p><b>R4</b>: P-only (offset stays):</p>
+            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · e</div>
+          </div>
+          <div data-sofar="5" hidden>
+            <p><b>R5</b>: PI (integral erases offset):</p>
+            <div class="mb-eq">OP demand = bias + K<sub>c</sub> · (e + (1/τ<sub>I</sub>)∫e dt)</div>
           </div>
         </details>
       </div>
@@ -2098,9 +2119,10 @@ window.__mt003Test = MT003_TEST;
 // armed/running (in a room the page locks to the armed heat).
 const ROUND_SUB = {
   1: "Round 1 · Manual, ideal valve · Overflow ends that student's round",
-  2: "Round 2 · Set-and-run P-only · Submit your best score",
-  3: "Round 3 · Set-and-run PI · Submit your best score",
-  4: "Round 4 · Manual, real lagged valve · Overflow ends that student's round",
+  2: "Round 2 · Manual, real lagged valve · Overflow ends that student's round",
+  3: "Round 3 · Manual, Measured Drain · Overflow ends that student's round",
+  4: "Round 4 · Set-and-run P-only · Submit your best score",
+  5: "Round 5 · Set-and-run PI · Submit your best score",
 };
 let panelHeat = null;
 function syncStagePanel(heatNo) {
@@ -2695,7 +2717,7 @@ function enterRound(heatNo) {
 function applyConfig() {
   const mine = config.activeActivity === "tank-level";
   const rs = config.roundState || "locked";
-  const heatNo = [1, 2, 3, 4].includes(config.heat) ? config.heat : 1;
+  const heatNo = [1, 2, 3, 4, 5].includes(config.heat) ? config.heat : 1;
   if (mine && rs !== "locked") wasInRound = true;
   if (!mine || rs === "locked") {
     phase = "STANDBY";
@@ -2838,7 +2860,7 @@ let autoKey = null;       // roundId|heat the best belongs to
 let lastAutoLockReason = undefined; // last reason shown in autoRead
 let practiceHeat = null;  // solo practice selection (no room round)
 const urlHeat = +new URLSearchParams(location.search).get("heat");
-if ([1, 2, 3, 4].includes(urlHeat)) practiceHeat = urlHeat;
+if ([1, 2, 3, 4, 5].includes(urlHeat)) practiceHeat = urlHeat;
 const roomRoundActive = () =>
   config.activeActivity === "tank-level" &&
   ["armed", "countdown", "running", "ended"].includes(config.roundState);
@@ -2891,7 +2913,7 @@ function autoLockReason() {
       `choose Round ${state?.heat} above to practise it.`;
   return "Run is locked right now.";
 }
-const autoDefaultRead = (heatNo) => heatNo === 3
+const autoDefaultRead = (heatNo) => heatNo === 5
   ? "Set K_c and τ_I, press Run — the 60 s round plays back " +
     "in ~3 s. Iterate, then submit your best score."
   : "Set K_c, press Run — the 60 s round plays back in ~3 s. " +
@@ -2929,7 +2951,7 @@ function syncAutoUI(heatNo) {
   $("valveCtl").style.display = auto ? "none" : "";
   document.querySelector(".valve-scale").style.display =
     auto ? "none" : "";
-  $("autoTauRow").hidden = heatNo !== 3;
+  $("autoTauRow").hidden = heatNo !== 5;
   const modeText = auto
     ? "AUTO · SET-AND-RUN · NO MID-RUN TWEAKING"
     : "MANUAL · ARROWS ±1% · SHIFT ±5% · DRAG/CLICK TRACK";
@@ -3377,7 +3399,7 @@ function reportState() {
     // Set-and-run submission fields (existing schema): best score
     // is the board score once a run exists; submitted latches it.
     data.kc = +(autoBest?.kc ?? parseFloat($("autoKc").value)).toFixed(2);
-    if (heatNo === 3)
+    if (heatNo === 5)
       data.tauI = Math.max(3, autoBest?.tauI ?? Math.round(parseFloat($("autoTauI").value))); // rules bound tauI>=3
     data.bestScore = autoBest ? +autoBest.score.toFixed(2) : 0;
     data.submitted = autoSubmitted;
@@ -3464,20 +3486,24 @@ const rulesText = (heatNo) =>
 // Per-round change disclosure, named in standby/countdown so the
 // next round's change is no surprise.
 const lagText = (heatNo) => heatNo === 1
-  ? " <b>Valve is instant this round only.</b> Next round a P-only " +
-    "controller drives the real lagged valve — watch for offset."
+  ? " <b>Valve is instant this round only.</b> Next round the real " +
+    "lagged valve arrives, driven by hand."
   : heatNo === 2
-  ? " <b>P-only, real lagged valve:</b> the level will park below " +
-    "SP (proportional offset). Bigger K<sub>c</sub> shrinks the " +
-    "gap — until the lag makes it ring."
-  : heatNo === 3
-  ? " <b>PI, real lagged valve:</b> integral action (τ<sub>I</sub>) " +
-    "can erase the offset entirely — too small a τ<sub>I</sub> rings."
-  : " <b>Actuator lag, by hand:</b> the stem travels in an S-curve " +
-    "(3 × 0.55 s lags) " +
-    "and takes seconds to catch your slider — the red fill is the " +
+  ? " <b>Actuator lag, by hand:</b> the stem travels in an S-curve " +
+    "(3 × 0.55 s lags, at most 10%/s) " +
+    "and takes seconds to catch your slider: the red fill is the " +
     "stem, hatched amber is still travelling. Brake much earlier " +
-    "than in Round 1.";
+    "than in Round 1."
+  : heatNo === 3
+  ? " <b>Measured Drain:</b> hold 60% through the Unit 110 Round 1 " +
+    "drain schedule (surge at 12 s, restricted at 28 s). " +
+    "<b>Lag: as Round 2.</b>"
+  : heatNo === 4
+  ? " <b>P-only:</b> the level parks below SP (proportional offset); " +
+    "bigger K<sub>c</sub> shrinks the gap until it rings. " +
+    "<b>Lag: as Round 2.</b>"
+  : " <b>PI:</b> integral action can erase the offset; too small a " +
+    "τ<sub>I</sub> rings. <b>Lag: as Round 2.</b>";
 
 function showBanner(title, text, hub = false, count = null, details = null) {
   $("banner").hidden = false;
@@ -4528,6 +4554,16 @@ function render() {
   $("liquid").setAttribute("height", lh);
   $("liquid").setAttribute("fill",
     h >= 98 ? "#e00122" : h >= 95 ? "#e0a100" : "#9db8c4");
+  if ($("liquid1") && Number.isFinite(state?.h1)) {
+    const lh1 = (Math.min(100, Math.max(0, state.h1)) / 100) * 238;
+    $("liquid1").setAttribute("y", 348 - lh1);
+    $("liquid1").setAttribute("height", lh1);
+    $("liquid1").setAttribute("fill",
+      state.h1 >= 98 ? "#e00122" : state.h1 >= 95 ? "#e0a100" : "#c7d8df");
+    $("tank1Pct").setAttribute("y", state.h1 >= 55 ? 348 - lh1 + 24 : 348 - lh1 - 10);
+    $("tank1Pct").setAttribute("fill", state.h1 >= 98 ? "#ffffff" : "#1a1a1a");
+    $("tank1Pct").textContent = `${state.h1.toFixed(1)}%`;
+  }
   // In-tank %: never straddles the liquid surface — above it while
   // the level is low, inside the liquid once there is room below
   // the surface. White on the danger red (#fff on #e00122 ~4.9:1,

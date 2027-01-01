@@ -163,7 +163,7 @@ kbd{background:#111;color:#fff;border-radius:3px;padding:.05rem .4rem;font-famil
   align-items:center;flex-wrap:wrap}
 .ctl-note .eq{font-weight:900;color:#111;white-space:nowrap}
 .ctl-note .hot-t{color:#b8011c}.ctl-note .cold-t{color:var(--cold)}
-/* Heat 3 gain-matrix / decoupler readout */
+/* Heat 3 decoupler readout */
 .ctl-block .tune-row input[type="range"]{--slider-h:28px}
 .pi-wrap{margin-top:.1rem}
 .pi-line{font-size:.72rem;font-weight:800;color:#333;display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;line-height:1.3}
@@ -1007,14 +1007,11 @@ var STANDBY={
  1:{title:"Round 1 · Manual — you are both controllers",
    text:"Top <b>76 → 74 → 76 → 75 °C</b>, bottom <b>104 → 106 → 104 → 105 °C</b> (steps near 10, 68 and 98 plant-seconds, ±4). <b>Valves are locked at 35/38% until the first step</b> — hold steady, doing nothing is correct until then. Every valve moves <b>both</b> temperatures. Brake early: actuator lag means the stem starts slowly, gathers speed, eases in (max 10% per plant-second).",
    details:"<b>~43 real seconds</b> (plant clock 3×, 130 plant-seconds) · score top /500 + bottom /500, soft IAE outside ±0.5 °C<br><b>Trips:</b> top &gt;82 · bottom &lt;98 / &gt;112 °C · load outside 30–100% for 5 plant-seconds<br>Finishers rank above trips (trips by survival); entering late charges the missed error area, over 10 plant-seconds (~3 real seconds) late loses awards. No pausing.<br><b>Awards</b> Winner · Both Ends · Smoothest Valves · Fastest Settle · Best Recovery<br><b>Keys</b> Q/A reflux · P/L steam · Shift = coarse"},
- 2:{title:"Round 2 · Auto paired PI — two loops, tuned as if alone",
+ 2:{title:"Round 2 · Independent PI: two loops, tuned as if alone",
    text:"TIC-301 (reflux → top, <b>reverse-acting</b>: top too hot → more reflux) and TIC-302 (steam → bottom) start at single-loop tuning. Watch them <b>fight</b>: each correction disturbs the other end. Tune K<sub>c</sub>/τ<sub>I</sub> live — changes are bumpless, OP = bias + P + I, anti-windup freezes the integral under saturation. Same targets as Round 1.",
    details:"<b>~43 real seconds</b> (130 plant-seconds at 3×) · identical targets, steps near 10 / 68 / 98 plant-seconds (±4)<br><b>Trips:</b> top &gt;82 · bottom &lt;98 / &gt;112 °C · load outside 30–100% for 5 plant-seconds<br>Finishers rank above trips; late entry charges missed error area, over 10 plant-seconds (~3 real seconds) late loses awards. No pausing.<br><b>Awards</b> Winner · Both Ends · Fastest Settle · Best Recovery<br>τ<sub>I</sub> = reset time, plant-seconds per repeat (glossary)"},
- "step":{title:"Step test — measure how each valve moves each temperature",
-   text:"Two tests, about <b>2 minutes</b>, not scored. Each time the system steps <b>one valve up exactly 20 points</b> and locks the sliders. The plant clock runs <b>3× real time</b>: watch both temperatures settle, press <b>Record</b> (unlocks when settled or at 75 plant-seconds = 25 real seconds; auto-record at 90 plant-seconds = 30 real seconds), then enter <b>gain = temperature change ÷ 20</b> for each end. Round 3's decoupler is built from <b>your</b> four numbers.",
-   details:"<b>Test 1</b> reflux 35 → 55% · <b>Test 2</b> steam 38 → 58%<br>Closest measured matrix wins the <b>Closest Matrix</b> award. No standings points.<br>Record stays locked until the temperatures settle or 75 plant-seconds, so the measured gain is accurate enough to pass the check — recording at the first moment underestimates the gains and Round 3 inherits it."},
  3:{title:"Round 3 · Auto decoupled — structure outscores fighting",
-   text:"Two virtual-demand PI loops ask for temperature corrections v<sub>top</sub>/v<sub>bot</sub>; the decoupler allocates both valves at once from <b>your measured matrix</b>. Same targets again. If a valve clamps at 0/100%, decoupling is broken until demand returns in range — the screen says so.",
+   text:"Two virtual-demand PI loops ask for temperature corrections v<sub>top</sub>/v<sub>bot</sub>; the decoupler allocates both valves at once from the <b>fixed decoupler matrix</b> (supplied by the system; there is no step test and nothing to measure). Same targets again. If a valve clamps at 0/100%, decoupling is broken until demand returns in range — the screen says so.",
    details:"<b>~43 real seconds</b> (130 plant-seconds at 3×) · identical targets, steps near 10 / 68 / 98 plant-seconds (±4, re-drawn)<br><b>Trips:</b> top &gt;82 · bottom &lt;98 / &gt;112 °C · load outside 30–100% for 5 plant-seconds<br>Finishers rank above trips; late entry charges missed error area, over 10 plant-seconds (~3 real seconds) late loses awards. No pausing.<br><b>Awards</b> Winner · Both Ends · Fastest Settle · Best Recovery · Best Decoupler (measured matrix only)<br>K<sub>c</sub> here is °C demand per °C error (0–1.5)"}
 };
 function stageLabel(){return stage==="step"?"STEP TEST" :"ROUND "+stage;}
@@ -1087,7 +1084,7 @@ function matrixPairTable(ms){
   function cell(i,j){var e=ms.entered[i][j],u=ms.used[i][j];
     var mark=ms.clamped&&ms.clamped[i][j]?" (clamped)":"";
     return (Math.abs(e-u)<0.0005?c(e):c(e)+" \u2192 "+c(u))+mark;}
-  return "<div><span class='m-title'>Your matrix"+(ms.intervened?
+  return "<div><span class='m-title'>Decoupler matrix (fixed, supplied)"+(ms.intervened?
     " entered \u2192 used (guardrails)":" (entered = used)")+"</span><table>"+
    "<tr><th></th><th>Reflux</th><th>Steam</th></tr>"+
    "<tr><th>Top</th><td>"+cell(0,0)+"</td><td>"+cell(0,1)+"</td></tr>"+
@@ -1113,7 +1110,7 @@ function buildControls(){
     note.innerHTML=valveBarsNote(false);
     bindTuning();
   }else if(stage===3){
-    var ms=matrixState||fallbackMatrixState();
+    var ms=fallbackMatrixState(); /* MT-007 Option A: fixed matrix readout */
     $("ctlTitle").textContent="Decoupled PI — virtual demands, allocated valves";
     $("ctlMode").textContent="AUTO DECOUPLED · "+ms.source+" MATRIX";
     grid.innerHTML=
@@ -1130,9 +1127,9 @@ function buildControls(){
   }
 }
 function fallbackMatrixState(){
-  var gr=guardrail(FALLBACK);
-  return{entered:[[-0.22,0.05],[-0.05,0.22]],used:gr.matrix,
-    source:"FALLBACK",intervened:gr.intervened,clamped:gr.clamped,
+  var gr=guardrail(K);
+  return{entered:[[K[0][0],K[0][1]],[K[1][0],K[1][1]]],used:gr.matrix,
+    source:"FIXED",intervened:gr.intervened,clamped:gr.clamped,
     error:null};
 }
 function setControlsEnabled(on){
@@ -1443,7 +1440,7 @@ function finishStepTest(){
 function stageOfConfig(cfg){
   var h=cfg.heat;
   if(h===2.5||h==="2.5"||h==="step"||h==="steptest"||cfg.stage==="step"||
-     cfg.heatId==="steptest")return "step";
+     cfg.heatId==="steptest")return 3; /* MT-007 Option A: no step-test stage; the former step slot is Round 3 */
   h=+h;return [1,2,3].indexOf(h)>=0?h:1;
 }
 function validJitter300(raw){
@@ -1492,8 +1489,7 @@ function recomputeLateEntry(g,corrected){
 }
 function freshGame(heat,jitter){
   var g=makeGame(heat,{jitter:jitter,
-    matrix:matrixState?matrixState.entered:null,
-    matrixSource:matrixState?matrixState.source:null});
+    matrix:K,matrixSource:"FIXED"}); /* MT-007 Option A: fixed decoupler matrix */
   g.jitter=jitter.slice();g.joinedElapsed=0;
   g.lateSoft=[0,0];g.lateRaw=[0,0];g.entryProvisional=false;
   return g;
@@ -1539,10 +1535,8 @@ function saveMatrix(){
   catch(e){/* quota/blocked: matrix lives for this page only */}
 }
 function loadMatrix(){
-  try{
-    var m=JSON.parse(localStorage.getItem(matrixKey())||"null");
-    if(m&&m.entered&&m.used&&m.source)return m;
-  }catch(e){/* ignore */}
+  /* MT-007 Option A: Round 3 uses the fixed decoupler matrix;
+     no student-measured matrix is loaded. */
   return null;
 }
 var GAME_FIELDS=["t","stepT","revT","extraT","manDem","dem","allocDem","sp",
@@ -1810,7 +1804,7 @@ function finishHeat(){
     " · <b>Best Recovery</b> "+(rec===null?(game.amber?"amber, no recovery":"never amber"):"recovered "+fmt(rec,2))+
     (stage===1?"<br><b>Smoothest Valves</b> travel "+fmt(game.plant.travel,0)+"%"+
       (!game.cause&&game.settledAtEnd&&sc.total>=700&&sc.minSub>=320?" · qualifies":" · needs settled at end, total ≥700, min ≥320"):"")+
-    (stage===3?"<br><b>Best Decoupler</b> "+(game.matrixSource==="MEASURED"?"eligible (measured matrix)":"ineligible ("+String(game.matrixSource).toLowerCase()+" matrix)"):"");
+    (stage===3?"<br><b>Best Decoupler</b> fixed decoupler matrix: every Round 3 run uses the same decoupler":"");
   /* MT-002 WHY+WHAT: name the end that lost more of its 500 and the
      lever that moves it most; both valves move both ends, so the fix
      is earlier, smaller, braked moves (or a better matrix in R3). */
@@ -1847,7 +1841,7 @@ function finishHeat(){
   var nextText=config.practiceRun?
     " Practice re-run: shown live, not counted in standings or awards.":
     stage===1?" Next: Round 2 lets two paired PI loops do the juggling — and fight.":
-    stage===2?" Next: measure the gain matrix yourself in the step test, then Round 3 decouples.":
+    stage===2?" Next: Round 3 keeps the same two loops and adds a decoupler built on the fixed decoupler matrix.":
     " Compare Round 2 vs Round 3 — identical targets; the gap is the structure (and your matrix).";
   if(game.cause){
     showBanner(TRIP_NAMES[game.cause]+" · round ended",
@@ -2088,7 +2082,7 @@ function renderAll(){
     phase==="tripped"?" alarm":"");
   $("modePill").textContent=(stage===1?"ROUND 1 · MANUAL":
     stage===2?"ROUND 2 · AUTO PAIRED":
-    stage===3?"ROUND 3 · AUTO DECOUPLED":"STEP TEST · MEASURE THE MATRIX")+
+    stage===3?"ROUND 3 · AUTO DECOUPLED":"ROUND "+stage)+
     (config.practiceRun?" · PRACTICE RE-RUN":"");
   if(stage==="step"){
     var st=stepState.st;
@@ -2319,6 +2313,11 @@ document.addEventListener("keydown",function(ev){
   else return;
   ev.preventDefault();
   game.manDem[idx]=clamp(game.manDem[idx]+dir*amt,0,100);
+  /* MT-007 FV-302 fix: also write the slider DOM value. renderAll
+     skips the focused slider, so keyboard moves on a focused
+     steamValve (P/L) left the thumb behind the solver demand. */
+  var kbEl=$(idx===0?"refluxValve":"steamValve");
+  if(kbEl)kbEl.value=game.manDem[idx];
   renderAll();
 });
 var resizeT=null;
@@ -2331,7 +2330,7 @@ resetPreview(1);
 showStandby(true);
 if(TEST){
   var roundParam=params.get("round")||"1";
-  var round=roundParam==="step"||roundParam==="2.5"?"step":
+  var round=roundParam==="step"||roundParam==="2.5"?3:
     [1,2,3].indexOf(+roundParam)>=0?+roundParam:1;
   var ph=params.get("phase")||"standby";
   var tEnd=clamp(parseFloat(params.get("t")||"40"),0,round==="step"?STEP_AUTO_T:DUR);
@@ -2340,7 +2339,7 @@ if(TEST){
       used:[[-0.20,0.18],[-0.15,0.22]],source:"MEASURED",
       intervened:false,clamped:[[false,false],[false,false]],error:0};
   config={activeActivity:"distillation",
-    heat:round==="step"?2.5:round,
+    heat:round,
     roundState:ph==="standby"?"armed":"running",
     roundId:"test-round",startAt:Date.now(),
     jitter300:{j0:"0",j1:"0",j2:"0"},
