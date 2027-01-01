@@ -15,6 +15,16 @@
      and flip the fitted zoom back and forth. */
   html { scrollbar-gutter: stable; }
   main { max-width: 1600px; }
+  /* MT-004: tall-screen (1080p board) chrome compaction — the
+     masthead/main/footer padding was eating ~40px of wall
+     height and holding auto-fit at 55-60% for 30 students. */
+  @media (min-height: 1000px) {
+    .masthead-inner { padding: .55rem 1.5rem .5rem; }
+    main { padding-top: .6rem; }
+    footer { padding-bottom: .6rem; }
+    #boardHeader { margin-bottom: .3rem; }
+    #boardLegend { margin-bottom: .35rem; }
+  }
   .masthead-inner, footer { max-width: 1600px; }
   /* Layout stability (2026-12-28): the toolbar is TWO rows by
      construction, never by accidental wrap. Pills + joining on
@@ -539,6 +549,12 @@
   #pendingBanner[hidden], #pendingBannerAwards[hidden] {
     display: block; visibility: hidden; height: 2.85rem;
     box-sizing: border-box; overflow: hidden; }
+  /* MT-004: on the Live Board the hidden pending reserve was a
+     ~59px blank band above the grid that also shrank the
+     auto-fit zoom. Collapse it there; when a pending notice
+     appears the board refits (autoFitZoom on render). Awards
+     keeps its reserve (results table scrolls by design). */
+  #pendingBanner[hidden] { display: none; }
   .clickable { cursor: pointer; }
   .clickable:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .detail-btn { font-size: .8rem; font-weight: 700; padding: .15rem .5rem;
@@ -11339,8 +11355,17 @@ function autoFitZoom() {
   // just the wall. At the current zoom this is zoom-invariant.
   const elDocBottom = el.getBoundingClientRect().bottom +
     window.scrollY;
-  const below = Math.max(16,
-    document.documentElement.scrollHeight - elDocBottom);
+  // MT-004: measure below-wall height from the footer's actual
+  // bottom, not scrollHeight — body min-height made scrollHeight
+  // the full viewport, so the blank under the footer was counted
+  // as content and auto-fit undersized the cards (~55% where
+  // 65% fits). The measured step-down loop below still guards
+  // the true zero-scroll condition.
+  const footEl = document.querySelector("footer");
+  const contentBottom = footEl && getComputedStyle(footEl).display !== "none"
+    ? footEl.getBoundingClientRect().bottom + window.scrollY
+    : document.documentElement.scrollHeight;
+  const below = Math.max(16, contentBottom - elDocBottom);
   const availH = window.innerHeight - top - below;
   if (width <= 0 || availH <= 0) return;
   let best = ZOOM_MIN;

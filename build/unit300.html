@@ -346,7 +346,7 @@ canvas.trend{min-height:42px}
 canvas.trend{height:12dvh;min-height:96px}
 .readouts{grid-template-columns:repeat(6,1fr);gap:.3rem}
 .readout{padding:.16rem .3rem}.readout .val{font-size:.82rem}.readout .lbl{font-size:.5rem}
-.banner p{font-size:.8rem}.banner .details{font-size:.78rem}}
+.banner p{font-size:.8rem}.banner .details{font-size:.78rem}}}
 /* Classroom additions: hub link + version footer (F14 pattern
    from unit210: footer.tank-footer bottom-right, .version-stamp
    from moeterm.css loaded before this sheet). */
@@ -354,25 +354,32 @@ canvas.trend{height:12dvh;min-height:96px}
 .hub-link:hover{color:var(--red-dark);border-color:var(--red)}
 .hub-link[hidden]{display:none}
 .tank-footer{flex:0 0 auto;text-align:right;padding:0 .9rem .15rem;line-height:1}
-@media (min-width:761px){.work{grid-template-columns:420px 1fr}}
+@media (min-width:761px){.work{grid-template-columns:456px 1fr}}
 .trend-pane{min-height:0}
-/* F06: standby/countdown banner at classroom height squeezed both
-   trend panes vs running. Cap the banner (scrolls internally past
-   the cap), compact banner/coaching/readouts/hub link, reserve
-   work + trend-pane heights close to running. Running untouched. */
-@media (min-width:761px) and (min-height:701px) and (max-height:820px){
-  main:has(> .banner:not([hidden])) .banner{max-height:7rem;overflow-y:auto;
-    padding:.3rem .7rem;margin-bottom:.35rem}
-  main:has(> .banner:not([hidden])) .banner h2{font-size:.95rem}
-  main:has(> .banner:not([hidden])) .banner p{font-size:.8rem;line-height:1.3}
-  main:has(> .banner:not([hidden])) #brakeLine{padding:.22rem .65rem;
-    margin-bottom:.35rem;font-size:.82rem}
-  main:has(> .banner:not([hidden])) .work{min-height:58dvh}
-  main:has(> .banner:not([hidden])) .trend-pane{min-height:12dvh}
-  main:has(> .banner:not([hidden])) .readout{padding:.2rem .5rem}
-  main:has(> .banner:not([hidden])) .readout .val{font-size:1rem}
-  main:has(> .banner:not([hidden])) .hub-link{padding:.22rem .7rem;
-    margin-top:.25rem;font-size:.85rem}
+/* MT-004 (Role 6): classroom-height fit. The banner is NEVER
+   height-capped (a cap clipped instruction text); details hide
+   at this height (U210 pattern) and the work row absorbs the
+   banner's natural height. Both trend canvases keep >=72px
+   visible height and never slide under the KPI readouts row;
+   the schematic card grows with the trend card so the C-301
+   PFD fills it instead of letterboxing to a strip. */
+@media (min-width:761px) and (max-height:820px){
+  .banner{padding:.3rem .7rem;margin-bottom:.35rem}
+  .banner h2{font-size:.95rem}
+  .banner p{font-size:.8rem;line-height:1.3}
+  .banner .details{display:none}
+  #brakeLine{padding:.22rem .65rem;margin-bottom:.35rem;font-size:.82rem}
+  .work{min-height:0}
+  .trend-pane{min-height:92px}
+  canvas.trend{min-height:72px}
+  .readout{padding:.2rem .5rem}
+  .readout .val{font-size:1rem}
+  .hub-link{padding:.22rem .7rem;margin-top:.25rem;font-size:.85rem}
+  .control-row{padding:.2rem .6rem}
+  body[data-phase=standby] .ctl-note,body[data-phase=ready] .ctl-note,
+  body[data-phase=locked] .ctl-note,
+  body[data-phase=complete] .ctl-note{display:none}
+  .card-title .legend{white-space:nowrap}
 }
 </style>
 <link rel="stylesheet" href="valve-slider.css">
@@ -569,7 +576,7 @@ canvas.trend{height:12dvh;min-height:96px}
 
     <section class="trend-card" aria-label="Top and bottom temperature trends">
       <div class="card-title">
-        <span>Trends (plant seconds — clock runs 3× real time) — black PV · red SP · green scored band · pink scored error</span>
+        <span>Trends (plant seconds, 3× real time) — black PV · red SP · green band</span>
         <span class="legend" id="iaeNote">Error area (soft IAE) outside ±0.5 °C</span>
       </div>
       <div class="trend-wrap">
@@ -2113,7 +2120,7 @@ function renderAll(){
       "TOP <b>"+Math.round(sc.sTop)+"</b> / 500 · BOTTOM <b>"+
       Math.round(sc.sBot)+"</b> / 500"+(game.cause?" AT TRIP":"");
     $("iaeNote").textContent="Error area top "+fmt(game.soft[0],0)+
-      " · bottom "+fmt(game.soft[1],0)+" °C·s (outside ±0.5 °C)";
+      " · bottom "+fmt(game.soft[1],0)+" °C·s";
   }
   /* readouts */
   $("roTopPv").textContent=fmt(top)+" °C";

@@ -283,18 +283,45 @@ body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-p
    the countdown->running shift is small. Running (banner hidden)
    is untouched. */
 @media (min-width:761px) and (min-height:701px) and (max-height:820px){
-  main:has(> .banner:not([hidden])) .banner{max-height:7rem;overflow-y:auto;
+  /* MT-004: no banner height cap — it clipped the last
+     instruction line; natural height, work row absorbs it. */
+  main:has(> .banner:not([hidden])) .banner{max-height:none;overflow:visible;
     padding:.3rem .7rem;margin-bottom:.35rem}
   main:has(> .banner:not([hidden])) .banner h2{font-size:.95rem}
   main:has(> .banner:not([hidden])) .banner p{font-size:.8rem;line-height:1.3}
   main:has(> .banner:not([hidden])) #brakeLine{padding:.22rem .65rem;
     margin-bottom:.35rem;font-size:.82rem}
-  main:has(> .banner:not([hidden])) .work{min-height:58dvh}
+  main:has(> .banner:not([hidden])) .work{min-height:0}
   main:has(> .banner:not([hidden])) .trend-pane{min-height:12dvh}
   main:has(> .banner:not([hidden])) .readout{padding:.2rem .5rem}
   main:has(> .banner:not([hidden])) .readout .val{font-size:1rem}
   main:has(> .banner:not([hidden])) .hub-link{padding:.22rem .7rem;
     margin-top:.25rem;font-size:.85rem}
+  /* MT-004: both trend panes stay clear of the KPI readouts
+     row with the banner up (temp canvas slid under it). */
+  main:has(> .banner:not([hidden])) .banner p{font-size:.78rem;line-height:1.28}
+  main:has(> .banner:not([hidden])) .trend-pane{min-height:82px}
+  main:has(> .banner:not([hidden])) canvas.trend{min-height:62px}
+  main:has(> .banner:not([hidden])) .card-title{margin-bottom:.15rem}
+  main:has(> .banner:not([hidden])) .card-title .legend{white-space:nowrap}
+  main:has(> .banner:not([hidden])) .control-row{padding:.18rem .55rem}
+  main:has(> .banner:not([hidden])) .schematic,
+  main:has(> .banner:not([hidden])) .trend-card{padding:.35rem .55rem}
+}
+@media (min-width:761px) and (max-height:740px){
+  main:has(> .banner:not([hidden])) .banner{padding:.24rem .65rem;margin-bottom:.28rem}
+  main:has(> .banner:not([hidden])) .banner p{font-size:.76rem;line-height:1.24}
+  main:has(> .banner:not([hidden])) #brakeLine{padding:.16rem .6rem;margin-bottom:.28rem}
+  main:has(> .banner:not([hidden])) .control-row{padding:.12rem .55rem}
+  main:has(> .banner:not([hidden])) .ctl-head .cval{font-size:1.15rem}
+  main:has(> .banner:not([hidden])) .schematic,
+  main:has(> .banner:not([hidden])) .trend-card{padding:.28rem .5rem}
+  main:has(> .banner:not([hidden])) .readout{padding:.16rem .45rem}
+  main:has(> .banner:not([hidden])) .readout .val{font-size:.95rem}
+  main:has(> .banner:not([hidden])) .trend-wrap{gap:.25rem}
+  main:has(> .banner:not([hidden])) .pane-label{padding:.02rem .1rem .08rem}
+  main:has(> .banner:not([hidden])) .trend-pane{min-height:80px}
+  main:has(> .banner:not([hidden])) canvas.trend{min-height:60px}
 }
 </style>
 <link rel="stylesheet" href="valve-slider.css">
@@ -448,8 +475,8 @@ body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-p
 
     <section class="trend-card" aria-label="Level and temperature trends">
       <div class="card-title">
-        <span>Trends (plant seconds — clock runs 2.5× real time) — black PV · red SP · green scored band · pink scored error</span>
-        <span class="legend" id="iaeNote">Soft IAE outside ±2% level / ±1 °C</span>
+        <span>Trends (plant seconds, 2.5× real time) — black PV · red SP · green band</span>
+        <span class="legend" id="iaeNote">Error area outside ±2% / ±1 °C</span>
       </div>
       <div class="trend-wrap">
         <div class="trend-pane">

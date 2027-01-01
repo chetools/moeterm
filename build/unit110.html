@@ -261,6 +261,18 @@
     #lateNote, #offlineBanner, #brakeLine { flex: 0 0 auto;
       max-height: none; overflow: visible; }
   }
+  /* MT-004: SCORE stays inline at the right of the header bar
+     at classroom height — no wrap to a second line (the sub
+     line yields, like the <=700px rule). */
+  @media (min-width: 761px) and (max-height: 900px) {
+    .unit-bar { flex-wrap: nowrap; }
+    .unit-bar h1 { white-space: nowrap; }
+    .unit-bar .sub { display: none; }
+    .score-box { margin-left: auto; white-space: nowrap; }
+    .score-box .lbl { display: inline-block; margin-right: .45rem;
+      vertical-align: middle; }
+    .score-box .val { display: inline-block; vertical-align: middle; }
+  }
   @media (max-height: 900px) {
     .masthead-inner { padding: .35rem 1.1rem .3rem; }
     .wordmark { font-size: 1.25rem; }
