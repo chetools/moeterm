@@ -471,22 +471,28 @@
   @media (max-width: 760px) {
     .awards-tools .awards-export-btn { flex: 1 1 100%; }
   }
-  /* MT-003 zero-blocking-dialog Undo bar: fixed bottom slot, so showing it
-     moves nothing else; non-blocking (timers/Firebase keep
+  /* MT-003/MT-005 zero-blocking-dialog Undo strip: in-flow slot
+     under the toolbar; non-blocking (timers/Firebase keep
      running), no backdrop, no inert background, no focus steal.
      Actions execute immediately and offer in-place Undo here;
      pending/staged actions offer Cancel here instead. */
-  #undoBar { position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: 1rem; z-index: 80; width: min(46rem, calc(100vw - 2rem));
+  /* MT-005: Undo is a slim inline strip docked in the toolbar flow
+     (its DOM slot sits directly under .toolbar, above the viewbar):
+     in-flow, <= 40 px tall, no fixed positioning, no centering, no
+     backdrop, zero overlap with the Live Board grid or controls. */
+  #undoBar { position: static; width: 100%; box-sizing: border-box;
+    max-height: 40px; margin: .35rem 0 0;
     background: var(--white); color: var(--ink);
-    border: 2px solid var(--ink); border-top: 6px solid var(--red);
-    border-radius: 6px; padding: .9rem 1.1rem;
-    box-shadow: 0 10px 32px rgba(0,0,0,.28);
-    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+    border: 1px solid var(--ink); border-top: 3px solid var(--red);
+    border-radius: 4px; padding: .3rem .6rem;
+    display: flex; gap: .6rem; align-items: center; flex-wrap: nowrap;
+    overflow: hidden; }
   #undoBar[hidden] { display: none; }
-  #undoBarMsg { flex: 1 1 16rem; white-space: pre-wrap; line-height: 1.4; }
-  #undoBar .undo-actions { display: flex; gap: .6rem; flex: 0 0 auto; }
-  #undoBar .undo-actions button { padding: .6rem .9rem; }
+  #undoBarMsg { flex: 1 1 auto; min-width: 0; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    font-size: .88rem; }
+  #undoBar .undo-actions { display: flex; gap: .45rem; flex: 0 0 auto; }
+  #undoBar .undo-actions button { padding: .22rem .65rem; font-size: .85rem; }
   /* Persistent active unit/stage header chip (P2-4): always in
      the viewbar, so the active unit is named on every tab. */
   .active-unit-chip { font-weight: 900; color: var(--ink);
@@ -1289,6 +1295,13 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && undoBarState &&
       !document.getElementById("undoBar").hidden) {
     document.getElementById("undoBarCancel").click();
+  }
+});
+document.addEventListener("pointerdown", (e) => {
+  const bar = document.getElementById("undoBar");
+  if (undoBarState && undoBarState.kind === "undo" && bar &&
+      !bar.hidden && !bar.contains(e.target)) {
+    hideUndoBar();
   }
 });
 const CONFIG_UNDO_FIELDS = ["roundState", "activeActivity", "heat",

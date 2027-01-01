@@ -3029,16 +3029,23 @@ function playAutoRun(r) {
   const start = performance.now(), playMs = 2600;
   const frame = (now) => {
     const f = Math.min(1, (now - start) / playMs);
-    const idx = Math.min(r.trace.length - 1,
-      Math.floor((f * r.duration) / 0.1));
+    const idx = Math.max(0, Math.min(r.trace.length - 1,
+      Math.floor((f * r.duration) / 0.1)));
     const pt = r.trace[idx];
-    state.t = pt.t; state.h = pt.h;
-    state.u = pt.demand ?? pt.op; state.uAct = pt.op;
-    state.peak = Math.max(state.peak, pt.h);
-    state.softIae = cumSoft[idx];
-    history = r.trace.slice(0, idx + 1)
-      .map((q) => ({ t: q.t, pv: q.h, sp: q.sp }));
-    render();
+    // MT-005: a missing sample must never throw inside the rAF
+    // frame — an exception here left autoPlaying latched true and
+    // wedged Run at "Run playing" for the rest of the round (live
+    // U100 Run 1, 2027-01-01). Skip the visual update for that
+    // frame; playback still reaches f === 1 and releases the lock.
+    if (pt) {
+      state.t = pt.t; state.h = pt.h;
+      state.u = pt.demand ?? pt.op; state.uAct = pt.op;
+      state.peak = Math.max(state.peak, pt.h);
+      state.softIae = cumSoft[idx];
+      history = r.trace.slice(0, idx + 1)
+        .map((q) => ({ t: q.t, pv: q.h, sp: q.sp }));
+      render();
+    }
     if (f < 1) { requestAnimationFrame(frame); return; }
     state.t = r.duration; state.h = r.finalLevel;
     state.iae = r.iae; state.softIae = r.softIae; state.peak = r.peak;
@@ -3049,8 +3056,14 @@ function playAutoRun(r) {
         offset: r.offset, heat: r.heat };
       saveAutoBest();
     }
-    updateAutoRead(r);
+    // MT-005: syncAutoUI first, run result last. syncAutoUI's
+    // readout-ownership branch rewrites autoRead when the lock
+    // reason changed during playback (e.g. a second Run click
+    // while playing set the "Run playing" reason); writing the
+    // run result after it keeps the Run N score/why/next-step
+    // feedback from being clobbered by "Best so far restored".
     syncAutoUI(state.heat);
+    updateAutoRead(r);
     renderPhase(); render();
   };
   requestAnimationFrame(frame);

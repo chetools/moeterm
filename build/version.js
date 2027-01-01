@@ -4,7 +4,7 @@
 // assert no page hard-codes its own version. Served-bytes check
 // fetches /version.js so cache staleness is diagnosable at a glance:
 // if the corner stamp is not this number, hard-refresh.
-window.MOETERM_VERSION = "3.4.5";
+window.MOETERM_VERSION = "3.4.6";
 document.addEventListener("DOMContentLoaded", () => {
   for (const el of document.querySelectorAll("[data-moeterm-version]"))
     el.textContent = "v" + window.MOETERM_VERSION;
