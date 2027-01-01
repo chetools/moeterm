@@ -31,13 +31,15 @@ ok("distillation title/subtitle from placeholder",
   dist.title === "Distillation Column — Interacting Loops" &&
   dist.subtitle === "TIC-301 top · TIC-302 bottom · interacting loops");
 
-// Heats: 3 scored rounds (130 s, identical targets) + unscored
-// step-test stage between Rounds 2 and 3 as heat 2.5.
+// Heats: 3 scored rounds (130 plant-s = ~43 wall-s at TIME_SCALE 3,
+// MT-003; identical targets) + unscored step-test stage between
+// Rounds 2 and 3 as heat 2.5. Durations/gates pinned below are
+// plant-seconds; wall-clock ratchets live in mt003-tracka.test.mjs.
 ok("heats order 1,2,2.5(steptest),3",
   dist.heats.map((h) => h.heat).join() === "1,2,2.5,3",
   dist.heats.map((h) => `${h.heat}:${h.mode}`).join(" | "));
 const scored = dist.heats.filter((h) => h.scored);
-ok("3 scored heats, 130 s, identical targets",
+ok("3 scored heats, 130 plant-s, identical targets",
   scored.length === 3 && scored.every((h) => h.duration === 130 &&
     h.startTop === 76 && h.startBot === 104 &&
     h.purityTop === 74 && h.purityBot === 106 &&
@@ -50,7 +52,7 @@ const stage = dist.heats[2];
 ok("step-test stage unscored, 6 min timeout",
   stage.stage === "steptest" && stage.scored === false &&
   stage.duration === 360);
-ok("stepTest model: reflux then steam, +20, record 75 s, timeout 90 s",
+ok("stepTest model: reflux then steam, +20, record 75 plant-s (25 wall), timeout 90 plant-s (30 wall)",
   dist.stepTest && dist.stepTest.afterHeat === 2 &&
   dist.stepTest.beforeHeat === 3 && dist.stepTest.scored === false &&
   dist.stepTest.stepPoints === 20 &&

@@ -18,7 +18,20 @@
 /* Schedule density amendment 2026-12-28 (130 s kept): reverse
    80->68 s + extra shallow purity move 75/105 at 98 s. S6 award
    windows re-point to the new reverse (revT); smoothest floors kept. */
+/* MT-003 FORK-1 [1B] compression: DUR and every schedule/gate below
+   are PLANT (sim) seconds; dynamics and scoring in plant time are
+   unchanged. The page advances the plant clock TIME_SCALE x wall
+   clock: scored round 130/3 = 43.3 wall-s (was 130), step test
+   record unlock 75 plant-s = 25 wall-s, auto-record 90 plant-s =
+   30 wall-s. Gains at the gate are identical to pre-compression
+   (same plant-time trajectory), so the 0.01 check still passes for
+   honest 2dp arithmetic. joinedElapsed is plant-s (10 plant-s
+   award-late line = ~3.3 wall-s). */
 var DUR=130, DT=0.05, STEP_T=10, REV_T=68, EXTRA_T=98, SCORE_A=3.2, BAND=0.5;
+var TIME_SCALE=3, WALL_DUR=DUR/TIME_SCALE;
+var STEP_RECORD_T=75, STEP_AUTO_T=90;
+var STEP_RECORD_WALL=STEP_RECORD_T/TIME_SCALE;
+var STEP_AUTO_WALL=STEP_AUTO_T/TIME_SCALE;
 var R0=35, S0=38, TT0=76, TB0=104;
 var K=[[-0.20,0.18],[-0.15,0.22]];
 var TAU=[[12,18],[22,14]], THETA=[[2,5],[7,3]];
@@ -279,7 +292,7 @@ function stepStepTest(st,dt){
   st.hist.push({t:st.t,top:st.plant.top,bot:st.plant.bot});
   if(st.hist.length>4000)st.hist.splice(0,1000);
   st.settled=stepTestSettled(st);
-  if(st.started&&st.t>=90-1e-9)recordStepTest(st);
+  if(st.started&&st.t>=STEP_AUTO_T-1e-9)recordStepTest(st);
   return st;
 }
 function avgWindow(st,seconds){
@@ -336,6 +349,13 @@ function matrixError(m){ /* relative Frobenius vs true (Closest Matrix) */
 export { stepGame, scores, settleMetric, recoveryMetric, guardrail,
   makeStepTest, stepStepTest, recordStepTest, checkColumn, matrixError };
 export const CORE_DUR = DUR, CORE_DT = DT;
+export const CORE_TIME_SCALE = TIME_SCALE, CORE_WALL_DUR = WALL_DUR;
+export const CORE_STEP_RECORD_T = STEP_RECORD_T;
+export const CORE_STEP_AUTO_T = STEP_AUTO_T;
+export const CORE_STEP_RECORD_WALL = STEP_RECORD_WALL;
+export const CORE_STEP_AUTO_WALL = STEP_AUTO_WALL;
+export const wallToSim = (wallS) => wallS * TIME_SCALE;
+export const simToWall = (simS) => simS / TIME_SCALE;
 export function validJitter(raw) {
   let list = null;
   if (Array.isArray(raw)) list = raw;

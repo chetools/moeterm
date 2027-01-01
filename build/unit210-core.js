@@ -7,6 +7,26 @@
 // failure-step charged then stop. Travel = stem movement both
 // valves (calibration definition; spec S4 wording amended).
 export const DUR = 110, DT = 0.05, SLEW = 10, LAG_TAU = 0.55;
+// MT-003 FORK-1 [1B] compression: DUR is PLANT (sim) seconds and all
+// dynamics/schedules/scoring stay in plant time, unchanged. The page
+// advances the plant clock TIME_SCALE x wall clock, so a round takes
+// WALL_DUR = 110/2.5 = 44 wall seconds (was 110). Scoring integrals
+// are per plant-second, so no score constant rescales; the only
+// wall-dependent constants are input repeat rate and late-entry
+// conversion, handled in unit210.html (joinedElapsed is plant-s:
+// the 10 plant-s award-late line is now ~4 wall-s).
+export const TIME_SCALE = 2.5, WALL_DUR = DUR / TIME_SCALE;
+export const wallToSim = (wallS) => wallS * TIME_SCALE;
+export const simToWall = (simS) => simS / TIME_SCALE;
+// P2-3 ambient heat loss: tank loses heat to the room (25 C) at
+// K_AMB per plant-second at 50% level, scaling as 50/h (same wall
+// area, less inventory -> faster temperature decay when level is
+// low). At 50 C / 50% this is -0.0012*25 = -0.030 C per plant-s,
+// a ~0.54 C steady-state offset the feed split must cover (small
+// vs the +-1 C band, but no longer zero); at zero feed a 60 C tank
+// at 50% decays to ~55.6 C over the 110 plant-s round instead of
+// freezing at 60 C forever.
+export const T_AMB = 25, K_AMB = 0.0012;
 export const A_L = 0.50, A_T = 0.60, TRAVEL_PTS = 0.05;
 export const BAND_L = 2, BAND_T = 1;
 export const TRIP_LO = 35, TRIP_HI = 70;
@@ -132,6 +152,8 @@ export function stepGame(g, dt) {
     const Tb = (80 * g.ah + 20 * g.ac) / S;
     g.T += (S / 100) * (50 / Math.max(g.h, 10)) / 18 * (Tb - g.T) * dt;
   }
+  // Ambient loss always acts, incl. zero feed (P2-3): T -> T_AMB.
+  g.T -= K_AMB * (50 / Math.max(g.h, 10)) * (g.T - T_AMB) * dt;
   g.h = Math.max(g.h, 0); g.t += dt;
   g.softL += Math.max(0, Math.abs(g.h - sp.h) - BAND_L) * dt;
   g.softT += Math.max(0, Math.abs(g.T - sp.T) - BAND_T) * dt;
@@ -232,7 +254,7 @@ export const statusOf = (g, phase) =>
 // Tuple ranking (spec S4): finishers above failures; finishers by
 // total desc then raw IAE asc; failures by survival desc then
 // softIAE sum asc. rank scalar is board-sort only, never displayed
-// as score: finisher 1000+total, failure survived (<=110).
+// as score: finisher 1000+total, failure survived (<=110 plant-s).
 export const rankValue = (g) => {
   const sc = scores(g);
   return g.cause ? Math.min(g.survived, DUR) : 1000 + sc.total;

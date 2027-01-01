@@ -322,7 +322,7 @@ body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-p
     <span class="sub">LIC-210 + TIC-210</span>
     <span class="pill running" id="phasePill">RUNNING</span>
     <span class="pill mode" id="modePill">ROUND 1 · MANUAL</span>
-    <span class="pill" id="clockPill">0:38 LEFT</span>
+    <span class="pill" id="clockPill">0:44 LEFT</span>
     <div class="score-box" id="scoreBox">
       <div class="lbl" id="scoreLbl">Score</div>
       <div class="val" id="scoreVal">—</div>
@@ -448,7 +448,7 @@ body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-p
 
     <section class="trend-card" aria-label="Level and temperature trends">
       <div class="card-title">
-        <span>Trends — black PV · red SP · green scored band · pink scored error</span>
+        <span>Trends (plant seconds — clock runs 2.5× real time) — black PV · red SP · green scored band · pink scored error</span>
         <span class="legend" id="iaeNote">Soft IAE outside ±2% level / ±1 °C</span>
       </div>
       <div class="trend-wrap">
@@ -504,7 +504,7 @@ body[data-phase=standby] .ctl-note,body[data-phase=locked] .ctl-note,body[data-p
 // lifecycle/reporting clone the Unit 110/200 student-page pattern.
 // No numeric bias/P/I decomposition is shown to students (user
 // decision 2026-12-28): labelled BIAS/P/I segment bar + OP total only.
-import { DUR, DT, HEATS, TUNING, clamp, spAt, validJitter, createState,
+import { DUR, DT, TIME_SCALE, WALL_DUR, wallToSim, HEATS, TUNING, clamp, spAt, validJitter, createState,
   stepGame, scores, settleMetric, overshootMetric, smoothestQualifies,
   applyLateEntry, recomputeLateEntry, statusOf, metrics, serialize,
   restore } from "./unit210-core.js";
@@ -540,10 +540,10 @@ const PHASES = {
     "Rebound: level SP 62%, temperature SP 51 °C. Total feed up, hot fraction up — settle both bands to finish."]};
 const STANDBY = {
  1:{title:"Round 1 — MANUAL: you are both controllers",
-    text:"110 s. Start 50% / 50 °C, both valves 50%. Targets: temperature <b>61 °C</b> (level holds 50%), then level <b>68%</b>, then <b>55% / 43 °C</b>, then rebound <b>62% / 50 °C</b>. Step instants jitter ±4 s. Overflow 100%, temperature trip 35 / 70 °C ends your round with no total — finishers rank above failures, failures by survival. Score: level /500 + temperature /500 − 0.05 per % valve travel; error area (soft IAE) counts only outside ±2% / ±1 °C. Entering late charges the missed error area; over 10 s late also loses awards. Keys <kbd>Q</kbd>/<kbd>A</kbd> hot, <kbd>P</kbd>/<kbd>L</kbd> cold, Shift coarse. Valves have <b>actuator lag</b>: the stem lags demand, starts slowly, gathers speed, eases in (max 10%/s). Anticipate — there is no pausing.",
+    text:"<b>44 real seconds</b> — the plant clock runs <b>2.5× real time</b> (110 plant-seconds; trend axis is plant-seconds). Start 50% / 50 °C, both valves 50%. Targets: temperature <b>61 °C</b> (level holds 50%), then level <b>68%</b>, then <b>55% / 43 °C</b>, then rebound <b>62% / 50 °C</b>. Step instants jitter ±4 plant-seconds. The tank also loses a little heat to the room, so holding temperature needs a touch more hot feed than cold. Overflow 100%, temperature trip 35 / 70 °C ends your round with no total — finishers rank above failures, failures by survival. Score: level /500 + temperature /500 − 0.05 per % valve travel; error area (soft IAE) counts only outside ±2% / ±1 °C. Entering late charges the missed error area; over 10 plant-seconds (~4 real seconds) late also loses awards. Keys <kbd>Q</kbd>/<kbd>A</kbd> hot, <kbd>P</kbd>/<kbd>L</kbd> cold, Shift coarse. Valves have <b>actuator lag</b>: the stem lags demand, starts slowly, gathers speed, eases in (max 10% per plant-second). Anticipate — there is no pausing.",
     details:"<b>Mode</b> MANUAL<br><b>Valves</b> HV-211 hot 80 °C<br>HV-212 cold 20 °C<br><b>Awards</b> Winner · Both Loops<br>Smoothest · Fastest Settle<br>Least Overshoot · Best Recovery"},
  2:{title:"Round 2 — AUTO paired PI: the loops fight",
-    text:"110 s, targets temperature <b>62 °C</b>, level <b>70%</b>, then <b>55% / 44 °C</b>, then rebound <b>62% / 51 °C</b> (jitter ±4 s). TIC-210 drives the hot valve, LIC-210 the cold valve. AUTO means automatic control, <b>not autotune</b> — starting tunings are preset, you tune live: K<sub>c</sub> is controller gain, τ<sub>I</sub> is reset time (seconds per repeat). Bias is fixed at the start point; the integral term is the self-adjusting part. Tuning changes are bumpless. Trips, scoring, late-entry charge and actuator lag as Round 1. No pausing.",
+    text:"<b>44 real seconds</b> (plant clock 2.5×, 110 plant-seconds), targets temperature <b>62 °C</b>, level <b>70%</b>, then <b>55% / 44 °C</b>, then rebound <b>62% / 51 °C</b> (jitter ±4 plant-seconds). TIC-210 drives the hot valve, LIC-210 the cold valve. AUTO means automatic control, <b>not autotune</b> — starting tunings are preset, you tune live: K<sub>c</sub> is controller gain, τ<sub>I</sub> is reset time (plant-seconds per repeat). Bias is fixed at the start point; the integral term is the self-adjusting part. Tuning changes are bumpless. Trips, scoring, late-entry charge and actuator lag as Round 1. No pausing.",
     details:"<b>TIC-210</b> K<sub>c</sub> 2.8 · τ<sub>I</sub> 18 s<br><b>LIC-210</b> K<sub>c</sub> 2.2 · τ<sub>I</sub> 36 s<br><b>Structure</b> paired, no decoupler"},
  3:{title:"Round 3 — AUTO ratio-decoupled: the reveal",
     text:"Identical targets and step instants to Round 2, different structure: <b>LIC-210 sets total feed S = hot + cold; TIC-210 sets hot fraction x</b>; allocation hot = S·x, cold = S·(1−x), ratio preserved if a valve saturates. Level answers to total feed, temperature to hot fraction. Tune live, bumpless. Compare your Round 2 and Round 3 scores — same targets, so the gap is the structure. Trips, scoring and late-entry charge as before. No pausing.",
@@ -557,7 +557,10 @@ let noiseH = 0, noiseT = 0, lastNoise = 0, saveTimer = 0;
 const tabId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 const serverNow = () => Date.now() + (serverOffset || 0);
 const elapsedNow = () => Number.isFinite(+config.startAt)
-  ? (serverNow() - +config.startAt) / 1000 : -Infinity;
+  ? (serverNow() - +config.startAt) / 1000 : -Infinity; // WALL seconds
+// MT-003: plant clock runs TIME_SCALE x wall. Countdown uses wall;
+// everything that advances/charges the game uses plant seconds.
+const simElapsedNow = () => wallToSim(elapsedNow());
 const controlsLive = () => phase === "running" && !spectator && game && !game.done;
 
 function showBanner(title, text, details, trip) {
@@ -644,7 +647,7 @@ function buildControls() {
     grid.innerHTML =
       sliderBlock({ id: "hotValve", cls: "hot", name: "Hot feed valve HV-211", unit: "80 °C · keys Q/A", aria: "Hot feed valve percent" }) +
       sliderBlock({ id: "coldValve", cls: "cold", name: "Cold feed valve HV-212", unit: "20 °C · keys P/L", aria: "Cold feed valve percent" });
-    note.innerHTML = "<span>Keys <kbd>Q</kbd>/<kbd>A</kbd> hot valve · <kbd>P</kbd>/<kbd>L</kbd> cold valve · Shift = coarse step</span><span>Watch both trends — a move for one variable shows up in the other. Thumb is demand; solid shading is the actual stem and the hatched gap is travel still to come — actuator lag, max 10%/s. Anticipate.</span>";
+    note.innerHTML = "<span>Keys <kbd>Q</kbd>/<kbd>A</kbd> hot valve · <kbd>P</kbd>/<kbd>L</kbd> cold valve · Shift = coarse step</span><span>Watch both trends — a move for one variable shows up in the other. Thumb is demand; solid shading is the actual stem and the hatched gap is travel still to come — actuator lag, max 10% per plant-second (clock 2.5× real time). Anticipate.</span>";
   } else if (heat === 2) {
     $("ctlTitle").textContent = "Paired PI loops — live tuning, they move the valves";
     $("ctlMode").textContent = "AUTO · LIVE TUNING · NO DECOUPLER · LOOPS INTERACT";
@@ -691,7 +694,9 @@ function buildControls() {
     btn.addEventListener("pointerdown", (ev) => {
       if (btn.disabled) return;
       stepOnce(ev);
-      timer = setTimeout(() => { timer = setInterval(() => stepOnce(ev), 90); }, 380);
+      // Repeat interval scaled by TIME_SCALE so hold-to-repeat moves
+      // the same % per plant-second as before compression.
+      timer = setTimeout(() => { timer = setInterval(() => stepOnce(ev), 90 / TIME_SCALE); }, 380);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((t) =>
       btn.addEventListener(t, () => { clearTimeout(timer); clearInterval(timer);
@@ -781,7 +786,7 @@ function renderAll() {
   else if (phase === "ended") { pp.textContent = "ENDED"; pp.className = "pill"; }
   else { pp.textContent = "FINISHED"; pp.className = "pill running"; }
   if (phase !== "countdown") {
-    const left = Math.max(0, DUR - g.t);
+    const left = Math.max(0, (DUR - g.t) / TIME_SCALE); // wall s left
     $("clockPill").textContent = Math.floor(left / 60) + ":" +
       String(Math.floor(left % 60)).padStart(2, "0") + " LEFT";
   }
@@ -1038,7 +1043,7 @@ function finishRound() {
       "No total for a failed round: finishers rank above failures, failures by survival time. Subscores at trip are diagnostic only. Other students keep playing — watch the board, and wait for the next round." +
       " <b>Next time:</b> " + TRIP_TIPS[game.cause],
       "<b>Cause</b> " + game.cause.toUpperCase() +
-      "<br><b>Survived</b> " + fmt(game.survived, 1) + " s" +
+      "<br><b>Survived</b> " + fmt(game.survived, 1) + " plant-s" +
       "<br><b>Level / Temp</b> " + fmt(game.h) + " % / " + fmt(game.T) + " °C", true);
   } else {
     showBanner("Round " + heat + " finished — score " + Math.round(sc.total),
@@ -1052,7 +1057,7 @@ function finishRound() {
       "<b>Error area (soft IAE)</b> L " + fmt(game.softL, 0) + " %·s · T " + fmt(game.softT, 0) + " °C·s" +
       "<br><b>Peaks</b> " + fmt(game.peakH, 0) + "% · " + fmt(game.lowT, 0) + "–" + fmt(game.peakT, 0) + " °C" +
       "<br><b>Fastest Settle</b> " + (settleMetric(game) === null
-        ? "no settle-and-hold after rebound" : fmt(settleMetric(game), 1) + " s") +
+        ? "no settle-and-hold after rebound" : fmt(settleMetric(game), 1) + " plant-s") +
       " · <b>Least Overshoot</b> " + (overshootMetric(game) === null
         ? "did not reach both bands after every step" : fmt(overshootMetric(game), 2)) +
       " · <b>Smoothest</b> " + (smoothestQualifies(game)
@@ -1060,7 +1065,7 @@ function finishRound() {
   }
   $("brakeLine").innerHTML = game.cause
     ? "Round ended by " + game.cause + " at " + fmt(game.survived, 1) +
-      " s. Your result is on the board; wait for your instructor."
+      " plant-s. Your result is on the board; wait for your instructor."
     : "Round complete. Results and awards appear on the board and in Activities.";
   $("liveRegion").textContent = $("bannerTitle").textContent;
   saveLocal(); renderAll();
@@ -1069,14 +1074,14 @@ function tick() {
   if (phase === "countdown") {
     const left = Math.ceil(-elapsedNow());
     $("phasePill").textContent = "STARTING " + Math.max(left, 0);
-    $("clockPill").textContent = "1:50 LEFT";
+    $("clockPill").textContent = "0:" + WALL_DUR + " LEFT";
     if (elapsedNow() >= 0) beginRunning();
     else { raf = requestAnimationFrame(tick); return; }
   }
   if (phase !== "running") return;
   // Wall-clock integration in fixed substeps: a hidden/backgrounded
   // tab does not pause the process; catch-up runs missed substeps.
-  advanceGameTo(clamp(elapsedNow(), game.t, DUR));
+  advanceGameTo(clamp(simElapsedNow(), game.t, DUR));
   renderAll();
   if (Date.now() - saveTimer > 2000) { saveTimer = Date.now(); saveLocal(); }
   if (game.done) { finishRound(); return; }
@@ -1100,7 +1105,7 @@ function enterRound() {
   } else {
     game = createState(heat, validJitter(config.jitter210));
     series = [{ t: 0, h: 50, T: 50, spH: 50, spT: 50 }];
-    if (elapsed > 0) applyLateEntry(game, Math.min(elapsed, DUR));
+    if (elapsed > 0) applyLateEntry(game, Math.min(wallToSim(elapsed), DUR));
     game.entryWallMs = Date.now();
     game.entryProvisional = serverOffset === null;
   }
@@ -1111,9 +1116,9 @@ function enterRound() {
   if (elapsed < 0) {
     phase = "countdown"; setControlsEnabled(false);
     showBanner("Get ready — Round " + heat + " " + HEATS[heat].mode,
-      "Controls unlock at the start. First target change comes a few seconds in (±4 s)." +
+      "Controls unlock at the start. First target change comes a few plant-seconds in (±4 plant-seconds)." +
       (config.practiceRun ? " This is a practice re-run: results shown live, not counted." : ""),
-      "<b>Duration</b> 110 s<br><b>Trips</b> 100% · 35 / 70 °C", false);
+      "<b>Duration</b> 44 real s (110 plant-s at 2.5×)<br><b>Trips</b> 100% · 35 / 70 °C", false);
     cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
     renderAll();
   } else beginRunning();
@@ -1293,7 +1298,7 @@ if (TEST) {
           // Entry charged on a provisional clock: recompute exactly.
           if (wasNull && game && game.entryProvisional &&
               enteredRound && phase === "running") {
-            recomputeLateEntry(game, clamp(elapsedNow(), 0, DUR));
+            recomputeLateEntry(game, clamp(simElapsedNow(), 0, DUR));
             game.entryProvisional = false;
           }
           if (config.roundId && enteredRound !== config.roundId &&
