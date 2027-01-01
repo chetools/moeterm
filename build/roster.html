@@ -128,7 +128,7 @@
     overflow: hidden; min-height: 2.5em;
   }
   .roster-row button { padding: .35rem .65rem; font-size: .88rem; }
-  /* Inline rename editor (round 14): replaces the native prompt(),
+  /* Inline rename editor (round 14): replaces the native blocking prompt,
      which blocked the page (and the auto-end timer) for as long as
      it sat open. The editor is ordinary DOM, so timers keep
      running while it is open. */
@@ -461,41 +461,30 @@
   @media (max-width: 760px) {
     .awards-tools .awards-export-btn { flex: 1 1 100%; }
   }
-  /* Reset confirm panel (2026-12-28): in-page replacement for the
-     native confirm(), which returned false with no visible dialog
-     for the teacher (suppressed/dismissed) and read as a dead
-     Reset. Fixed overlay = reserved slot: showing/hiding it moves
-     nothing else on the page (layout stability). */
-  #resetPanel { position: fixed; top: 5.5rem; right: 1rem; z-index: 60;
-    width: min(26rem, calc(100vw - 2rem)); background: var(--white);
-    color: var(--ink); border: 2px solid var(--ink); border-top: 6px solid var(--red);
-    border-radius: 6px; padding: 1rem 1.1rem;
-    box-shadow: 0 10px 32px rgba(0,0,0,.28); }
-  #resetPanel[hidden] { display: none; }
-  #resetPanel h3 { margin: 0 0 .5rem; font-size: 1.15rem; }
-  #resetPanel p { margin: .35rem 0; line-height: 1.4; }
-  #resetPanel .reset-warn { font-weight: 800; color: var(--maroon); }
-  #resetPanel .reset-actions { display: flex; gap: .6rem; margin-top: .8rem; }
-  #resetPanel .reset-actions button { flex: 1; padding: .6rem .5rem; }
-  /* MT-002 zero-modal: reset backdrop blocks the live controls
-     behind the panel (background is also inert, set in JS). */
-  #resetBackdrop { position: fixed; inset: 0; z-index: 59;
-    background: rgba(0,0,0,.45); }
-  #resetBackdrop[hidden] { display: none; }
-  /* MT-002 inline confirm bar: fixed bottom slot, so showing it
+  /* MT-003 zero-blocking-dialog Undo bar: fixed bottom slot, so showing it
      moves nothing else; non-blocking (timers/Firebase keep
-     running), one at a time, Esc cancels, Cancel is focused. */
-  #confirmBar { position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: 1rem; z-index: 80; width: min(44rem, calc(100vw - 2rem));
+     running), no backdrop, no inert background, no focus steal.
+     Actions execute immediately and offer in-place Undo here;
+     pending/staged actions offer Cancel here instead. */
+  #undoBar { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: 1rem; z-index: 80; width: min(46rem, calc(100vw - 2rem));
     background: var(--white); color: var(--ink);
     border: 2px solid var(--ink); border-top: 6px solid var(--red);
     border-radius: 6px; padding: .9rem 1.1rem;
     box-shadow: 0 10px 32px rgba(0,0,0,.28);
     display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-  #confirmBar[hidden] { display: none; }
-  #confirmBarMsg { flex: 1 1 16rem; white-space: pre-wrap; line-height: 1.4; }
-  #confirmBar .confirm-actions { display: flex; gap: .6rem; flex: 0 0 auto; }
-  #confirmBar .confirm-actions button { padding: .6rem .9rem; }
+  #undoBar[hidden] { display: none; }
+  #undoBarMsg { flex: 1 1 16rem; white-space: pre-wrap; line-height: 1.4; }
+  #undoBar .undo-actions { display: flex; gap: .6rem; flex: 0 0 auto; }
+  #undoBar .undo-actions button { padding: .6rem .9rem; }
+  /* Persistent active unit/stage header chip (P2-4): always in
+     the viewbar, so the active unit is named on every tab. */
+  .active-unit-chip { font-weight: 900; color: var(--ink);
+    background: var(--grey); border: 1px solid var(--line);
+    border-radius: 999px; padding: .3rem .8rem; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  .active-unit-chip.live { background: #fde8ec; color: var(--maroon);
+    border-color: #f3b8c4; }
   #replayPlay { flex: 0 0 6.5rem; }
   #replayClock { display: inline-block; width: 9ch; text-align: right;
     font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -856,27 +845,11 @@
       <button class="danger" id="resetBtn" disabled>Reset room</button>
     </div>
     <div id="actionError" class="error" role="status" tabindex="-1" style="margin:.4rem 0"></div>
-    <div id="resetBackdrop" hidden></div>
-    <div id="resetPanel" role="alertdialog" aria-labelledby="resetPanelTitle"
-         aria-describedby="resetPanelBody" hidden>
-      <h3 id="resetPanelTitle">Reset the room?</h3>
-      <div id="resetPanelBody">
-        <p class="reset-warn" id="resetPanelWarn" hidden></p>
-        <p id="resetPanelCounts"></p>
-        <p>Clear the roster, names, codes, reports, history, and results.
-           Joining will be closed and activities locked. Students must
-           register again. Export first if you want to keep the results.</p>
-      </div>
-      <div class="reset-actions">
-        <button type="button" class="danger" id="resetConfirmBtn">Reset everything</button>
-        <button type="button" id="resetCancelBtn">Cancel</button>
-      </div>
-    </div>
-    <div id="confirmBar" role="alertdialog" aria-labelledby="confirmBarMsg" hidden>
-      <div id="confirmBarMsg"></div>
-      <div class="confirm-actions">
-        <button type="button" class="danger" id="confirmBarConfirm">Confirm</button>
-        <button type="button" id="confirmBarCancel">Cancel</button>
+    <div id="undoBar" role="status" aria-live="polite" hidden>
+      <div id="undoBarMsg"></div>
+      <div class="undo-actions">
+        <button type="button" class="primary" id="undoBarAction">Undo</button>
+        <button type="button" id="undoBarCancel">Dismiss</button>
       </div>
     </div>
 
@@ -885,12 +858,13 @@
       <button class="viewtab" id="tabBoard" role="tab" aria-selected="false">Live Board</button>
       <button class="viewtab" id="tabActivities" role="tab" aria-selected="false">Activities</button>
       <button class="viewtab" id="tabAwards" role="tab" aria-selected="false">Awards</button>
+      <span class="active-unit-chip" id="activeUnitChip" role="status">No active unit</span>
       <div class="board-tools">
-        <span class="lbl">Wall size</span>
-        <button id="zoomOut" aria-label="Make the wall smaller">−</button>
+        <span class="lbl" id="zoomModeLbl">Console size</span>
+        <button id="zoomOut" aria-label="Make the board smaller">−</button>
         <span class="zoom-level" id="zoomLevel">100%</span>
-        <button id="zoomIn" aria-label="Make the wall larger">+</button>
-        <button id="zoomReset" aria-label="Reset wall size to 100%">Wall 100%</button>
+        <button id="zoomIn" aria-label="Make the board larger">+</button>
+        <button id="zoomReset" aria-label="Auto-fit size to the screen">Auto-fit</button>
         <button id="teacherConsoleBtn" hidden
           title="Open the full teacher console (Activities, Export) in a new tab">Teacher console ↗</button>
         <button id="projectorSignOut" hidden>Sign out</button>
@@ -1184,7 +1158,7 @@ let config = {};
 // could race Void/Reset, Arm could race a heat write, Delete could
 // race a snapshot, and so on — each pair a different stale-state
 // bug. Every mutating handler now takes this lock for its whole
-// duration (confirm dialogs included, so auto-end cannot fire
+// duration (staged actions included, so auto-end cannot fire
 // under an open dialog) and releases it in a finally. Read-only
 // view/zoom changes are not actions and stay available. Rename is
 // exempt (round 14): its inline editor holds no lock, so auto-end
@@ -1192,66 +1166,138 @@ let config = {};
 let consoleActionInFlight = null;   // action name, or null
 let consoleActionSince = 0;         // Date.now() the lock was taken
 let consoleListenSince = 0;         // Date.now() listen() started
-// MT-002 zero confirmation modals: the native dialog froze the
-// whole page (round 17) — timers and Firebase callbacks queued
-// behind it, so a dialog held across the buzzer left final
-// reports unprocessed. Every confirm now goes through this
-// inline bottom bar instead: non-blocking (timers and Firebase
-// callbacks keep running while it is open), Esc cancels, Cancel
-// takes focus (destructive safety), and only one bar shows at a
-// time — a new request cancels the old one (resolves false).
-// Callers MUST await it: an un-awaited Promise is truthy and the
-// destructive action would proceed unconfirmed (ratchet test
-// build/tests/mt002-trackc.test.mjs pins every call site).
-// lastConfirmClosedAt is still stamped on resolve, preserving
-// the auto-end deferral / waitForQueuedReports semantics.
-let lastConfirmClosedAt = 0;   // Date.now() of last confirm close
-let confirmBarResolve = null;
-let confirmBarReturnFocus = null;
-function settleConfirmBar(ok) {
-  if (!confirmBarResolve) return;
-  const resolve = confirmBarResolve;
-  confirmBarResolve = null;
-  document.getElementById("confirmBar").hidden = true;
-  lastConfirmClosedAt = Date.now();
-  const back = confirmBarReturnFocus;
-  confirmBarReturnFocus = null;
-  if (back && document.contains(back) && !back.disabled)
-    back.focus({ preventScroll: true });
-  resolve(ok);
+// MT-003 FORK-5 [5B] true zero-blocking-dialog: no two-step bar, no reset
+// panel, no backdrop/inert, no native dialog anywhere. Actions
+// execute immediately and offer in-place Undo in this bar
+// (snapshot restore, Firebase writes included where feasible);
+// actions that are pending/staged (Reset, sign-out, a depleted
+// auto-end) show Cancel here while they wait, then execute.
+// One bar at a time: a new offer replaces the old one, whose
+// Undo/Cancel then expires. The bar never steals focus and
+// never blocks timers or Firebase callbacks. Undo offers are
+// hidden while the wall/projector view is up (the class must
+// not see teacher controls) but stay live until their timeout;
+// returning to the console re-shows a still-live offer. Staged
+// Cancel bars stay visible on the wall: the teacher driving the
+// projector is the one who must be able to cancel.
+let undoBarState = null;
+function hideUndoBar() {
+  if (undoBarState?.timer) clearInterval(undoBarState.timer);
+  const replaced = undoBarState;
+  undoBarState = null;
+  if (replaced?.kind === "staged" && replaced.onReplace)
+    replaced.onReplace();
+  const bar = document.getElementById("undoBar");
+  if (bar) bar.hidden = true;
 }
-function confirmDialog(message) {
-  if (confirmBarResolve) settleConfirmBar(false);
-  return new Promise((resolve) => {
-    confirmBarResolve = resolve;
-    confirmBarReturnFocus = document.activeElement;
-    document.getElementById("confirmBarMsg").textContent = message;
-    document.getElementById("confirmBar").hidden = false;
-    document.getElementById("confirmBarCancel")
-      .focus({ preventScroll: true });
-  });
+function renderUndoBar() {
+  const bar = document.getElementById("undoBar");
+  if (!bar || !undoBarState) return;
+  bar.hidden = undoBarState.kind === "undo" && wallView();
 }
-document.getElementById("confirmBarConfirm").onclick =
-  () => settleConfirmBar(true);
-document.getElementById("confirmBarCancel").onclick =
-  () => settleConfirmBar(false);
+function showUndoBar(message, onUndo, opts = {}) {
+  hideUndoBar();
+  const timeoutMs = opts.timeoutMs ?? 30000;
+  const deadline = Date.now() + timeoutMs;
+  const state = { kind: "undo", timer: null,
+    onAction: onUndo, onCancel: null };
+  undoBarState = state;
+  const msg = document.getElementById("undoBarMsg");
+  const actionBtn = document.getElementById("undoBarAction");
+  const cancelBtn = document.getElementById("undoBarCancel");
+  actionBtn.textContent = opts.actionLabel || "Undo";
+  actionBtn.hidden = !onUndo;
+  cancelBtn.textContent = "Dismiss";
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    msg.textContent = onUndo
+      ? `${message} Undo is available for ${left} s.`
+      : message;
+    if (left <= 0) hideUndoBar();
+  };
+  tick();
+  if (onUndo) state.timer = setInterval(tick, 500);
+  renderUndoBar();
+  return state;
+}
+function showStagedBar(message, delayMs, onExecute, opts = {}) {
+  hideUndoBar();
+  const deadline = Date.now() + delayMs;
+  const state = { kind: "staged", timer: null,
+    onAction: null, onCancel: opts.onCancel || null,
+    onReplace: opts.onReplace || null };
+  undoBarState = state;
+  const msg = document.getElementById("undoBarMsg");
+  const actionBtn = document.getElementById("undoBarAction");
+  const cancelBtn = document.getElementById("undoBarCancel");
+  actionBtn.textContent = opts.actionLabel || "Do it now";
+  actionBtn.hidden = false;
+  cancelBtn.textContent = "Cancel";
+  let done = false;
+  const finish = (execute) => {
+    if (done) return;
+    done = true;
+    const onCancel = state.onCancel;
+    state.onReplace = null;
+    hideUndoBar();
+    if (execute) onExecute();
+    else if (onCancel) onCancel();
+  };
+  state.onAction = () => finish(true);
+  state.onCancel = () => finish(false);
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    msg.textContent = `${message} (${left} s — Cancel stops it.)`;
+    if (left <= 0) finish(true);
+  };
+  tick();
+  state.timer = setInterval(tick, 250);
+  renderUndoBar();
+  return state;
+}
+document.getElementById("undoBarAction").onclick = async () => {
+  const state = undoBarState;
+  if (!state?.onAction) return;
+  const fn = state.onAction;
+  if (state.kind === "undo") hideUndoBar();
+  try { await fn(); }
+  catch (err) { showActionError(err); }
+};
+document.getElementById("undoBarCancel").onclick = () => {
+  const state = undoBarState;
+  if (!state) return;
+  if (state.kind === "staged" && state.onCancel) state.onCancel();
+  else hideUndoBar();
+};
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && confirmBarResolve) {
-    e.preventDefault();
-    e.stopPropagation();
-    settleConfirmBar(false);
+  if (e.key === "Escape" && undoBarState &&
+      !document.getElementById("undoBar").hidden) {
+    document.getElementById("undoBarCancel").click();
   }
-}, true);
-// Round 19: after a confirm closes, Firebase callbacks queued
-// behind the modal need a moment to deliver final reports into
-// the local students map before a snapshot rebuild reads it.
-// Manual End and auto-end's confirm path both rebuild through
-// endHeatInner, so the wait lives there; 1.5 s is long enough
-// for queued callbacks (already-arrived data, no network round
-// trip) without visibly stalling the teacher.
+});
+const CONFIG_UNDO_FIELDS = ["roundState", "activeActivity", "heat",
+  "roundId", "startAt", "armId", "stepDelay", "disturbances",
+  "finalBoss", "competitorKc", "competitorTauI", "competitorName",
+  "endKind", "joining", "admitSlots"];
+const captureConfigSnapshot = () => Object.fromEntries(
+  CONFIG_UNDO_FIELDS.map((k) => [k, config[k] ?? null]));
+async function restoreConfigSnapshot(snap) {
+  await writeConfig({ ...snap });
+  updateActivityStates();
+  render();
+}
+const armedUndoPatch = (snap) => ({
+  roundState: "armed", activeActivity: snap.activeActivity,
+  heat: snap.heat, roundId: null, startAt: null, armId: null,
+  stepDelay: null, disturbances: null, finalBoss: false,
+  competitorKc: null, competitorTauI: null, competitorName: null,
+  endKind: null });
+// Final-report settle before a snapshot rebuild (round 19).
+// MT-003: no dialog ever froze callbacks, so there is no queued
+// backlog to drain; a short settle still lets final reports
+// already in flight land before a snapshot rebuild reads them.
 async function waitForQueuedReports() {
-  const waitMs = lastConfirmClosedAt + 1500 - Date.now();
-  if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+  await new Promise((r) => setTimeout(r, 300));
 }
 const renameEditing = new Set();    // uids with the inline editor open
 const renameSaving = new Set();     // uids with a rename write in flight
@@ -1259,8 +1305,8 @@ const consoleBusy = () => consoleActionInFlight !== null;
 // Toolbar state gate (round 27): listen() unhides the console
 // before the roster/config/results listeners deliver, and every
 // toolbar guard reads those local maps — pre-load, Open joining
-// saw an empty config (no live-heat confirm during a leftover
-// heat) and Reset's confirm counted "0 students, 0 results"
+// saw an empty config (no live-heat prompt during a leftover
+// heat) and Reset counts counted "0 students, 0 results"
 // before fresh-reading and deleting the real previous session.
 // Joining/reset/toolbar actions therefore stay disabled (and
 // their handlers refuse) until all three listeners have
@@ -1398,7 +1444,7 @@ function refreshToolbarGate() {
     // Reset exempt from the busy gate: opening its panel takes no
     // lock (only "Reset everything" does, and that click explains
     // the holder). Gating the opener raced refresh timing and
-    // could leave the confirm button unreachable (2026-12-28).
+    // could leave the reset button unreachable (2026-12-28).
     const busyGate = id !== "resetBtn" && consoleBusy();
     gateButton(el,
       !loaded ? "loading" : busyGate ? "busy" : null,
@@ -2035,7 +2081,7 @@ function renderRoster() {
   ordered.forEach((row, i) => {
     if (el.children[i] !== row) el.insertBefore(row, el.children[i] || null);
   });
-  if (wallView()) queueMicrotask(() => autoFitZoom());
+  queueMicrotask(() => autoFitZoom());
 }
 
 // Cards are reused by uid across renders, as the roster rows are:
@@ -2404,7 +2450,7 @@ function renderBoard() {
   for (const [uid, rec] of boardCards) {
     if (!seen.has(uid)) { rec.el.remove(); boardCards.delete(uid); }
   }
-  if (wallView()) autoFitZoom();
+  autoFitZoom();
   const liveCount = list.filter((s) => isLive(s)).length;
   const byStatus = {};
   for (const s of list) {
@@ -3386,15 +3432,15 @@ if (!PROJECTOR && !TEST) {
 let runningTimer = null;
 let autoEndTimer = null;
 // Declined auto-end (round 25): declining the empty/depleted/
-// partial/INCOMPLETE-majority auto-end confirm used to reschedule
-// the same native modal every 30 s indefinitely, freezing the
+// partial/INCOMPLETE-majority auto-end prompt used to reschedule
+// the same native blocking dialog every 30 s indefinitely, freezing the
 // console while the teacher diagnosed e.g. a Wi-Fi drop. Now the
 // decline is remembered for the round: auto-end never asks again
 // for that heat, a banner says so, and ending is the teacher's
 // manual End (banner button or Activities tab) when ready.
 let autoEndDeclinedRound = null;
 let autoEndDeclinedActivity = null;
-// Persisted so a console reload does not resurrect the modal the
+// Persisted so a console reload does not resurrect the blocking dialog the
 // teacher already declined for this round.
 const AUTOEND_DECLINED_KEY = `moeterm:autoend-declined:${room}`;
 if (!PROJECTOR && !TEST) {
@@ -3655,7 +3701,7 @@ function buildActivityRows() {
     disarmBtn.className = "btn-disarm";
     disarmBtn.textContent = "Disarm";
     disarmBtn.onclick = () => disarmActivity(config.activeActivity,
-      { recovery: true, confirmRecovery: true });
+      { recovery: true });
     controls.append(endBtn, abortBtn, disarmBtn);
     row.append(head, controls);
     el.appendChild(row);
@@ -3919,7 +3965,30 @@ function scheduleRoundTimers() {
       Math.max(0, startAt + (duration + 3) * 1000 - nowServer()));
   }
 }
+// Persistent active unit/stage header chip (P2-4): named on
+// every tab, not only the Live Board header.
+function updateActiveUnitChip() {
+  const el = document.getElementById("activeUnitChip");
+  if (!el) return;
+  const id = config.activeActivity;
+  const st = roundState();
+  let text = "No active unit";
+  let live = false;
+  if (id && st !== "locked") {
+    const a = registry.find((x) => x.id === id);
+    const label = a
+      ? `${a.unit ? `Unit ${a.unit} — ` : ""}${a.title}` : id;
+    const stage = id === "pi-tuning"
+      ? `Stage ${config.heat ?? "—"}`
+      : config.heat != null ? roundLabel(config.heat) : "—";
+    text = `${label} · ${stage} · ${st.toUpperCase()}`;
+    live = ["countdown", "running", ...PI_PHASES].includes(st);
+  }
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle("live", live);
+}
 function updateBoardHeader() {
+  updateActiveUnitChip();
   const el = document.getElementById("boardHeader");
   if (!el) return;
   const st = roundState();
@@ -4086,7 +4155,7 @@ function updateUnknownRecovery() {
         "is pending — retry or void it first (Activities tab)."
     : null, consoleBusy() ? "busy" : null);
   disarmBtn.onclick = () =>
-    disarmActivity(unknown.id, { recovery: true, confirmRecovery: true });
+    disarmActivity(unknown.id, { recovery: true });
   controls.append(abortBtn, disarmBtn);
   el.append(head, controls);
 }
@@ -4138,7 +4207,7 @@ function syncArmedBanner() {
 // Hard stop, called directly by every end/abort/disarm/arm
 // (activity-switch) handler so no drip can linger past game
 // over waiting for the next config tick. Clearing the sync key
-// lets a still-live round (declined confirm) re-sync phase-
+// lets a still-live round (declined prompt) re-sync phase-
 // anchored on the next updateActivityStates, with no burst.
 function stopDrainSound() {
   drainSyncKey = null;
@@ -4588,7 +4657,7 @@ async function configStillMatches(action, check) {
 const freshState = (fresh) =>
   ALL_ROUND_STATES.includes(fresh.roundState) ? fresh.roundState : "locked";
 
-// Round 18: a native confirm() freezes this console's listeners, so
+// Round 18: a native blocking dialog freezes this console's listeners, so
 // the config a dialog was decided from can be stale by the time OK
 // is clicked — another console may have ended/armed/started a new
 // round meanwhile. Capture config identity before the dialog and
@@ -4888,12 +4957,18 @@ async function piTransition(to, patch = {}, opts = {}) {
 // room #1 submitted tuning; otherwise cleared).
 const piToSubmit = () => withConsoleAction("Close experiment", async () => {
   const { ranked } = rankSubmissions(piSubmissionRows());
-  if (!await confirmDialog(
-      `Close the experiment window? ${ranked.length} of ${roster.size} ` +
-      `students have submitted so far. Students can still submit ` +
-      `and resubmit until you close submissions.`)) return;
+  const snap = captureConfigSnapshot();
   clearActionError();
-  try { await piTransition("submit"); } catch (err) { showActionError(err); }
+  try {
+    if (await piTransition("submit")) {
+      showUndoBar(
+        `Experiment window closed: ${ranked.length} of ${roster.size} ` +
+        `students have submitted so far. Students can still submit ` +
+        `and resubmit until you close submissions.`,
+        async () => { await restoreConfigSnapshot(snap);
+          showActionNotice("Experiment window reopened (Undo)."); });
+    }
+  } catch (err) { showActionError(err); }
 });
 const piReopen = () => withConsoleAction("Reopen experiment", async () => {
   if (config.roundId && resultsRecords.has(config.roundId)) {
@@ -4903,11 +4978,17 @@ const piReopen = () => withConsoleAction("Reopen experiment", async () => {
       "replace it. Void the recorded round from Awards first."));
     return;
   }
-  if (!await confirmDialog(
-      "Reopen the experiment window? Submissions stay recorded " +
-      "and can be resubmitted; nothing is snapshotted yet.")) return;
+  const snap = captureConfigSnapshot();
   clearActionError();
-  try { await piTransition("experiment"); } catch (err) { showActionError(err); }
+  try {
+    if (await piTransition("experiment")) {
+      showUndoBar(
+        "Experiment window reopened. Submissions stay recorded " +
+        "and can be resubmitted; nothing is snapshotted yet.",
+        async () => { await restoreConfigSnapshot(snap);
+          showActionNotice("Experiment window closed again (Undo)."); });
+    }
+  } catch (err) { showActionError(err); }
 });
 const piReveal = () => withConsoleAction("Close submissions",
   () => piRevealInner());
@@ -4918,21 +4999,14 @@ async function piRevealInner() {
   if (!buildPiSnapshot) return false;
   let { payload, ranked, excluded } = buildPiSnapshot({
     roundId, endedAt: Date.now() + serverOffset, rows: piSubmissionRows() });
-  if (!await confirmDialog(
-      `Close submissions and reveal? ${ranked.length} of ${roster.size} ` +
-      `roster students have a valid submission. This snapshots the ` +
-      `re-simulated scores and cannot be undone (void from Awards ` +
-      `is the only way back).` +
-      (excluded.length
-        ? ` Missing/invalid: ${excluded.map((x) => `${x.name || x.uid} (${x.why})`).join(", ")}.`
-        : ""))) return false;
+  const snap = captureConfigSnapshot();
   // Drain: a Submit clicked just before the close may still be in
-  // flight (2 Hz reporter + queued callbacks behind the modal).
+  // flight (2 Hz reporter); let it land before snapshotting.
   await waitForQueuedReports();
   await new Promise((r) => setTimeout(r, 600));
-  // Rebuild after the confirm+drain: submissions landing during the
-  // dialog count (audit M4), then guard config BEFORE any snapshot
-  // write so a stale console cannot record over an abort (audit B1).
+  // Rebuild after the drain: submissions landing during it count
+  // (audit M4), then guard config BEFORE any snapshot write so a
+  // stale console cannot record over an abort (audit B1).
   ({ payload, ranked, excluded } = buildPiSnapshot({
     roundId, endedAt: Date.now() + serverOffset, rows: piSubmissionRows() }));
   clearActionError();
@@ -4966,6 +5040,22 @@ async function piRevealInner() {
       document.getElementById("piCompTauI").value = ranked[0].tauI;
     }
     awardsSelection = roundId; renderAwards();
+    showUndoBar(
+      `Submissions closed and revealed: ${ranked.length} of ` +
+      `${roster.size} roster students had a valid submission; ` +
+      `re-simulated scores are snapshotted.` +
+      (excluded.length
+        ? ` Missing/invalid: ${excluded.map((x) => `${x.name || x.uid} (${x.why})`).join(", ")}.`
+        : ""),
+      async () => {
+        await deleteResultsRecord(roundId);
+        await restoreConfigSnapshot(snap);
+        if (awardsSelection === roundId) awardsSelection = null;
+        renderAwards();
+        showActionNotice(
+          "Reveal undone: snapshot record deleted, submissions " +
+          "are open again.");
+      });
     return true;
   } catch (err) { showActionError(err); return false; }
 }
@@ -5001,17 +5091,24 @@ const piEnd = () => withConsoleAction("End PI competition", async () => {
       "cannot discard it; void the record from Awards instead."));
     return;
   }
-  if (to === "locked" && !await confirmDialog(
-      "Abort the PI competition without recording submissions?")) return;
+  const snap = captureConfigSnapshot();
   clearActionError();
   try {
-    await piTransition(to, to === "locked"
+    const ok = await piTransition(to, to === "locked"
       ? { activeActivity: null, roundId: null, startAt: null, armId: null,
           competitorKc: null, competitorTauI: null, competitorName: null,
           finalBoss: false, endKind: "aborted" }
       : { competitorKc: null, competitorTauI: null,
           competitorName: null, finalBoss: false,
           endKind: "finished" });
+    if (ok) {
+      showUndoBar(
+        to === "locked"
+          ? "PI competition aborted without recording submissions."
+          : "PI competition ended.",
+        async () => { await restoreConfigSnapshot(snap);
+          showActionNotice("PI competition restored (Undo)."); });
+    }
   } catch (err) { showActionError(err); }
 });
 // Arm one instructor stage. Fresh (locked/ended/other activity
@@ -5191,9 +5288,9 @@ async function armActivityInner(id) {
   // console reloaded mid-standby (local config still empty, Arm
   // enabled) overwrote the armed round with a new armId and
   // re-navigated the class, and an unknown-activity config was
-  // overwritten with no recovery confirm. Local state refuses
+  // overwritten with no recovery prompt. Local state refuses
   // immediately; the fresh re-read below is authoritative when
-  // local state is empty/stale. Recovery is Disarm (confirming
+  // local state is empty/stale. Recovery is Disarm (naming
   // for unknown rounds), then Arm.
   const localUnknown = configUnknownRound();
   if (["armed", "countdown", "running", ...PI_PHASES].includes(roundState()) ||
@@ -5264,7 +5361,7 @@ async function startHeatInner(id) {
   const heat = selectedHeat.get(id) ?? 1;
   const expectedArmId = config.armId || null;
   const heatLabel = a?.heats.find((h) => h.n === heat)?.label || `Round ${heat}`;
-  // Start warnings (user 2026-12-28): no confirmation modal — Start
+  // Start warnings (user 2026-12-28): no two-step prompt — Start
   // starts. Warnings are collected and shown as a non-blocking
   // notice once the start is under way; hard guards above and the
   // multi-window fresh-config re-read below still apply.
@@ -5424,30 +5521,16 @@ async function disarmActivityInner(id, opts = {}) {
   if (PROJECTOR || disarmInFlight || !id || config.activeActivity !== id ||
       pendingSnapshot) return;
   stopDrainSound();
-  // Recovery disarm confirms first (rounds 14/24 — leftover,
-  // unknown activity/heat, and registry-failure fallback alike):
-  // it can clear a LIVE round from any state, so one misclick must
-  // not end the round class-wide unnamed. Declining is a no-op —
-  // config, leftover hold, and banner stay exactly as they were,
-  // cleared only on a confirmed, successful action.
-  const captured = opts.confirmRecovery ? captureConfigIdentity() : null;
+  // MT-003: disarm executes immediately (recovery disarm too: it
+  // can clear a LIVE round from any state) and offers Undo. The
+  // snapshot is captured first; Undo of a live round returns the
+  // activity to ARMED (see armedUndoPatch), Undo of an armed or
+  // ended round restores the exact prior config.
+  const captured = opts.recovery ? captureConfigIdentity() : null;
   const capturedHeat = config.heat ?? null;
-  if (opts.confirmRecovery) {
-    const st = roundState();
-    const live = ["countdown", "running", ...PI_PHASES].includes(st);
-    if (!await confirmDialog(
-        `Recovery Disarm ${activityLabel(id)} Round ${config.heat ?? "—"} ` +
-        `(${st}${config.roundId ? `, round ${config.roundId}` : ""}) ` +
-        `and clear the round config? ` +
-        (live
-          ? "This ends the live round class-wide immediately with " +
-            "NO snapshot and NO results recorded for it. "
-          : "No snapshot or results will be recorded for the " +
-            "current round. ") +
-        "Students return to the hub; config becomes locked with " +
-        "no active activity. Already-recorded results are not " +
-        "deleted.")) return;
-  }
+  const snap = captureConfigSnapshot();
+  const wasLive = ["countdown", "running", ...PI_PHASES]
+    .includes(roundState());
   const disarmRoundId = config.roundId;
   disarmInFlight = true;
   clearTimeout(runningTimer);
@@ -5459,11 +5542,10 @@ async function disarmActivityInner(id, opts = {}) {
         fresh.activeActivity === id &&
         // Recovery disarm (unknown activity/heat, registry failure)
         // clears config from ANY state at decision time; the
-        // ordinary row disarm stays armed/ended only. A confirmed
-        // recovery disarm still refuses if the round moved on
-        // under its dialog — the consequence it named (activity/
-        // heat/state/round) must be the one it clears.
-        (opts.confirmRecovery
+        // ordinary row disarm stays armed/ended only. It still
+        // refuses if the round moved on since the click — the
+        // state it named must be the one it clears.
+        (opts.recovery
           ? freshState(fresh) === captured.roundState &&
             (fresh.roundId || null) === captured.roundId &&
             (fresh.heat ?? null) === capturedHeat
@@ -5482,6 +5564,24 @@ async function disarmActivityInner(id, opts = {}) {
       endKind: "disarmed" });
     if (leftoverHold === disarmRoundId) leftoverHold = null;
     hideLeftoverBanner();
+    showUndoBar(
+      `Disarmed ${activityLabel(id)} Round ${snap.heat ?? "—"} ` +
+      `(${snap.roundState}). Students return to the hub; config ` +
+      `is locked with no active activity. Already-recorded ` +
+      `results are not deleted.` +
+      (wasLive
+        ? " Undo returns the activity to ARMED so it can be " +
+          "started again; it cannot resume the live round."
+        : ""),
+      async () => {
+        if (wasLive && !PI_PHASES.includes(snap.roundState)) {
+          await writeConfig(armedUndoPatch(snap));
+          updateActivityStates(); render();
+        } else {
+          await restoreConfigSnapshot(snap);
+        }
+        showActionNotice("Disarm undone.");
+      });
   } catch (err) { showActionError(err); }
   disarmInFlight = false;
   updateActivityStates();
@@ -5496,7 +5596,7 @@ async function abortHeatInner(id) {
   stopDrainSound();
   // Round 21: name what is being discarded — elapsed/remaining and
   // how many students are in the heat — so a misclick beside End
-  // at 84 s of an 85 s heat cannot be reflexively confirmed blind.
+  // at 84 s of an 85 s heat cannot be reflexively approved blind.
   const duration = heatDuration(id, config.heat);
   const elapsed = Number.isFinite(+config.startAt)
     ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
@@ -5523,12 +5623,9 @@ async function abortHeatInner(id) {
       ["COUNTDOWN", "RUNNING", "FINISHED", "OVERFLOW"]
         .includes(s.data?.status);
   }).length;
-  if (!await confirmDialog(`Abort ${activityLabel(id)} Round ${config.heat} ` +
-      `(${clockText}; ${participants} student(s) reporting in this round) ` +
-      "WITHOUT recording results? Students return to the hub and " +
-      "this round leaves no record.")) return;
+  const snap = captureConfigSnapshot();
   const abortRoundId = config.roundId;
-  // Round 18: a dialog held across the buzzer must not discard a
+  // Round 18: an abort at/after the buzzer must not discard a
   // completed heat. Past duration, Abort is refused — End (or the
   // auto-end) snapshots the finished heat instead. Checked here on
   // local config (covers test mode) and again on the fresh re-read
@@ -5574,10 +5671,22 @@ async function abortHeatInner(id) {
       finalBoss: false,
       competitorKc: null, competitorTauI: null, competitorName: null,
       endKind: "aborted" });
-    // Hold/banner clear only on the confirmed, successful action
-    // (round 14): a failed write leaves both for a retry.
+    // Hold/banner clear only on the successful action (round
+    // 14): a failed write leaves both for a retry.
     if (leftoverHold === heldRoundId) leftoverHold = null;
     hideLeftoverBanner();
+    showUndoBar(
+      `Aborted ${activityLabel(id)} Round ${snap.heat} ` +
+      `(${clockText}; ${participants} student(s) were reporting) ` +
+      `WITHOUT recording results. Students return to the hub ` +
+      `and this round leaves no record. Undo returns the ` +
+      `activity to ARMED so it can be started again; it cannot ` +
+      `resume the live round.`,
+      async () => {
+        await writeConfig(armedUndoPatch(snap));
+        updateActivityStates(); render();
+        showActionNotice("Abort undone: activity is armed again.");
+      });
   } catch (err) { showActionError(err); }
   endInFlight = false;
   updateActivityStates();
@@ -7089,32 +7198,10 @@ function syncLeftoverBanner() {
 }
 
 async function endHeat(id, opts = {}) {
-  // Modal-freeze deferral (round 17): a native confirm dialog held
-  // across the buzzer froze timers and Firebase callbacks, so final
-  // reports are still queued when it closes. Auto-end must not
-  // snapshot in that window — defer until 5 s after the dialog
-  // closed so the queued reports land first. Only a dialog that
-  // closed at/after the buzzer (startAt + duration) counts; one
-  // closed earlier left the reports time to arrive. Manual End is
-  // the teacher's explicit choice and is never deferred.
-  if (opts.auto && lastConfirmClosedAt) {
-    const duration = heatDuration(id, config.heat);
-    const buzzerAt = duration !== null && Number.isFinite(+config.startAt)
-      ? +config.startAt - serverOffset + duration * 1000 : null;
-    const deferUntil = lastConfirmClosedAt + 5000;
-    if (buzzerAt !== null && lastConfirmClosedAt >= buzzerAt &&
-        Date.now() < deferUntil) {
-      clearTimeout(autoEndTimer);
-      autoEndTimer = setTimeout(() => {
-        if (isLiveRound(id) && !pendingSnapshot) endHeat(id, { auto: true });
-      }, deferUntil - Date.now());
-      return;
-    }
-  }
   // Serialized with every other console action (round 11): a manual
-  // End under an open Void/Reset dialog, or auto-end firing while
-  // the teacher is mid-Abort, must not interleave writes. Auto-end
-  // waits quietly and retries; a manual End says why it refused.
+  // End racing a Void/Reset, or auto-end firing while the teacher
+  // is mid-Abort, must not interleave writes. Auto-end waits
+  // quietly and retries; a manual End says why it refused.
   if (!beginConsoleAction("End round", { quiet: !!opts.auto })) {
     if (opts.auto) {
       clearTimeout(autoEndTimer);
@@ -7137,8 +7224,9 @@ async function endHeat(id, opts = {}) {
 async function endHeatInner(id, opts = {}) {
   if (PROJECTOR || !isLiveRound(id) || pendingSnapshot || endInFlight) return;
   stopDrainSound();   // game over: cut drips now, not next tick
-  // Round 25: a declined auto-end confirm is final for the round
-  // (banner + manual End instead of a repeating modal).
+  // Round 25: a cancelled staged auto-end is final for the round
+  // (banner + manual End instead of repeating prompts).
+  const snap = captureConfigSnapshot();
   if (opts.auto && autoEndDeclinedRound === config.roundId) return;
   const duration = heatDuration(id, config.heat);
   const elapsed = Number.isFinite(+config.startAt)
@@ -7151,19 +7239,12 @@ async function endHeatInner(id, opts = {}) {
   // clock there is no evidence the heat never started, so End
   // falls through to a partial snapshot below.
   if (roundState() === "countdown" && elapsed !== null && elapsed < 0) {
-      if (!opts.auto && !await confirmDialog(
-          "Cancel the countdown? The round has not started; no results " +
-          "are recorded and the activity stays armed.")) return;
-      // Recompute at confirm time (round 9): the dialog may have
-      // spanned startAt — cancelling then would erase a heat that
-      // has in fact started on student screens. Refuse and let the
-      // teacher End/Abort the running heat explicitly.
       const elapsedNow = Number.isFinite(+config.startAt)
         ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
       if (elapsedNow !== null && elapsedNow >= 0) {
         showActionError(localRefusal(
-          "the round clock started while the cancel dialog was open — " +
-          "countdown NOT cancelled; use End round or Abort"));
+          "the round clock has already started — countdown NOT " +
+          "cancelled; use End round or Abort"));
         updateActivityStates();
         return;
       }
@@ -7184,6 +7265,16 @@ async function endHeatInner(id, opts = {}) {
         await writeConfig({ roundState: "armed", roundId: null,
           startAt: null, stepDelay: null, disturbances: null,
           finalBoss: false, endKind: null });
+        showUndoBar(
+          "Countdown cancelled. The round had not started; no " +
+          "results are recorded and the activity stays armed. " +
+          "Undo restarts a fresh 5-second countdown.",
+          async () => {
+            await writeConfig({ ...snap, roundState: "countdown",
+              startAt: Date.now() + serverOffset + 5000 });
+            updateActivityStates(); render();
+            showActionNotice("Countdown restarted (Undo).");
+          });
       } catch (err) { showActionError(err); }
       endInFlight = false;
       updateActivityStates();
@@ -7218,7 +7309,8 @@ async function endHeatInner(id, opts = {}) {
     ({ record, participants, excluded, incomplete } =
       buildSnapshot(id, { partial: false }));
   }
-  if (!opts.confirmed) {
+  let endHeatNotes = [];
+  if (!opts.stagedApproved) {
     const notes = [];
     if (isStepTestEnd) {
       notes.push("Step test is unscored: ending records the " +
@@ -7255,9 +7347,9 @@ async function endHeatInner(id, opts = {}) {
         "students are INCOMPLETE (majority) — they earn no awards " +
         "or standings points. Waiting may let final reports land.");
     }
-    // Counts first (round 7): the teacher sees how many rows will
-    // be INCOMPLETE (in the record, no awards/standings) and how
-    // many are excluded entirely, before confirming.
+    // Counts first (round 7): how many rows will be INCOMPLETE
+    // (in the record, no awards/standings) and how many are
+    // excluded entirely.
     notes.push(`Snapshot: ${participants} student(s), ` +
       `${incomplete} INCOMPLETE, ${excluded.length} excluded.`);
     if (excluded.length) {
@@ -7265,52 +7357,49 @@ async function endHeatInner(id, opts = {}) {
         excluded.map((e) => `${e.name} (${e.reason})`).join(", "));
     }
     const verb = opts.auto ? "Auto-end" : "End";
-    // A normal auto-end needs no dialog; empty/depleted/partial
-    // and INCOMPLETE-majority records do (round 9).
-    const needsConfirm = !opts.auto || early || participants === 0 ||
+    // MT-003: a manual End executes immediately and offers Undo
+    // (below, after the snapshot lands). A depleted/partial/
+    // empty/INCOMPLETE-majority AUTO-end is staged instead: it
+    // waits in the bar with Cancel, because nobody clicked it.
+    // Cancelling is final for the round (round 25 banner +
+    // manual End); letting it run snapshots exactly as before.
+    const needsStaging = opts.auto && (early || participants === 0 ||
       incompleteMajority ||
-      (roster.size >= 4 && participants * 2 < roster.size);
-    if (needsConfirm && !await confirmDialog(`${verb} ${activityLabel(id)} Round ${config.heat} now? ` +
-        `Results${early ? " (partial)" : " and awards"} are snapshotted ` +
-        `for ${participants} student(s) and students return to the hub.` +
-        (notes.length ? `\n\n${notes.join("\n\n")}` : ""))) {
-      // Declining an auto-end confirm (round 25): do NOT
-      // reschedule the modal — it used to re-prompt every 30 s
-      // indefinitely. Remember the decline for this round, show
-      // the banner, and leave ending to manual End. A manual End
-      // declined after that re-shows the banner.
-      if (opts.auto) {
-        autoEndDeclinedRound = config.roundId;
+      (roster.size >= 4 && participants * 2 < roster.size));
+    if (needsStaging) {
+      const decline = () => {
+        autoEndDeclinedRound = snap.roundId;
         autoEndDeclinedActivity = id;
         persistAutoEndDeclined();
         clearTimeout(autoEndTimer);
         showAutoEndDeclinedBanner(id, notes[0] || "");
-      } else if (autoEndDeclinedRound === config.roundId) {
-        showAutoEndDeclinedBanner(id, notes[0] || "");
-      }
+      };
+      showStagedBar(
+        `Auto-end ${activityLabel(id)} Round ${config.heat} now? ` +
+        `Results${early ? " (partial)" : " and awards"} will be ` +
+        `snapshotted for ${participants} student(s) and students ` +
+        `return to the hub.` +
+        (notes.length ? `\n\n${notes.join("\n\n")}` : ""),
+        20000,
+        () => { endHeat(id, { auto: true, stagedApproved: true }); },
+        { actionLabel: "End now", onCancel: decline,
+          onReplace: decline });
       return;
     }
+    endHeatNotes = notes;
   }
   endInFlight = true;   // double-End guard (button + auto-end race)
   updateActivityStates();
   clearActionError();
   try {
-  // Wait ~1.5 s after the confirm dialog closed before rebuilding
-  // (round 19): the native dialog froze Firebase callbacks, so
-  // final FINISHED/OVERFLOW reports that arrived during it are
-  // still queued behind the modal at confirm time. Rebuilding
-  // synchronously recorded stale RUNNING rows as INCOMPLETE.
-  // Covers manual End and auto-end's empty/depleted/partial
-  // confirm alike (both pass through here); a normal auto-end
-  // with no recent dialog waits nothing. endInFlight is already
-  // set, so the wait cannot double-End.
+  // Short settle so final reports already in flight land before
+  // the rebuild (round 19). endInFlight is already set, so the
+  // wait cannot double-End.
   await waitForQueuedReports();
-  // Recompute elapsed/early at confirm time (round 9): a dialog
-  // opened in the final seconds and confirmed after the buzzer
-  // must not record a PARTIAL heat that in fact ran full duration
-  // (and vice versa if startAt moved). Rebuild AFTER the confirm
-  // too: reports landing while the dialog was open (final
-  // FINISHED states, late overflow) belong in the record.
+  // Recompute elapsed/early now (round 9): a heat that ran full
+  // duration during the settle must not record PARTIAL (and vice
+  // versa if startAt moved). Reports landing during the settle
+  // (final FINISHED states, late overflow) belong in the record.
   const elapsedAfter = Number.isFinite(+config.startAt)
     ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
   let earlyAfter = duration === null || elapsedAfter === null ||
@@ -7322,9 +7411,9 @@ async function endHeatInner(id, opts = {}) {
     snapAfter = buildSnapshot(id, { partial: false });
   }
   record = snapAfter.record;
-  // Re-read guard (round 6): the confirm dialog is a long window —
-  // if another window ended/aborted/replaced this round meanwhile,
-  // abort instead of snapshotting over its state.
+  // Re-read guard (round 6): if another window ended/aborted/
+  // replaced this round meanwhile, abort instead of snapshotting
+  // over its state.
   const endRoundId = config.roundId;
   const endFresh = await configStillMatches("End", (fresh) =>
       fresh.activeActivity === id &&
@@ -7344,6 +7433,25 @@ async function endHeatInner(id, opts = {}) {
   setPendingSnapshot({ roundId, record, roomEpoch: pendingEpoch });
   updateActivityStates();
   await finishEnd(roundId, record);
+  if (!pendingSnapshot) {
+    showUndoBar(
+      `Ended ${activityLabel(id)} Round ${snap.heat}: results` +
+      `${record.partial ? " (partial)" : " and awards"} ` +
+      `snapshotted; students return to the hub.` +
+      (endHeatNotes.length
+        ? `\n\n${endHeatNotes.join("\n\n")}` : "") +
+      ` Undo deletes the snapshot record and returns the ` +
+      `activity to ARMED so it can be started again; it cannot ` +
+      `resume the live round.`,
+      async () => {
+        await deleteResultsRecord(roundId);
+        await writeConfig(armedUndoPatch(snap));
+        if (awardsSelection === roundId) awardsSelection = null;
+        updateActivityStates(); renderAwards(); render();
+        showActionNotice(
+          "End undone: snapshot record deleted, activity armed.");
+      });
+  }
   } catch (err) {
     // Round 10: the config re-read (timedGet) sits between setting
     // endInFlight and persisting the pending snapshot; its timeout
@@ -7352,7 +7460,7 @@ async function endHeatInner(id, opts = {}) {
     // failure here surfaces, the guard resets in finally, and an
     // auto-end that failed BEFORE a pending snapshot existed
     // re-arms itself (a pending snapshot instead stays for the
-    // teacher's retry/void, which rebuilds/confirms deliberately).
+    // teacher's retry/void, which rebuilds deliberately).
     showActionError(err);
     if (opts.auto && !pendingSnapshot && isLiveRound(id)) {
       clearTimeout(autoEndTimer);
@@ -7395,6 +7503,7 @@ function rejudgeKeptRunning(kept, freshStudents, duration) {
 const retrySnapshot = () => withConsoleAction("Retry snapshot", retrySnapshotInner);
 async function retrySnapshotInner() {
   if (PROJECTOR || !pendingSnapshot || endInFlight) return;
+  let retryShrinkUndo = null;
   endInFlight = true;
   clearActionError();
   try {
@@ -7406,7 +7515,7 @@ async function retrySnapshotInner() {
     }
     // Already recorded by another console = success (round 9):
     // discharge pending without rebuilding or asking shrink
-    // confirms about a record that already stands.
+    // asks about a record that already stands.
     if (await snapshotAlreadyRecorded(pendingSnapshot.roundId) &&
         !(config.roundId === pendingSnapshot.roundId &&
           (["countdown", "running"].includes(roundState()) ||
@@ -7464,16 +7573,17 @@ async function retrySnapshotInner() {
       const { record } = snapRetry;
       // Shrink guard (round 6): a rebuild with FEWER students than
       // the pending record (reports aged out, roster changed) must
-      // be confirmed — silently recording a depleted heat loses
-      // students the first attempt had. Declining keeps the
-      // original pending record and retries that.
+      // never silently replace it — recording a depleted heat
+      // loses students the first attempt had. MT-003: the
+      // original pending record is kept and retried immediately;
+      // Undo afterwards swaps in the rebuilt record instead.
       // Status-shrink guard (round 19): count alone missed a
       // finisher demoting to INCOMPLETE on retry (promoted fresh
       // RUNNING is not latch-protected; tab closed, report aged
       // out) while another row kept the count unchanged — awards
       // and standings vanished silently. Any FINISHED/OVERFLOW
       // row in the pending record that rebuilds as a lesser
-      // status (or disappears) needs the same confirm.
+      // status (or disappears) needs the same guard.
       const beforeStudents = pendingSnapshot.record.students || {};
       const afterStudents = record.students || {};
       const before = Object.keys(beforeStudents).length;
@@ -7497,15 +7607,16 @@ async function retrySnapshotInner() {
           `may have aged out; demoted students lose awards and ` +
           `standings points)`);
       }
-      const shrinkDeclined = shrinkNotes.length > 0 && !await confirmDialog(
-          `Rebuilding the snapshot now records ${shrinkNotes.join("; ")}.` +
-          `\n\nOK records the rebuilt snapshot; Cancel retries ` +
-          `the original ${before}-student record instead.`);
-      // Recompute elapsed/early AFTER any confirm (rounds 9/12):
-      // the dialog may have spanned the heat's end, in which case
-      // a record built as partial before it is no longer partial.
-      // early2 honours the all-terminal carve-out too (round 25),
-      // judged on a fresh snapshot after any confirm.
+      const shrinkDeclined = shrinkNotes.length > 0;
+      if (shrinkDeclined) {
+        retryShrinkUndo = {
+          roundId: pendingSnapshot.roundId, rebuilt: record,
+          notes: shrinkNotes, before };
+      }
+      // Recompute elapsed/early now (rounds 9/12): a record built
+      // as partial before the heat clock ran out is no longer
+      // partial. early2 honours the all-terminal carve-out too
+      // (round 25), judged on a fresh snapshot.
       const early2 = (() => {
         if (!isEarly()) return false;
         if (duration === null || elapsedNow() === null) return true;
@@ -7562,6 +7673,21 @@ async function retrySnapshotInner() {
       updateActivityStates();
     }
     await finishEnd(pendingSnapshot.roundId, pendingSnapshot.record);
+    if (retryShrinkUndo && !pendingSnapshot) {
+      const swap = retryShrinkUndo;
+      showUndoBar(
+        `Snapshot recorded from the original ${swap.before}-` +
+        `student pending record, because rebuilding now would ` +
+        `record ${swap.notes.join("; ")}. Undo replaces it ` +
+        `with the rebuilt record instead.`,
+        async () => {
+          await deleteResultsRecord(swap.roundId);
+          await writeResultsRecord(swap.roundId, swap.rebuilt);
+          awardsSelection = swap.roundId;
+          renderAwards(); updateActivityStates();
+          showActionNotice("Rebuilt snapshot record swapped in (Undo).");
+        });
+    }
   } catch (err) {
     showActionError(err);
   }
@@ -7575,6 +7701,16 @@ async function retrySnapshotInner() {
 // console) otherwise survives the void and keeps counting in
 // standings/awards. Rules allow teacher delete of a results record
 // (newData absent) while forbidding overwrite.
+async function writeResultsRecord(roundId, rec) {
+  const { roundId: _drop, ...payload } = rec || {};
+  if (TEST) {
+    resultsRecords.set(roundId, { ...payload });
+    return;
+  }
+  await timedUpdate(`rooms/${room}/results`,
+    { [roundId]: payload }, "Restore round");
+  resultsRecords.set(roundId, { ...payload });
+}
 async function deleteResultsRecord(roundId) {
   if (TEST) {
     resultsRecords.delete(roundId);
@@ -7582,7 +7718,7 @@ async function deleteResultsRecord(roundId) {
   }
   await timedUpdate(`rooms/${room}/results`, { [roundId]: null },
     "Void round");
-  resultsRecords.delete(roundId);   // listener confirms
+  resultsRecords.delete(roundId);   // listener verifies
 }
 
 // Abort/void a pending snapshot: discard the results, end the heat,
@@ -7597,8 +7733,8 @@ async function abortSnapshotInner() {
     (!config.roundId &&
      ["countdown", "running"].includes(roundState())));
   // Round 21: name the round and what it holds — activity/heat,
-  // student count, winner, whether a record already landed — so
-  // Void beside Retry is never confirmed blind.
+  // student count, winner, whether a record already landed — in
+  // the Undo bar, so Void beside Retry is never blind.
   const pendingRec = pendingSnapshot.record || {};
   const pendingCount = Object.keys(pendingRec.students || {}).length;
   const pendingWinner = pendingRec.awards?.winner?.name;
@@ -7609,25 +7745,18 @@ async function abortSnapshotInner() {
     `${pendingRec.partial ? ", PARTIAL" : ""}` +
     (resultsRecords.has(pendingId)
       ? "; a results record for this round HAS already landed " +
-        "and will be deleted"
-      : "; no results record for this round has landed yet");
-  if (!await confirmDialog(mismatch
-      ? `Discard the pending snapshot (${pendingWhat})? It ` +
-        `does not match the current round state ` +
-        `(${roundState()}${config.roundId ? `, round ${config.roundId}` : ""}), ` +
-        `so config is untouched — but any results record that ` +
-        `already landed for round ${pendingId} is deleted.`
-      : `Void this round (${pendingWhat})? Its results are ` +
-        "discarded — any record that already landed is deleted — " +
-        "the round ends, and re-arming unblocks.")) return;
+        "and was deleted"
+      : "; no results record for this round had landed");
+  const savedPending = pendingSnapshot;
+  const savedRecord = resultsRecords.get(pendingId) || null;
+  const snap = captureConfigSnapshot();
   endInFlight = true;
   clearActionError();
   try {
-    // Round 18: re-read config after the confirm. If another
-    // console moved the round on while the dialog was open (e.g.
-    // snapshot landed, next heat started), refuse entirely —
-    // neither overwrite the live config nor delete the recorded
-    // results on a stale decision.
+    // Round 18: re-read config first. If another console moved
+    // the round on (e.g. snapshot landed, next heat started),
+    // refuse entirely — neither overwrite the live config nor
+    // delete the recorded results on a stale decision.
     if (!await freshConfigAfterDialog("Void pending snapshot", captured)) {
       endInFlight = false;
       updateActivityStates();
@@ -7664,6 +7793,22 @@ async function abortSnapshotInner() {
     // (mismatch void), its auto-end was blocked by this pending
     // snapshot and must re-arm now.
     rearmRoundTimers();
+    showUndoBar(
+      mismatch
+        ? `Discarded the pending snapshot (${pendingWhat}). It ` +
+          `did not match the current round state, so config was ` +
+          `untouched.`
+        : `Voided this round (${pendingWhat}). Its results are ` +
+          `discarded, the round ended, and re-arming unblocks.`,
+      async () => {
+        if (savedRecord)
+          await writeResultsRecord(pendingId, savedRecord);
+        if (!mismatch) await restoreConfigSnapshot(snap);
+        setPendingSnapshot(savedPending);
+        rearmRoundTimers();
+        updateActivityStates(); renderAwards();
+        showActionNotice("Void undone: pending snapshot restored.");
+      });
   } catch (err) { showActionError(err); }
   endInFlight = false;
   updateActivityStates();
@@ -7696,18 +7841,16 @@ async function voidRecordInner(roundId) {
         ? "It is superseded by a later run; voiding it does not " +
           "change standings unless that later run is also voided."
         : "Standings recompute without it.";
-  if (!await confirmDialog(`Void ${activityLabel(rec.activity)} ` +
-      `${rec.activity === "pi-tuning" ? "experiment competition" : `Round ${rec.heat}`} \u2014 ` +
-      `run ${roundId}, ended ${when}, ${nStudents} student(s)` +
-      `${winnerName ? `, winner ${winnerName}` : ""}` +
-      `${rec.partial ? ", PARTIAL" : ""}? ` +
-      `The record is deleted. ${warn}`)) return;
+  const savedRec = { ...rec };
+  const savedPending = pendingSnapshot?.roundId === roundId
+    ? pendingSnapshot : null;
+  const snap = captureConfigSnapshot();
   clearActionError();
   try {
-    // Round 18: re-read config after the confirm; if the round
-    // moved on while the dialog was open, refuse — the winner/
-    // superseded warning just confirmed may no longer describe
-    // the record, and clearing config could kill a live heat.
+    // Round 18: re-read config first; if the round moved on,
+    // refuse — the winner/superseded warning may no longer
+    // describe the record, and clearing config could kill a
+    // live heat.
     const fresh = await freshConfigAfterDialog("Void recorded round",
       captured);
     if (!fresh) return;
@@ -7738,6 +7881,22 @@ async function voidRecordInner(roundId) {
     if (awardsSelection === roundId) awardsSelection = null;
     renderAwards();
     updateActivityStates();   // completed-heat marks
+    showUndoBar(
+      `Voided ${activityLabel(rec.activity)} ` +
+      `${rec.activity === "pi-tuning" ? "experiment competition" : `Round ${rec.heat}`} — ` +
+      `run ${roundId}, ended ${when}, ${nStudents} student(s)` +
+      `${winnerName ? `, winner ${winnerName}` : ""}` +
+      `${rec.partial ? ", PARTIAL" : ""}. The record is ` +
+      `deleted. ${warn}`,
+      async () => {
+        await writeResultsRecord(roundId, savedRec);
+        if (snap.roundId === roundId)
+          await restoreConfigSnapshot(snap);
+        if (savedPending) setPendingSnapshot(savedPending);
+        awardsSelection = roundId;
+        renderAwards(); updateActivityStates();
+        showActionNotice("Void undone: record restored.");
+      });
   } catch (err) { showActionError(err); }
 }
 
@@ -7853,7 +8012,7 @@ function renderAwards() {
       tools.appendChild(note);
     }
     restoreFocus();
-    if (wallView()) queueMicrotask(() => autoFitZoom());
+    queueMicrotask(() => autoFitZoom());
     return;
   }
   if (awardsSelection !== "standings" &&
@@ -8002,13 +8161,13 @@ function renderAwards() {
   if (awardsSelection === "standings") {
     body.appendChild(standingsEl(records));
     restoreFocus();
-    if (wallView()) queueMicrotask(() => autoFitZoom());
+    queueMicrotask(() => autoFitZoom());
     return;
   }
   const rec = records.find((r) => r.roundId === awardsSelection);
   body.appendChild(awardsEl(rec));
   restoreFocus();
-  if (wallView()) queueMicrotask(() => autoFitZoom());
+  queueMicrotask(() => autoFitZoom());
 }
 
 // Make an awards card/row open that student's detail (all recorded
@@ -9304,11 +9463,7 @@ async function exportResults(format = "json") {
   }
   const pending = pendingExportEntry();
   const recordCount = Object.keys(payload).length;
-  if (!recordCount && !pending &&
-      !await confirmDialog("No results records were found for this room " +
-        "— the export would be an empty file. Export anyway?")) {
-    return;
-  }
+  const emptyExport = !recordCount && !pending;
   if (pending) payload._pendingSnapshot = pending;
   let blob, filename;
   if (format === "csv") {
@@ -9334,6 +9489,11 @@ async function exportResults(format = "json") {
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  if (emptyExport) {
+    showUndoBar(
+      "Exported an empty file: no results records were found " +
+      "for this room.", null);
+  }
   } catch (err) {
     // A failed fresh read downloads nothing and says so; never
     // fall back to serializing the possibly-stale local map.
@@ -9595,17 +9755,19 @@ function clearActionError() {
   el.textContent = "";
 }
 
-// Guard: Reset / Sign out / Delete / Open joining during a live
-// heat or with a pending snapshot need an explicit confirm naming
-// the consequence. Returns true when the action may proceed.
-async function confirmDuringHeat(action, consequence) {
-  const live = ["countdown", "running", ...PI_PHASES].includes(roundState());
-  if (!live && !pendingSnapshot) return true;
+// MT-003: actions during a live heat or with a pending snapshot
+// execute immediately; this names the context and consequence in
+// the Undo/staged bar instead of gating on a two-step prompt.
+function heatContextNote(action, consequence) {
+  const live = ["countdown", "running", ...PI_PHASES]
+    .includes(roundState());
+  if (!live && !pendingSnapshot) return "";
   const what = pendingSnapshot
     ? "a results snapshot is pending (not yet recorded)"
-    : `a round is ${roundState()} (${activityLabel(config.activeActivity)} ` +
+    : `a round is ${roundState()} ` +
+      `(${activityLabel(config.activeActivity)} ` +
       `Round ${config.heat ?? "—"})`;
-  return await confirmDialog(`${action} while ${what}?\n${consequence}`);
+  return ` ${action} while ${what}: ${consequence}`;
 }
 
 const setJoining = (mode, admitSlots) => withConsoleAction("Joining change", () => setJoiningInner(mode, admitSlots));
@@ -9635,14 +9797,42 @@ async function setJoiningInner(mode, admitSlots = 0) {
       `Delete stale registrations first.`));
     return;
   }
-  if (mode !== "closed" && !await confirmDuringHeat(
-      mode === "open" ? "Open joining" : "Admit one student",
-      "New registrations during a round join the schedule late " +
-      "(retroactive error charge, award-ineligible after 10 s) and " +
-      "change the roster the snapshot will use.")) return;
+  const priorJoining = config.joining || "closed";
+  const priorSlots = config.admitSlots || 0;
+  const heatNote = mode !== "closed"
+    ? heatContextNote(
+        mode === "open" ? "Opened joining" : "Admitted one student",
+        "new registrations during a round join the schedule late " +
+        "(retroactive error charge, award-ineligible after 10 s) " +
+        "and change the roster the snapshot will use.")
+    : "";
+  const offerJoiningUndo = () => {
+    if (mode === priorJoining && admitSlots === priorSlots) return;
+    showUndoBar(
+      `Joining is now ${mode === "open" ? "open" :
+        mode === "admit-one" ? "admitting one student" : "closed"}.` +
+      heatNote +
+      (mode === "open"
+        ? " Undo restores the prior joining state; the room " +
+          "epoch advance is not undone."
+        : ""),
+      async () => {
+        if (TEST) {
+          config.joining = priorJoining;
+          config.admitSlots = priorSlots;
+          renderJoinState();
+        } else {
+          await timedUpdate(`rooms/${room}/config`,
+            { joining: priorJoining, admitSlots: priorSlots },
+            "Joining undo");
+        }
+        showActionNotice("Joining change undone.");
+      });
+  };
   if (TEST) {   // local only: move the pill, touch nothing else
     config.joining = mode; config.admitSlots = admitSlots;
     renderJoinState();
+    offerJoiningUndo();
     return;
   }
   clearActionError();
@@ -9659,6 +9849,7 @@ async function setJoiningInner(mode, admitSlots = 0) {
       patch.roomEpoch = nextEpoch(cfg);
     }
     await timedUpdate(`rooms/${room}/config`, patch, "Joining write");
+    offerJoiningUndo();
   } catch (err) { showActionError(err); }
 }
 document.getElementById("openBtn").onclick = () => setJoining("open");
@@ -9668,7 +9859,7 @@ document.getElementById("lockBtn").onclick = () => setJoining("closed", 0);
 // Round 32: recorded results are immutable snapshots (A17) —
 // deleting or renaming a roster entry never rewrites them, and a
 // pending snapshot may already have landed (Retry then discharges
-// the stored record unchanged). Both confirms must say so, with
+// the stored record unchanged). Both Undo bars must say so, with
 // the only remedies named: void the heat, or supersede it with a
 // scored re-run. Returns "" when nothing is recorded/pending for
 // this student, so ordinary roll-call edits stay one-click.
@@ -9712,47 +9903,60 @@ async function deleteStudentInner(uid) {
       "to finish before deleting"));
     return;
   }
-  if (!await confirmDuringHeat("Delete a student",
-      "Their reporting stops immediately and they cannot rejoin " +
-      "unless admitted. " +
-      (pendingSnapshot
-        ? "Deleting does NOT by itself remove them from the " +
-          "pending snapshot or any recorded results."
-        : "They will be excluded from this round's snapshot."))) return;
+  const heatNote = heatContextNote("Deleted a student",
+    "their reporting stops immediately and they cannot rejoin " +
+    "unless admitted. " +
+    (pendingSnapshot
+      ? "Deleting does NOT by itself remove them from the " +
+        "pending snapshot or any recorded results."
+      : "They will be excluded from the snapshot of this round."));
   if (TEST) {   // local only: remove the fake student and re-render
     const r = roster.get(uid);
     if (!r) return;
-    if (!await confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
-                 `Their reporting stops immediately and they cannot rejoin unless you admit them.` +
-                 recordedResultsNote(uid, "Deleting"))) return;
+    const saved = { roster: { ...r },
+      student: students.get(uid) || null,
+      history: history[uid] || null,
+      spark: sparkChoice.get(uid) || null,
+      note: recordedResultsNote(uid, "Deleting") };
     roster.delete(uid); students.delete(uid);
     delete history[uid]; sparkChoice.delete(uid);
     render();
+    showUndoBar(
+      `Deleted “${r.name}” (${displayCode(r.code)}) from the ` +
+      `roster. Their reporting stops immediately and they ` +
+      `cannot rejoin unless you admit them.` + heatNote +
+      saved.note,
+      async () => {
+        roster.set(uid, saved.roster);
+        if (saved.student) students.set(uid, saved.student);
+        if (saved.history) history[uid] = saved.history;
+        if (saved.spark) sparkChoice.set(uid, saved.spark);
+        render();
+        showActionNotice(`Delete undone: ${r.name} is back.`);
+      });
     return;
   }
-  // Fresh server read, not the local map: the map is only as fresh
-  // as the last roster event in THIS window, and a rename committed
-  // from another window (or still in flight to this one) changes the
-  // binding paths. Deleting by a stale normalized name would orphan
-  // the live binding permanently.
-  let entry = null;
+  // Fresh server reads, not the local map: the map is only as
+  // fresh as the last roster event in THIS window, and a rename
+  // committed from another window changes the binding paths.
+  // Deleting by a stale normalized name would orphan the live
+  // binding permanently. The same reads snapshot everything Undo
+  // must restore (entry, bindings, report, history).
+  let entry = null, savedStudent = null, savedHistory = null;
   try {
-    const snap = await timedGet(`rooms/${room}/roster/${uid}`, "Roster read");
-    entry = snap.val();
+    const [rosterSnap, studentSnap, historySnap] = await Promise.all([
+      timedGet(`rooms/${room}/roster/${uid}`, "Roster read"),
+      timedGet(`rooms/${room}/students/${uid}`, "Report read"),
+      timedGet(`rooms/${room}/history/${uid}`, "History read")]);
+    entry = rosterSnap.val();
+    savedStudent = studentSnap.val();
+    savedHistory = historySnap.val();
   } catch (err) { showActionError(err); return; }
   if (!entry) { roster.delete(uid); render(); return; }
   const r = { uid, ...entry };
-  if (!await confirmDialog(`Delete “${r.name}” (${displayCode(r.code)}) from the roster?\n` +
-               `Their reporting stops immediately and they cannot rejoin unless you admit them.` +
-               recordedResultsNote(uid, "Deleting"))) return;
-  // The confirm dialog is the longest staleness window of all: read
-  // once more so the delete targets the bindings as they are now.
+  const note = recordedResultsNote(uid, "Deleting");
   let epoch = 0;
   try {
-    const snap = await timedGet(`rooms/${room}/roster/${uid}`, "Roster read");
-    const fresh = snap.val();
-    if (!fresh) { roster.delete(uid); render(); return; }
-    r.name = fresh.name; r.normalized = fresh.normalized; r.code = fresh.code;
     epoch = await freshRoomEpoch();   // round 50 epoch guard
   } catch (err) { showActionError(err); return; }
   clearActionError();
@@ -9769,18 +9973,40 @@ async function deleteStudentInner(uid) {
     delete history[r.uid]; sparkChoice.delete(r.uid);
     saveHistoryCache();
     render();
+    showUndoBar(
+      `Deleted “${r.name}” (${displayCode(r.code)}) from the ` +
+      `roster. Their reporting stops immediately and they ` +
+      `cannot rejoin unless you admit them.` + heatNote + note,
+      async () => {
+        const restoreEpoch = await freshRoomEpoch();
+        const paths = {
+          [`rooms/${room}/config/roomEpoch`]: restoreEpoch,
+          [`rooms/${room}/roster/${r.uid}`]: entry,
+          [`rooms/${room}/names/${r.normalized}`]: r.uid,
+          [`rooms/${room}/codes/${r.code}`]: r.uid,
+        };
+        if (savedStudent)
+          paths[`rooms/${room}/students/${r.uid}`] = savedStudent;
+        if (savedHistory)
+          paths[`rooms/${room}/history/${r.uid}`] = savedHistory;
+        await timedGuardedRootUpdate(paths, "Undo delete student");
+        roster.set(r.uid, entry);
+        if (savedStudent) students.set(r.uid, savedStudent);
+        render();
+        showActionNotice(`Delete undone: ${r.name} is back.`);
+      });
   } catch (err) { showActionError(err); }
 }
 
 // Rename (round 14): inline editor, NO console-action lock and no
-// native prompt()/alert(). A prompt blocked the whole page — the
+// native blocking dialogs. A prompt blocked the whole page — the
 // auto-end timer included — for as long as the teacher left it
 // open, and the lock then kept auto-end retrying behind the rename
 // write. Now the editor is ordinary DOM: auto-end proceeds while
 // it is open, and a rename save proceeds while auto-end runs (the
 // snapshot reads name/code from the roster map at build time, so
 // either ordering records a coherent name). Validation errors go
-// to the action-error line, never a modal.
+// to the action-error line, never a blocking dialog.
 function renameRow(uid) {
   return document.querySelector(`.roster-row[data-uid="${uid}"]`);
 }
@@ -9811,12 +10037,21 @@ async function saveRename(uid) {
     return;
   }
   const resultsNote = recordedResultsNote(uid, "Renaming");
-  if (resultsNote && !await confirmDialog(
-      `Rename \u201c${current.name}\u201d to \u201c${next}\u201d?` +
-      resultsNote)) return;
+  const priorName = current.name;
   renameSaving.add(uid);
   try {
-    if (await renameStudentInner(uid, next)) closeRenameEditor(uid);
+    if (await renameStudentInner(uid, next)) {
+      closeRenameEditor(uid);
+      showUndoBar(
+        `Renamed “${priorName}” to “${next}”.` + resultsNote,
+        async () => {
+          renameSaving.add(uid);
+          try {
+            if (await renameStudentInner(uid, priorName))
+              showActionNotice("Rename undone.");
+          } finally { renameSaving.delete(uid); }
+        });
+    }
   } finally {
     renameSaving.delete(uid);
   }
@@ -9880,7 +10115,7 @@ async function renameStudentInner(uid, next) {
       [`rooms/${room}/roster/${r.uid}/name`]: next,
       [`rooms/${room}/roster/${r.uid}/normalized`]: normalized,
     }, "Rename student");
-    // Reflect the rename locally at once; the roster event confirms it.
+    // Reflect the rename locally at once; the roster event verifies it.
     roster.set(r.uid, { ...entry, name: next, normalized });
     render();
     return true;
@@ -9889,7 +10124,7 @@ async function renameStudentInner(uid, next) {
 
 // Leftover live round on console load (A2): warn, and never
 // auto-snapshot an already-overdue round without the teacher's
-// explicit confirm — the class that ran it may be gone.
+// explicit adoption — the class that ran it may be gone.
 function checkLeftoverRound() {
   if (PROJECTOR || !registryLoaded) return;
   // Re-evaluate once the server offset lands (round 8): the first
@@ -9983,7 +10218,7 @@ function checkLeftoverRound() {
     snapBtn.textContent = "Snapshot & end now";
     gateButton(snapBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     snapBtn.onclick = () => {
-      if (bannerStillCurrent()) endHeat(id, { confirmed: false });
+      if (bannerStillCurrent()) endHeat(id, { stagedApproved: false });
     };
     const abortBtn = document.createElement("button");
     abortBtn.textContent = "Abort (no snapshot)";
@@ -9994,7 +10229,7 @@ function checkLeftoverRound() {
     gateButton(disarmBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     disarmBtn.onclick = () => {
       if (bannerStillCurrent())
-        disarmActivity(id, { recovery: true, confirmRecovery: true });
+        disarmActivity(id, { recovery: true });
     };
     banner.append(snapBtn, abortBtn, disarmBtn);
   } else {
@@ -10013,32 +10248,54 @@ function checkLeftoverRound() {
       snapBtn.textContent = "Snapshot & end now";
       gateButton(snapBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       snapBtn.onclick = () => {
-      if (bannerStillCurrent()) endHeat(id, { confirmed: false });
+      if (bannerStillCurrent()) endHeat(id, { stagedApproved: false });
     };
       const abortBtn = document.createElement("button");
       abortBtn.textContent = "Abort (no snapshot)";
       gateButton(abortBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       abortBtn.onclick = () => { if (bannerStillCurrent()) abortHeat(id); };
       // Explicit adopt (round 16): the ONLY banner path that
-      // releases the hold into auto-end, and it confirms first —
-      // adopting an overdue round snapshots it immediately.
+      // releases the hold into auto-end. MT-003: it executes
+      // immediately and offers Undo; adopting an overdue round
+      // snapshots it at once, so Undo also voids that record if
+      // it already landed.
       const adoptBtn = document.createElement("button");
       adoptBtn.textContent = "Adopt & auto-end";
       gateButton(adoptBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
-      adoptBtn.onclick = async () => {
+      adoptBtn.onclick = () => {
         if (!bannerStillCurrent()) return;
-        if (!await confirmDialog(
-          `Adopt this overdue round and let auto-end snapshot it ` +
-          `now?\n${activityLabel(id)} Round ${config.heat}, started ` +
-          `${fmtClock(elapsed)} ago. The snapshot records whatever ` +
-            `reports are currently stored.`)) return;
-        if (!bannerStillCurrent()) return;
+        const priorDismissed = leftoverDismissed;
+        const priorAdopted = leftoverAdopted;
+        const priorHold = leftoverHold;
         hideLeftoverBanner();
         leftoverDismissed = bannerRoundId;
         leftoverAdopted = bannerRoundId;
         if (leftoverHold === bannerRoundId) leftoverHold = null;
         rearmRoundTimers();
         updateActivityStates();
+        showUndoBar(
+          `Adopted this overdue round; auto-end will snapshot ` +
+          `it now. ${activityLabel(id)} Round ${config.heat}, ` +
+          `started ${fmtClock(elapsed)} ago. The snapshot ` +
+          `records whatever reports are currently stored.`,
+          async () => {
+            if (bannerRoundId && resultsRecords.has(bannerRoundId))
+              await deleteResultsRecord(bannerRoundId);
+            if (pendingSnapshot?.roundId === bannerRoundId)
+              setPendingSnapshot(null);
+            leftoverDismissed = priorDismissed;
+            leftoverAdopted = priorAdopted;
+            leftoverHold = priorHold;
+            clearTimeout(autoEndTimer);
+            timersKey = null;
+            checkLeftoverRound();
+            updateActivityStates(); renderAwards();
+            showActionNotice(
+              "Adopt undone: auto-end hold restored" +
+              (bannerRoundId
+                ? "; any snapshot record for the round was deleted."
+                : "."));
+          });
       };
       banner.append(snapBtn, abortBtn, adoptBtn);
     }
@@ -10051,7 +10308,7 @@ function checkLeftoverRound() {
     // release the leftover hold: clearing it here let the overdue
     // auto-end fire at once and snapshot a round the teacher had
     // merely waved away. The hold clears on manual End/Abort/
-    // Disarm, on the explicit Adopt & auto-end confirm above, or
+    // Disarm, on the explicit Adopt & auto-end above, or
     // when the round stops being live. A non-overdue known round
     // has no hold, so dismissing its adoption notice is harmless.
     if (!bannerStillCurrent()) return;
@@ -10365,32 +10622,51 @@ onAuthStateChanged(auth, async (user) => {
   }
   await signOut(auth).catch(() => {});
 });
-document.getElementById("projectorSignOut").onclick = () =>
-  withConsoleAction("Sign out", async () => {
-    if (!await confirmDialog("Sign out of the projector? The wall goes back to " +
-        "the sign-in screen; the round (if any) keeps running.\n\n" +
-        "This ends ONLY the projector session: it is confined to " +
-        "its own sign-in, separate from the instructor console, " +
-        "so a console in this same browser stays signed in and " +
-        "keeps auto-ending/snapshotting rounds.")) return;
-    await signOut(auth).catch(() => {});
-    suppressUnloadGuard = true;
-    location.reload();
-  });
-document.getElementById("signOutBtn").onclick = () =>
-  withConsoleAction("Sign out", async () => {
-  if (!await confirmDuringHeat("Sign out",
-      "This console will no longer auto-end the round or snapshot " +
-      "its results; the round keeps running on student screens. " +
-      (pendingSnapshot
-        ? "The pending snapshot stays saved in this browser and " +
-          "must be retried or voided after signing back in."
-        : "Another signed-in console would have to end it."))) return;
-  if (TEST) { location.search = ""; return; }   // leave test mode
-  await signOut(auth).catch(() => {});
-  suppressUnloadGuard = true;
-  location.reload();
-  });
+// Sign-out has no Undo (the password would be needed again), so
+// it is staged with Cancel instead of executing on the click.
+document.getElementById("projectorSignOut").onclick = () => {
+  showStagedBar(
+    "Signing out of the projector: the wall goes back to the " +
+    "sign-in screen; the round (if any) keeps running. This " +
+    "ends ONLY the projector session, separate from the " +
+    "instructor console, so a console in this same browser " +
+    "stays signed in and keeps auto-ending/snapshotting rounds.",
+    5000,
+    () => withConsoleAction("Sign out", async () => {
+      await signOut(auth).catch(() => {});
+      suppressUnloadGuard = true;
+      location.reload();
+    }),
+    { actionLabel: "Sign out now",
+      onCancel: () => showActionNotice(
+        "Sign out cancelled — nothing was changed."),
+      onReplace: () => showActionNotice(
+        "Sign out cancelled — nothing was changed.") });
+};
+document.getElementById("signOutBtn").onclick = () => {
+  const heatNote = heatContextNote("Signing out",
+    "this console will no longer auto-end the round or " +
+    "snapshot its results; the round keeps running on " +
+    "student screens. " +
+    (pendingSnapshot
+      ? "The pending snapshot stays saved in this browser " +
+        "and must be retried or voided after signing back in."
+      : "Another signed-in console would have to end it."));
+  showStagedBar(
+    "Signing out of the instructor console." + heatNote,
+    5000,
+    () => withConsoleAction("Sign out", async () => {
+      if (TEST) { location.search = ""; return; }
+      await signOut(auth).catch(() => {});
+      suppressUnloadGuard = true;
+      location.reload();
+    }),
+    { actionLabel: "Sign out now",
+      onCancel: () => showActionNotice(
+        "Sign out cancelled — nothing was changed."),
+      onReplace: () => showActionNotice(
+        "Sign out cancelled — nothing was changed.") });
+};
 document.getElementById("login").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!beginConsoleAction("Sign in")) return;
@@ -10469,54 +10745,29 @@ document.getElementById("exportBtn").addEventListener("click", () =>
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   } catch (err) { showActionError(err); }
   }));
-// Reset confirm (2026-12-28): IN-PAGE panel, never native
-// confirm(). Root cause of "Reset cancelled — nothing was
-// changed" with 11 results remaining: that line was emitted ONLY
-// when confirmDialog() returned false, i.e. the browser dialog
-// was dismissed/suppressed (Firefox can suppress repeated dialogs;
-// Esc/click-away also return false) — the teacher never saw a
-// dialog to accept, so Reset read as dead again. The panel cannot
-// be suppressed, names live counts, and state changing while it is
-// open updates the counts/warning in place instead of cancelling.
-// Opening the panel takes NO console-action lock (auto-end etc.
-// keep running); only "Reset everything" takes the lock.
-let resetPanelTimer = null;
-let resetInerted = [];   // background elements inerted while open
-function resetPanelText() {
-  const warn = (["countdown", "running", ...PI_PHASES].includes(roundState()) ||
-      pendingSnapshot)
-    ? `WARNING: ${pendingSnapshot
+// MT-003 Reset: staged with Cancel (8 s), then executes, then
+// offers Undo from a full room snapshot taken before the delete.
+// Reset is the one action whose Undo restore can be refused in
+// part by database rules (student report/history nodes are
+// student-owned), so the staged Cancel is the primary guard and
+// the Undo bar says exactly that. No panel, no backdrop, no
+// inert background, no focus trap.
+function resetStagedText() {
+  const warn = (["countdown", "running", ...PI_PHASES]
+      .includes(roundState()) || pendingSnapshot)
+    ? ` WARNING: ${pendingSnapshot
         ? "a results snapshot is pending and will be DISCARDED"
         : `a round is ${roundState()} and will be ended with NO results recorded`}.`
     : "";
-  const counts =
-    `${roster.size} student(s) on the roster and ` +
-    `${resultsRecords.size} recorded result(s)` +
-    `${pendingSnapshot ? " plus a pending snapshot" : ""} ` +
-    `in room “${room}” will be deleted.`;
-  return { warn, counts };
+  return `Resetting room “${room}”: ${roster.size} student(s) ` +
+    `on the roster and ${resultsRecords.size} recorded ` +
+    `result(s)${pendingSnapshot ? " plus a pending snapshot" : ""} ` +
+    `will be deleted. Clear the roster, names, codes, reports, ` +
+    `history, and results; joining closes and activities lock; ` +
+    `students must register again. Export first if you want to ` +
+    `keep the results.` + warn;
 }
-function refreshResetPanel() {
-  const panel = document.getElementById("resetPanel");
-  if (panel.hidden) return;
-  const { warn, counts } = resetPanelText();
-  const warnEl = document.getElementById("resetPanelWarn");
-  if (warnEl.textContent !== warn) warnEl.textContent = warn;
-  warnEl.hidden = !warn;
-  const countsEl = document.getElementById("resetPanelCounts");
-  if (countsEl.textContent !== counts) countsEl.textContent = counts;
-}
-function closeResetPanel(refocus = true) {
-  const panel = document.getElementById("resetPanel");
-  if (panel.hidden) return;
-  panel.hidden = true;
-  document.getElementById("resetBackdrop").hidden = true;
-  for (const el of resetInerted) el.inert = false;
-  resetInerted = [];
-  clearInterval(resetPanelTimer); resetPanelTimer = null;
-  if (refocus) document.getElementById("resetBtn").focus({ preventScroll: true });
-}
-function openResetPanel() {
+document.getElementById("resetBtn").onclick = () => {
   if (PROJECTOR) return;   // round 48: read-only wall, JS guard
   if (!consoleStateLoaded()) {   // round 27: counts need real state
     showActionError(consoleStateGateError("Reset room"));
@@ -10528,67 +10779,13 @@ function openResetPanel() {
       "wait for it to finish, then press Reset room again."));
     return;
   }
-  const panel = document.getElementById("resetPanel");
-  panel.hidden = false;
-  // MT-002: backdrop + inert background — the panel used to float
-  // over live controls that stayed clickable/focusable behind it.
-  // The confirm bar is exempt: an auto-end confirm must stay
-  // usable above the backdrop while the panel is open.
-  document.getElementById("resetBackdrop").hidden = false;
-  resetInerted = [...document.querySelectorAll(
-      "body > *, main > *, #console > *")]
-    .filter((el) => el !== panel && el.id !== "resetBackdrop" &&
-      el.id !== "confirmBar" && !el.contains(panel));
-  for (const el of resetInerted) el.inert = true;
-  refreshResetPanel();
-  clearInterval(resetPanelTimer);
-  // Live counts: another tab auto-ending / a late join updates the
-  // panel in place (500 ms) rather than cancelling the reset.
-  resetPanelTimer = setInterval(refreshResetPanel, 500);
-  showActionNotice("Reset room clicked — confirm in the panel to clear the room.");
-  document.getElementById("resetCancelBtn").focus({ preventScroll: true });
-}
-document.getElementById("resetBtn").onclick = openResetPanel;
-document.getElementById("resetCancelBtn").onclick = () => {
-  showActionNotice("Reset cancelled — nothing was changed.");
-  closeResetPanel();
-};
-document.getElementById("resetPanel").addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    e.preventDefault();
-    showActionNotice("Reset cancelled — nothing was changed.");
-    closeResetPanel();
-  } else if (e.key === "Tab") {
-    // Keep focus inside the panel (background is inert; this
-    // cycles Confirm/Cancel instead of leaving to browser chrome).
-    const btns = [document.getElementById("resetConfirmBtn"),
-      document.getElementById("resetCancelBtn")];
-    const i = btns.indexOf(document.activeElement);
-    e.preventDefault();
-    btns[(i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length]
-      .focus({ preventScroll: true });
-  }
-});
-// Esc/Tab must work even after a backdrop click moves focus to
-// <body> (the panel keydown above only fires with focus inside).
-// The confirm bar's capture-phase Esc runs first and stops
-// propagation, so an open confirm bar still wins over the panel.
-document.addEventListener("keydown", (e) => {
-  const panel = document.getElementById("resetPanel");
-  if (panel.hidden || e.defaultPrevented) return;
-  if (e.key === "Escape") {
-    e.preventDefault();
-    showActionNotice("Reset cancelled — nothing was changed.");
-    closeResetPanel();
-  } else if (e.key === "Tab" && !panel.contains(document.activeElement)) {
-    e.preventDefault();
-    document.getElementById("resetCancelBtn")
-      .focus({ preventScroll: true });
-  }
-});
-document.getElementById("resetConfirmBtn").onclick = () => {
-  closeResetPanel(false);
-  withConsoleAction("Reset room", resetRoomInner);
+  showStagedBar(resetStagedText(), 8000,
+    () => withConsoleAction("Reset room", resetRoomInner),
+    { actionLabel: "Reset now",
+      onCancel: () => showActionNotice(
+        "Reset cancelled — nothing was changed."),
+      onReplace: () => showActionNotice(
+        "Reset cancelled — nothing was changed.") });
 };
 async function resetRoomInner() {
   if (PROJECTOR) return;   // round 48: read-only wall, JS guard
@@ -10602,11 +10799,16 @@ async function resetRoomInner() {
       "wait for it to finish, then press Reset room again."));
     return;
   }
-  // Serialized with End/Void by the console-action lock (round 11).
-  // No re-confirm on state change: the panel showed live counts up
-  // to the click, and everything currently in the room is deleted
-  // from fresh reads below, then fresh-read verified.
+  // Serialized with End/Void by the console-action lock (round
+  // 11). Everything currently in the room is deleted from fresh
+  // reads below, then fresh-read verified. The pre-delete
+  // snapshot powers Undo.
   if (TEST) {   // local only: empty the fake room
+    const saved = {
+      students: new Map(students), roster: new Map(roster),
+      history: { ...history }, spark: new Map(sparkChoice),
+      results: new Map(resultsRecords),
+      pending: pendingSnapshot, config: { ...config } };
     students.clear(); roster.clear(); history = {}; sparkChoice.clear();
     resultsRecords.clear(); setPendingSnapshot(null); awardsSelection = null;
     config.joining = "closed"; config.admitSlots = 0;
@@ -10616,7 +10818,25 @@ async function resetRoomInner() {
     document.getElementById("resultsBanner").hidden = true;
     renderAwards();
     render();
-    showActionNotice("Test room cleared — pick a student count in the TEST bar to refill it.");
+    showUndoBar(
+      "Test room cleared — pick a student count in the TEST " +
+      "bar to refill it, or Undo to restore the fake room.",
+      async () => {
+        students.clear();
+        for (const [k, v] of saved.students) students.set(k, v);
+        roster.clear();
+        for (const [k, v] of saved.roster) roster.set(k, v);
+        history = saved.history;
+        sparkChoice.clear();
+        for (const [k, v] of saved.spark) sparkChoice.set(k, v);
+        resultsRecords.clear();
+        for (const [k, v] of saved.results) resultsRecords.set(k, v);
+        setPendingSnapshot(saved.pending);
+        config = saved.config;
+        renderAwards(); render(); renderJoinState();
+        updateActivityStates();
+        showActionNotice("Reset undone: test room restored.");
+      });
     return;
   }
   clearActionError();
@@ -10669,6 +10889,21 @@ async function resetRoomInner() {
     if (r?.normalized) paths[`rooms/${room}/names/${r.normalized}`] = null;
     if (r?.code) paths[`rooms/${room}/codes/${r.code}`] = null;
   }
+  // Undo snapshot: everything the delete below removes, from
+  // fresh reads (bindings included, incl. orphans the sweep
+  // would catch).
+  const [savedStudents, savedHistory, savedNames, savedCodes] =
+    await Promise.all([
+      timedGet(`rooms/${room}/students`, "Reset snapshot read")
+        .then((snap) => snap.val() || {}),
+      timedGet(`rooms/${room}/history`, "Reset snapshot read")
+        .then((snap) => snap.val() || {}),
+      timedGet(`rooms/${room}/names`, "Reset snapshot read")
+        .then((snap) => snap.val() || {}),
+      timedGet(`rooms/${room}/codes`, "Reset snapshot read")
+        .then((snap) => snap.val() || {}),
+    ]);
+  const savedPending = pendingSnapshot;
   const deletedRoster = Object.keys(freshRoster).length;
   const deletedResults = Object.keys(oldResults).length;
   phase = "deleting the room data";
@@ -10747,12 +10982,56 @@ async function resetRoomInner() {
   render();
   renderJoinState();
   updateActivityStates();
-  showActionNotice(
+  showUndoBar(
     `Room reset verified at ${new Date().toLocaleTimeString()} — ` +
     `deleted ${deletedRoster} roster student(s) and ` +
     `${deletedResults} recorded result(s); roster, reports, ` +
-    "results, names and codes are empty, joining closed, " +
-    "activities locked.");
+    `results, names and codes are empty, joining closed, ` +
+    `activities locked. Undo restores the snapshot taken ` +
+    `before the reset; database rules may refuse the student ` +
+    `report/history part, so check the roster and results ` +
+    `after Undo.`,
+    async () => {
+      const restoreEpoch = await freshRoomEpoch();
+      const restore = {
+        [`rooms/${room}/config/roomEpoch`]: restoreEpoch };
+      for (const [uid, entry] of Object.entries(freshRoster))
+        restore[`rooms/${room}/roster/${uid}`] = entry;
+      for (const [k, v] of Object.entries(savedNames))
+        restore[`rooms/${room}/names/${k}`] = v;
+      for (const [k, v] of Object.entries(savedCodes))
+        restore[`rooms/${room}/codes/${k}`] = v;
+      for (const [roundId, rec] of Object.entries(oldResults))
+        restore[`rooms/${room}/results/${roundId}`] = rec;
+      for (const k of CONFIG_UNDO_FIELDS) {
+        if (freshConfig[k] !== undefined)
+          restore[`rooms/${room}/config/${k}`] = freshConfig[k];
+      }
+      await timedGuardedRootUpdate(restore, "Undo reset room");
+      let partial = "";
+      try {
+        const reports = {};
+        for (const [uid, v] of Object.entries(savedStudents))
+          reports[`rooms/${room}/students/${uid}`] = v;
+        for (const [uid, v] of Object.entries(savedHistory))
+          reports[`rooms/${room}/history/${uid}`] = v;
+        if (Object.keys(reports).length) {
+          reports[`rooms/${room}/config/roomEpoch`] =
+            await freshRoomEpoch();
+          await timedGuardedRootUpdate(reports,
+            "Undo reset reports");
+        }
+      } catch (err) {
+        partial = ` Student reports/history could NOT be ` +
+          `restored (${err?.code || err?.message || err}) — ` +
+          `roster, bindings, results, and config were.`;
+      }
+      if (savedPending) setPendingSnapshot(savedPending);
+      renderAwards(); render(); renderJoinState();
+      updateActivityStates();
+      showActionNotice("Reset undone." + partial);
+    },
+    { timeoutMs: 60000 });
   } catch (err) {
     // Loud, with reason and next action. A local refusal already
     // says exactly what happened; anything else names the phase
@@ -10824,7 +11103,7 @@ for (const [view, id] of Object.entries({
 })) {
   document.getElementById(id).onclick = () => {
     consoleView = view; applyView();
-    if (wallView()) queueMicrotask(() => autoFitZoom());
+    queueMicrotask(() => autoFitZoom());
   };
 }
 applyView();
@@ -10846,39 +11125,67 @@ window.addEventListener("beforeunload", (e) => {
     : "A round is live; this console auto-ends it and snapshots results.";
 });
 
-// Wall zoom: scales ONLY the student walls (#grid, #rosterList,
+// Board zoom: scales ONLY the student walls (#grid, #rosterList,
 // and #awardsBody for the standings wall) — never the masthead,
-// toolbar, tabs, or status line —
-// so the teacher can fit the class to an unknown projector's size
-// and resolution. The zoom is an inline style on the wall elements
-// themselves, so innerHTML rebuilds leave it untouched. One setting
-// serves both walls. Persisted per browser.
-const ZOOM_KEY = "moeterm-board-zoom";
+// toolbar, tabs, or status line — so the class fits the screen
+// in front of the teacher. MT-003: console and wall/projector
+// zooms are separate persisted settings (a fitted projector
+// zoom must not shrink the teacher console, and vice versa),
+// each with its own manual-override flag. The label always
+// shows the zoom actually applied in the current mode, with
+// "auto" when auto-fit chose it — no label drift between the
+// fitted value, the persisted value, and the displayed value.
+const WALL_ZOOM_KEY = "moeterm-board-zoom";
+const CONSOLE_ZOOM_KEY = "moeterm-console-zoom";
 const ZOOM_MIN = 40, ZOOM_MAX = 150, ZOOM_STEP = 10;
-let boardZoom = 100;
-try {
-  const saved = parseInt(localStorage.getItem(ZOOM_KEY), 10);
-  if (Number.isFinite(saved)) {
-    boardZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, saved));
-  }
-} catch { /* storage unavailable: stay at 100% */ }
+function loadZoomStore(key) {
+  const store = { zoom: 100, manual: false, key };
+  try {
+    const saved = parseInt(localStorage.getItem(key), 10);
+    if (Number.isFinite(saved)) {
+      store.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, saved));
+    }
+    store.manual = localStorage.getItem(key + "-manual") === "1";
+  } catch { /* storage unavailable: stay at 100% auto */ }
+  return store;
+}
+const zoomStores = {
+  wall: loadZoomStore(WALL_ZOOM_KEY),
+  console: loadZoomStore(CONSOLE_ZOOM_KEY),
+};
+const zoomMode = () => wallView() ? "wall" : "console";
+let boardZoom = zoomStores[zoomMode()].zoom;
+let manualZoom = zoomStores[zoomMode()].manual;
+function syncZoomFromStore() {
+  boardZoom = zoomStores[zoomMode()].zoom;
+  manualZoom = zoomStores[zoomMode()].manual;
+}
 const gridEl = document.getElementById("grid");
 const rosterListEl = document.getElementById("rosterList");
-let manualZoom = false;   // teacher override beats projector auto-fit
 function applyBoardZoom(persist = true) {
   gridEl.style.zoom = `${boardZoom}%`;
   rosterListEl.style.zoom = `${boardZoom}%`;
   const awardsBodyEl = document.getElementById("awardsBody");
   if (awardsBodyEl) awardsBodyEl.style.zoom = `${boardZoom}%`;
-  document.getElementById("zoomLevel").textContent = `${boardZoom}%`;
+  document.getElementById("zoomLevel").textContent =
+    `${boardZoom}%${manualZoom ? "" : " auto"}`;
+  document.getElementById("zoomModeLbl").textContent =
+    wallView() ? "Wall size" : "Console size";
   gateButton(document.getElementById("zoomOut"),
     boardZoom <= ZOOM_MIN
-      ? `Wall size is already at its smallest (${ZOOM_MIN}%).` : null);
+      ? `Size is already at its smallest (${ZOOM_MIN}%).` : null);
   gateButton(document.getElementById("zoomIn"),
     boardZoom >= ZOOM_MAX
-      ? `Wall size is already at its largest (${ZOOM_MAX}%).` : null);
+      ? `Size is already at its largest (${ZOOM_MAX}%).` : null);
+  const store = zoomStores[zoomMode()];
+  store.zoom = boardZoom;
+  store.manual = manualZoom;
   if (persist) {
-    try { localStorage.setItem(ZOOM_KEY, String(boardZoom)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(store.key, String(boardZoom));
+      localStorage.setItem(store.key + "-manual",
+        manualZoom ? "1" : "0");
+    } catch { /* ignore */ }
   }
 }
 // Projector auto-fit (round 13): largest zoom (40-100%, 5% steps)
@@ -10890,10 +11197,17 @@ function applyBoardZoom(persist = true) {
 // columns, and the wall overflowed). Rows: board 168px, roll
 // call 88px, .8rem gap; CSS zoom scales layout space by 1/z.
 // Standings is a single-column list: fitted by row count.
-// A manual zoom click overrides until Wall 100%, which re-arms fit.
+// MT-003: auto-fit runs on the console too (30 students at
+// 1920x1080, zero vertical scroll), with console card geometry
+// (340px floor) and the measured below-wall height (status +
+// footer) in the fit; Awards auto-fit stays wall-only, since
+// the console results table may scroll by design. A manual
+// zoom click overrides until Auto-fit re-arms the fit.
 function autoFitZoom() {
-  if (!wallView() || manualZoom) return;
-  const GAP = 12.8, CARD_W = 440;
+  if (manualZoom) return;
+  if (consoleView === "awards" && !wallView()) return;
+  if (consoleView === "activities") return;
+  const GAP = 12.8, CARD_W = wallView() ? 440 : 340;
   let wall = null, el = null, count = 0, cardH = 168, singleColH = null;
   if (consoleView === "board") {
     wall = document.getElementById("boardView");
@@ -10982,7 +11296,14 @@ function autoFitZoom() {
   // relative top made the fitted zoom depend on scroll position,
   // so a periodic refit while scrolled down resized the wall.
   const top = el.getBoundingClientRect().top + window.scrollY;
-  const availH = window.innerHeight - top - 48;   // status + margin
+  // Measured below-wall height (status line, footer, margins):
+  // zero vertical scroll means the whole document fits, not
+  // just the wall. At the current zoom this is zoom-invariant.
+  const elDocBottom = el.getBoundingClientRect().bottom +
+    window.scrollY;
+  const below = Math.max(16,
+    document.documentElement.scrollHeight - elDocBottom);
+  const availH = window.innerHeight - top - below;
   if (width <= 0 || availH <= 0) return;
   let best = ZOOM_MIN;
   for (let z = 100; z >= ZOOM_MIN; z -= 5) {
@@ -10999,6 +11320,24 @@ function autoFitZoom() {
     if (height <= availH) { best = z; break; }
   }
   if (best !== boardZoom) { boardZoom = best; applyBoardZoom(false); }
+  // Measured correction: the formula is geometry, the document
+  // is truth. Step down until the whole page fits the viewport
+  // height, then probe one step up so the fit is the largest
+  // that still fits. Bounded and idempotent at the fixed point.
+  for (let i = 0; i < 14 &&
+       document.documentElement.scrollHeight > window.innerHeight &&
+       boardZoom > ZOOM_MIN; i++) {
+    boardZoom = Math.max(ZOOM_MIN, boardZoom - 5);
+    applyBoardZoom(false);
+  }
+  if (boardZoom < 100 &&
+      document.documentElement.scrollHeight <= window.innerHeight) {
+    const probe = boardZoom + 5;
+    boardZoom = probe; applyBoardZoom(false);
+    if (document.documentElement.scrollHeight > window.innerHeight) {
+      boardZoom = probe - 5; applyBoardZoom(false);
+    }
+  }
 }
 // Projector view toggle (user 2026-12-28): wall presentation in
 // THIS tab/session. Entering hides toolbar/Activities/Export/
@@ -11008,17 +11347,14 @@ function autoFitZoom() {
 // untouched: no action guard reads WALL, so auto-end, snapshot,
 // and latches keep running while the wall is up. Confined
 // ?projector=1 (separate wall machine) never enters here.
-let preWallView = null, preWallZoom = null, preWallManual = false;
+let preWallView = null;
 const rollcallHintDefault =
   document.getElementById("rollcallHint")?.textContent || "";
 function setWall(on) {
   if (PROJECTOR || WALL === on) return;
   if (on) {
     preWallView = consoleView;
-    preWallZoom = boardZoom;
-    preWallManual = manualZoom;
     WALL = true;
-    manualZoom = false;   // wall auto-fits; manual state restored on return
     // MT-002: projector view lands on the Live Board (pre-wall
     // view is restored on return; Roll Call tab still works).
     consoleView = "board";
@@ -11031,9 +11367,8 @@ function setWall(on) {
   } else {
     WALL = false;
     if (preWallView) consoleView = preWallView;
-    boardZoom = preWallZoom ?? 100;
-    manualZoom = preWallManual;
   }
+  syncZoomFromStore();   // console/wall zooms are separate
   document.body.classList.toggle("wall", WALL);
   const tcBtn = document.getElementById("teacherConsoleBtn");
   tcBtn.hidden = !WALL;
@@ -11045,8 +11380,9 @@ function setWall(on) {
     : rollcallHintDefault;
   applyView();   // awards re-renders: Export/void out, note in (and back)
   render();      // board/roll call re-render: codes out (and back)
-  if (WALL) autoFitZoom();
-  else applyBoardZoom(false);   // restore pre-wall zoom label/state
+  applyBoardZoom(false);
+  autoFitZoom();   // each mode fits by its own store/manual flag
+  renderUndoBar(); // a live Undo offer reappears on the console
 }
 window.addEventListener("resize", () => autoFitZoom());
 document.getElementById("zoomOut").onclick = () => {
@@ -11058,9 +11394,9 @@ document.getElementById("zoomIn").onclick = () => {
   boardZoom = Math.min(ZOOM_MAX, boardZoom + ZOOM_STEP); applyBoardZoom();
 };
 document.getElementById("zoomReset").onclick = () => {
-  manualZoom = false;   // projector: back to auto-fit; console: 100%
+  manualZoom = false;   // back to auto-fit in the current mode
   boardZoom = 100; applyBoardZoom();
-  if (wallView()) autoFitZoom();
+  autoFitZoom();
 };
 applyBoardZoom();
 
