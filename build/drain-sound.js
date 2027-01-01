@@ -54,7 +54,7 @@ export function drainKAt(events, elapsedSec) {
 // q_ref / Q_REF_BASE) so the teacher audio and the student
 // q_ref chart trace are the same disturbance signal. Tests pin
 // this mirror to the core definition.
-export const Q_REF_BASE = 2.93 * Math.sqrt(60 / 100);
+export const Q_REF_BASE = 5.86 * Math.sqrt(60 / 100); // MT-003 parity: PLANT_BETA 5.86
 export const qRefAt = (events, elapsedSec) =>
   drainKAt(events, elapsedSec) * Q_REF_BASE;
 export const drainSoundParamsForQRef = (qRef) =>

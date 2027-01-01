@@ -40,19 +40,23 @@ ok("finish labels Travel not charged",
   has(/<b>Travel \(not charged\)<\/b>/) && !has(/<b>Travel<\/b>/));
 
 // --- 2. Step-test Record gate: settled or >=75 s ---
-ok("recordReady = settled or >=75 s",
-  has(/function recordReady\(st\)\{[^}]*st\.settled\|\|st\.t>=75/));
+// MT-003: 75/90 are PLANT seconds (25/30 wall s at 3x); gate
+// arithmetic unchanged, constants STEP_RECORD_T/STEP_AUTO_T.
+ok("recordReady = settled or >=75 plant-s",
+  has(/function recordReady\(st\)\{[^}]*st\.settled\|\|st\.t>=STEP_RECORD_T/) &&
+  has(/STEP_RECORD_T=75/) && has(/STEP_AUTO_T=90/));
 ok("Record button gated by recordReady in both render paths",
   has(/var rec=recordReady\(st\);/) &&
   has(/if\(rec&&live&&!recordReady\(stepState\.st\)\)rec\.disabled=true;/));
 ok("no 45 s Record enable text remains",
   !has(/Record enables at 45/) && !has(/enabled at 45 s/) &&
   !has(/st\.t<45/) && !has(/var rec=st\.t>=45;/));
-ok("banner/countdown say when Record unlocks and why",
-  has(/Record unlocks when settled or at 75 s/) &&
+ok("banner/countdown say when Record unlocks and why (plant+wall)",
+  has(/Record unlocks when settled or at 75 plant-seconds/) &&
+  has(/25 real seconds/) &&
   has(/accurate enough to pass the check/));
-ok("preserved: auto-record at 90 s still in core",
-  has(/st\.started&&st\.t>=90-1e-9\)recordStepTest\(st\);/));
+ok("preserved: auto-record at 90 plant-s still in core",
+  has(/st\.started&&st\.t>=STEP_AUTO_T-1e-9\)recordStepTest\(st\);/));
 
 // --- 3. Round 1 pre-step valves disabled until first step ---
 ok("applyManualLock locks until stepT, Round 1 only",

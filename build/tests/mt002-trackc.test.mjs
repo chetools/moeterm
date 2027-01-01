@@ -34,34 +34,30 @@ ok("hub: no window.confirm", !/window\.confirm\s*\(/.test(hubCode));
 ok("roster: no bare confirm(", !/(^|[^\w.])confirm\s*\(/m.test(rosterCode));
 ok("hub: no bare confirm(", !/(^|[^\w.])confirm\s*\(/m.test(hubCode));
 
-// 2. Every confirmDialog / confirmDuringHeat call site is awaited.
-//    A missed await makes the Promise truthy and the destructive
-//    action proceeds unconfirmed — this is the critical pin.
-for (const [label, src, fn] of [
-  ["confirmDialog", rosterCode, "confirmDialog"],
-  ["confirmDuringHeat", rosterCode, "confirmDuringHeat"],
-]) {
-  const sites = [...src.matchAll(new RegExp(fn + "\\s*\\(", "g"))]
-    .filter((m) => !src.slice(Math.max(0, m.index - 20), m.index)
-      .includes("function "));
-  const awaited = sites.filter((m) =>
-    /await\s+$/.test(src.slice(Math.max(0, m.index - 12), m.index)));
-  ok(`${label}: all ${sites.length} call sites awaited`,
-    sites.length > 0 && awaited.length === sites.length,
-    `awaited=${awaited.length}/${sites.length}`);
-}
-ok("confirmDialog sites >= 18 (17 actions + helper)",
-  (rosterCode.match(/await confirmDialog\(/g) || []).length >= 18);
-ok("confirmDuringHeat sites = 3 awaited",
-  (rosterCode.match(/await confirmDuringHeat\(/g) || []).length === 3);
-ok("confirmDuringHeat is async",
-  /async function confirmDuringHeat\(/.test(rosterCode));
-ok("inline confirm bar present",
-  roster.includes('id="confirmBar"') &&
-  roster.includes('id="confirmBarConfirm"') &&
-  roster.includes('id="confirmBarCancel"'));
-ok("confirm bar stamps lastConfirmClosedAt on resolve",
-  /lastConfirmClosedAt = Date\.now\(\);\s*\n\s*const back/.test(roster));
+// 2. MT-003 SUPERSEDES the MT-002 inline confirm bar: zero
+//    blocking dialogs of any kind. Actions execute immediately
+//    and offer in-place Undo (or staged Cancel for Reset-class
+//    actions) in the non-modal undo bar. Old pins (awaited
+//    confirmDialog/confirmDuringHeat, confirmBar ids,
+//    lastConfirmClosedAt) replaced by stronger absence pins.
+ok("roster: no confirmDialog/confirmDuringHeat machinery",
+  !/confirmDialog|confirmDuringHeat/.test(rosterCode));
+ok("roster: no confirm bar ids", !/confirmBar/.test(roster));
+ok("roster: no lastConfirmClosedAt gate",
+  !/lastConfirmClosedAt/.test(rosterCode));
+ok("undo bar present (msg/action/cancel)",
+  roster.includes("id=\"undoBar\"") &&
+  roster.includes("id=\"undoBarMsg\"") &&
+  roster.includes("id=\"undoBarAction\"") &&
+  roster.includes("id=\"undoBarCancel\""));
+ok("undo bar non-modal status, no dialog element",
+  roster.includes("role=\"status\"") &&
+  !/<dialog/.test(rosterCode) && !/showModal/.test(rosterCode));
+ok("showUndoBar + showStagedBar helpers present",
+  /function showUndoBar\(/.test(rosterCode) &&
+  /function showStagedBar\(/.test(rosterCode));
+ok("undo/staged offers wired at many action sites",
+  (rosterCode.match(/showUndoBar\(|showStagedBar\(/g) || []).length >= 10);
 
 // 3. Hub identity switch is an inline two-step, auto-disarming.
 ok("hub identity two-step arm text",
@@ -83,11 +79,13 @@ ok("root projector.html routes to projector mode",
 ok("projector title says Live Board",
   projector.includes("<title>MoeTerm Projector — Live Board</title>"));
 
-// 5. Reset panel backdrop + inert background.
-ok("reset backdrop present", roster.includes('id="resetBackdrop"'));
-ok("reset background inerted while open",
-  roster.includes("for (const el of resetInerted) el.inert = true;") &&
-  roster.includes("for (const el of resetInerted) el.inert = false;"));
+// 5. MT-003 SUPERSEDES reset backdrop/inert panel: Reset is a
+//    staged Cancel bar then Undo; no backdrop, no inerting.
+ok("reset: no backdrop/inert machinery",
+  !/resetBackdrop|resetInerted/.test(rosterCode));
+ok("reset staged Cancel then Undo documented+wired",
+  roster.includes("Reset is the one action whose Undo restore") &&
+  /showStagedBar\(/.test(rosterCode));
 
 // 6. Double-click Start/Arm idempotent (neutral, not NOT applied).
 ok("idempotent gate kind handled as notice",
@@ -102,7 +100,7 @@ ok("arm already-armed idempotent wording",
 ok("hub: no beat wording", !/\bbeat\b/i.test(hub));
 ok("hub: Unit 210 how-to present",
   hub.includes("<h3>Unit 210 — how to play</h3>"));
-for (const fact of ["paired", "ratio", "110 s", "35", "70", "/500"]) {
+for (const fact of ["paired", "ratio", "44 real seconds", "35", "70", "/500"]) {
   const start = hub.indexOf("Unit 210 — how to play");
   const end = hub.indexOf("Unit 300 — how to play");
   ok(`hub 210 how-to mentions ${fact}`,

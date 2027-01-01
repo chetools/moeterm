@@ -44,9 +44,9 @@ const tankHeats = Object.values(HEATS).map((def) => ({
   schedule: def.heat === 4
     ? "start 40% → 68% sometime 3–6 s after the start → 48% at 16 s → 75% at 28 s → down to 55% at 37 s · real lagged valve — brake early"
     : def.heat === 2
-      ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set Kc, then run — real lagged valve, P-only leaves a steady-state offset"
+      ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set K_c, then run — real lagged valve, P-only leaves a steady-state offset"
       : def.heat === 3
-        ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set Kc + τI, then run — real lagged valve, integral action erases the offset"
+        ? "start 30% → 55% sometime 3–6 s after the start → down to 42% at 34 s · 60 s · set K_c + τ_I, then run — real lagged valve, integral action erases the offset"
         : "start 30% → 55% sometime 3–6 s after the start → 35% at 16 s → 60% at 28 s → down to 42% at 37 s",
 }));
 
@@ -146,7 +146,7 @@ export const ACTIVITIES = [
     id: "pi-tuning",
     unit: 200,
     title: "PI Controller Tuning",
-    subtitle: "Stage 1 Lagged P-Only → Stage 2 Manual PI → Stage 3 IMC Fine-Tune → Stage 4 Showdown · submit your best Kc + \u03c4I, then the instructor unleashes the Final Boss: MPC",
+    subtitle: "Stage 1 Lagged P-Only → Stage 2 Manual PI → Stage 3 IMC Fine-Tune → Stage 4 Showdown · submit your best K_c + \u03c4_I, then the instructor unleashes the Final Boss: MPC",
     // Student page built (pi-tuning.html); heats[] empty: the two
     // EVALUATION tests live under experiment.tests, not timed heats.
     // UNLOCKED 2026-12-28 (v3.3.0, user go after finish+audit;
@@ -186,7 +186,7 @@ export const ACTIVITIES = [
       sparkKey2: "sp",
       fields: ["status", "submitted"], // tuning/scores hidden until reveal (audit B2)
       labels: {
-        bestScore: "Combined score", kc: "Kc", tauI: "\u03c4I",
+        bestScore: "Combined score", kc: "K_c", tauI: "\u03c4_I",
         submitted: "Submitted", scoreStep: "Step test",
         scoreDist: "Disturbance test", status: "Status",
       },
@@ -204,20 +204,24 @@ export const ACTIVITIES = [
     // Wired locally 2026-12-28; UNLOCKED v3.4.0 (Unit 210 + 300
     // deploy, muse_moeterm_u300_deploy_20261229_r1).
     // Spec: moeterm-unit210/UNIT210-SPEC.md.
+    // MT-003: heat duration = PLANT seconds (report clock t,
+    // survived, schedules); wallDuration = real seconds the round
+    // takes (110/2.5=44). Roster wall-clock timers/clocks use
+    // wallDuration; report-coherence uses plant elapsed.
     page: "unit210.html",
     available: true,
     heats: [
       { heat: 1, label: "Round 1 · MANUAL — you are both controllers",
         target: 62, peakTarget: 68, tempTarget: 50, finalStepT: 92, peakStepT: 36,
-        duration: 110, h0: 50, mode: "MANUAL",
+        duration: 110, timeScale: 2.5, wallDuration: 44, h0: 50, mode: "MANUAL",
         schedule: "50%/50 °C → 61 °C → 68% → 55%/43 °C → rebound 62%/50 °C (steps jitter ±4 s)" },
       { heat: 2, label: "Round 2 · AUTO paired PI — the loops fight",
         target: 62, peakTarget: 70, tempTarget: 51, finalStepT: 92, peakStepT: 36,
-        duration: 110, h0: 50, mode: "AUTO PAIRED",
+        duration: 110, timeScale: 2.5, wallDuration: 44, h0: 50, mode: "AUTO PAIRED",
         schedule: "50%/50 °C → 62 °C → 70% → 55%/44 °C → rebound 62%/51 °C (steps jitter ±4 s)" },
       { heat: 3, label: "Round 3 · AUTO ratio-decoupled — same targets",
         target: 62, peakTarget: 70, tempTarget: 51, finalStepT: 92, peakStepT: 36,
-        duration: 110, h0: 50, mode: "AUTO RATIO",
+        duration: 110, timeScale: 2.5, wallDuration: 44, h0: 50, mode: "AUTO RATIO",
         schedule: "identical targets/instants to Round 2: total feed sets level, hot fraction sets temperature" },
     ],
     board: {
@@ -236,7 +240,7 @@ export const ACTIVITIES = [
         settleTime: "Settle time", overshoot: "Overshoot",
         bothLoops: "Both Loops", peakLevel: "Peak level",
         peakTemp: "Peak temp", lowTemp: "Low temp",
-        kcT: "TIC Kc", tauIT: "TIC τI", kcL: "LIC Kc", tauIL: "LIC τI",
+        kcT: "TIC K_c", tauIT: "TIC τ_I", kcL: "LIC K_c", tauIL: "LIC τ_I",
       },
       units: { level: "%", sp: "%", temp: "°C", tempSp: "°C",
         softIaeL: "%·s", softIaeT: "°C·s", rawIaeL: "%·s", rawIaeT: "°C·s",
@@ -271,7 +275,9 @@ export const ACTIVITIES = [
     subtitle: "TIC-301 top · TIC-302 bottom · interacting loops",
     page: "unit300.html",
     available: true,
-    // Three scored rounds on identical targets (spec §2: 130 s,
+    // MT-003: scored duration = 130 PLANT s, wallDuration =
+    // 130/3 = 43.3 real s; step-test duration 360 = WALL timeout.
+    // Three scored rounds on identical targets (spec §2: 130 plant s,
     // purity step 76/104 -> 74/106 °C at nominal 10 s, reverse at
     // 68 s, extra move 75/105 °C at 98 s; instants jitter ±4 s)
     // plus the unscored step-test stage between Rounds 2 and 3
@@ -284,44 +290,45 @@ export const ACTIVITIES = [
     heats: [
       { heat: 1, label: "Round 1 · MANUAL — you are both controllers",
         target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
-        duration: 130, mode: "MANUAL", scored: true,
+        duration: 130, timeScale: 3, wallDuration: 130 / 3, mode: "MANUAL", scored: true,
         startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
         topTarget: 75, botTarget: 105,
         schedule: "76/104 °C → purity 74/106 °C ~10 s → back 76/104 °C ~68 s → 75/105 °C ~98 s (steps jitter ±4 s; valves locked until the first step)" },
       { heat: 2, label: "Round 2 · AUTO paired PI — the loops fight",
         target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
-        duration: 130, mode: "AUTO PAIRED", scored: true,
+        duration: 130, timeScale: 3, wallDuration: 130 / 3, mode: "AUTO PAIRED", scored: true,
         startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
         topTarget: 75, botTarget: 105,
         schedule: "identical targets to Round 1: TIC-301 reflux→top, TIC-302 steam→bottom, single-loop tuning — detune live" },
       { heat: 2.5, label: "Step test · measure the gain matrix (unscored)",
         target: 76, peakTarget: 76, finalStepT: 90, peakStepT: 0,
-        duration: 360, mode: "STEP TEST", scored: false,
+        duration: 360, timeScale: 1, wallDuration: 360, mode: "STEP TEST", scored: false,
         stage: "steptest",
         startTop: 76, startBot: 104, topTarget: 76, botTarget: 104,
-        schedule: "two +20-point step tests (reflux, then steam) from 35/38% valves at 76/104 °C; record each settled end; ~4 min, 6 min timeout, no score" },
+        schedule: "two +20-point step tests (reflux, then steam) from 35/38% valves at 76/104 °C; record each settled end (unlock 75 plant-s = 25 real s, auto-record 90 plant-s = 30 real s); 6 min wall timeout, no score" },
       { heat: 3, label: "Round 3 · AUTO decoupled — your measured matrix",
         target: 75, peakTarget: 74, finalStepT: 98, peakStepT: 10,
-        duration: 130, mode: "AUTO DECOUPLED", scored: true,
+        duration: 130, timeScale: 3, wallDuration: 130 / 3, mode: "AUTO DECOUPLED", scored: true,
         startTop: 76, startBot: 104, purityTop: 74, purityBot: 106,
         topTarget: 75, botTarget: 105,
         schedule: "identical targets/instants redrawn: decoupler from your own measured matrix (fallback labelled if you did not measure)" },
     ],
     // Step-test stage model (spec §3): fixed order reflux then
     // steam, +20-point demand step, other valve held at start,
-    // Record from 45 s, hard timeout 90 s per test, 6-minute
-    // activity timeout; matrix order [reflux→top, steam→top,
+    // Record from 75 PLANT s (25 wall s), auto-record 90 plant s
+    // (30 wall s) per test, 6-minute WALL activity timeout
+    // (duration/wallDuration 360); recordFromS/timeoutS are plant s; matrix order [reflux→top, steam→top,
     // reflux→bottom, steam→bottom].
     stepTest: {
       stage: "steptest", afterHeat: 2, beforeHeat: 3, scored: false,
-      duration: 360, budgetS: 240, stepPoints: 20,
+      duration: 360, wallDuration: 360, budgetS: 240, stepPoints: 20,
       startValves: { reflux: 35, steam: 38 },
       startTop: 76, startBot: 104,
       tests: [
         { id: "reflux", label: "Test 1 · reflux FV-301 +20 (35% → 55%)",
-          valve: "reflux", from: 35, to: 55, recordFromS: 75, timeoutS: 90 },
+          valve: "reflux", from: 35, to: 55, recordFromS: 75, timeoutS: 90, recordFromWallS: 25, timeoutWallS: 30 },
         { id: "steam", label: "Test 2 · steam FV-302 +20 (38% → 58%)",
-          valve: "steam", from: 38, to: 58, recordFromS: 75, timeoutS: 90 },
+          valve: "steam", from: 38, to: 58, recordFromS: 75, timeoutS: 90, recordFromWallS: 25, timeoutWallS: 30 },
       ],
       matrixOrder: ["refluxTop", "steamTop", "refluxBot", "steamBot"],
       entryTolerance: 0.01, magnitudeClamp: [0.05, 0.45],
@@ -349,8 +356,8 @@ export const ACTIVITIES = [
         peakLoadPct: "Peak load", minLoadPct: "Low load",
         bothEnds: "Both Ends", bestRecovery: "Best Recovery",
         matrixError: "Closest Matrix (error)",
-        kc301: "TIC-301 Kc", ti301: "TIC-301 τI",
-        kc302: "TIC-302 Kc", ti302: "TIC-302 τI",
+        kc301: "TIC-301 K_c", ti301: "TIC-301 τ_I",
+        kc302: "TIC-302 K_c", ti302: "TIC-302 τ_I",
       },
       units: { pvTop: "°C", pvBot: "°C", spTop: "°C", spBot: "°C",
         loadPct: "% flood", softIaeTop: "°C·s", softIaeBot: "°C·s",

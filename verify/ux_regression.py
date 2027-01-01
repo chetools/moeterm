@@ -435,19 +435,10 @@ def main():
         pg.wait_for_timeout(1200)
         ev(pg, "() => document.getElementById('piSubmitBtn').click()")
         pg.wait_for_timeout(600)
-        # MT-002: zero native modals - teacher confirms in the inline bar
-        ev(pg, """() => {const b=document.getElementById(
-          'confirmBarConfirm'); const bar=document.getElementById('confirmBar');
-          if(b && bar && !bar.hidden) b.click()}""")
+        # MT-003: zero blocking dialogs - actions execute
+        # immediately and offer Undo; no confirm click needed.
         pg.wait_for_timeout(1500)
-        # MT-002: arming Stage 4 asks in the inline confirm bar
-        # (snapshot reveal); do not await it before confirming.
-        ev(pg, "() => { window.__mt002arm4 = window.__piArmStage(4); }")
-        pg.wait_for_timeout(800)
-        ev(pg, """() => {const b=document.getElementById(
-          'confirmBarConfirm'); const bar=document.getElementById('confirmBar');
-          if(b && bar && !bar.hidden) b.click()}""")
-        ev(pg, "async () => { await window.__mt002arm4; }")
+        ev(pg, "async () => { await window.__piArmStage(4); }")
         pg.wait_for_timeout(1500)
         see = ev(pg, "() => document.getElementById('piStudentsSee').innerText")
         check("UX-016 students-see Stage4 Act1", "Act 1" in see, see)
@@ -537,12 +528,14 @@ def main():
               not d["dis"] and "Move a slider" not in d["best"], str(d))
         ctx.close()
         ctx, pg = page("/roster.html?projector=1&test=30", wait=1400)
-        d = ev(pg, """() => ({bar:!!document.getElementById('confirmBar'),
+        d = ev(pg, """() => ({bar:!!document.getElementById('undoBar') &&
+            !!document.getElementById('undoBarAction') &&
+            !document.getElementById('confirmBar'),
           board:[...document.querySelectorAll('[role=tab],button')]
             .filter(b=>/live board/i.test(b.innerText||''))
             .map(b=>b.getAttribute('aria-selected')||b.className).join(','),
           body:document.body.innerText.slice(0,400)})""")
-        check("MT002 roster inline confirm bar exists", d["bar"], str(d)[:160])
+        check("MT003 roster undo bar exists, no confirm bar", d["bar"], str(d)[:160])
         ctx.close()
         ctx, pg = page("/unit300.html?test=1", wait=1200)
         d = ev(pg, """() => {const els=[...document.querySelectorAll(

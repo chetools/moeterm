@@ -109,8 +109,9 @@ for (const n of [1, 2]) {
       u110.HOLD_U * k + 2.5 * (60 - s.h))));
     u110.advance(s, 0.5);
   }
-  check(`U110 R${n}: holding valves inside 15-85, FF beats do-nothing`,
-    u110.holdingU(0.68) > 15 && u110.holdingU(1.32) < 85 &&
+  check(`U110 R${n}: holding valves at parity plant, FF beats do-nothing`,
+    Math.abs(u110.holdingU(0.68) - 10.29) < 0.05 &&
+    Math.abs(u110.holdingU(1.32) - 19.97) < 0.05 && // MT-003 parity: HOLD_U 45.4->15.13
     u110.score(s) > u110.score(idle) + 300 && s.peak < 70,
     `ff=${u110.score(s).toFixed(0)} idle=${u110.score(idle).toFixed(0)} peak=${s.peak.toFixed(1)}`);
 }

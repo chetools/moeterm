@@ -2837,6 +2837,13 @@ const reportRoundId = (s) => {
 // tolerance. Unknown startAt = no coherence evidence = no latch.
 const heatElapsedNow = () => Number.isFinite(+config.startAt)
   ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
+// Plant-seconds elapsed for the live heat (MT-003): the clock the
+// student report fields (t, survived, joinedElapsed) are on.
+const heatPlantElapsedNow = () => {
+  const e = heatElapsedNow();
+  return e === null ? null
+    : e * heatTimeScale(config.activeActivity, config.heat);
+};
 
 // Round-45 issue 12: a terminal report missing required fields
 // must not latch — first/earliest latch wins permanently and the
@@ -2870,7 +2877,7 @@ function observeOverflow(uid, s) {
   if (!terminalFieldsPresent(data, false)) return;   // round 45 issue 12
   const survived = Number.isFinite(+(data.survivedS ?? data.survived))
     ? +(data.survivedS ?? data.survived) : Infinity;
-  const elapsed = heatElapsedNow();
+  const elapsed = heatPlantElapsedNow(); // MT-003 plant s
   if (elapsed === null || !Number.isFinite(survived) || survived < 0 ||
       elapsed < survived - 5) return;
   const duration = heatDuration(config.activeActivity, config.heat);
@@ -2958,7 +2965,7 @@ function observeFinished(uid, s) {
   // have reached (near) the end when the finish is observed. A
   // FINISHED report landing mid-heat — however well-formed its
   // t — does not latch.
-  const elapsed = heatElapsedNow();
+  const elapsed = heatPlantElapsedNow(); // MT-003 plant s
   if (elapsed === null) return;
   if (!stepTest && duration !== null && elapsed < duration - 5) return;
   if (reportT !== null && reportT > elapsed + 5 &&
@@ -3080,13 +3087,18 @@ function observeFirstSeen(uid, s) {
   // presentEarly and _early arm only from the console's own
   // sighting elapsed, never the client's clock.
   const reportT = Number.isFinite(+s.t) ? +s.t : null;
+  // MT-003: first-seen/presence judged on the PLANT clock, the
+  // clock joinedElapsed and the 10 s eligibility line live on
+  // (U210/U300: 10 plant-s is ~4/~3.3 wall-s).
+  const plantElapsed = elapsed *
+    heatTimeScale(config.activeActivity, config.heat);
   const sighting = (reportT !== null &&
-      Math.abs(reportT - elapsed) <= 5)
-    ? reportT : elapsed;
+      Math.abs(reportT - plantElapsed) <= 5)
+    ? reportT : plantElapsed;
   const round = firstSeenLatch[roundId] ??= { _at: Date.now(), _early: false };
   const wasEarly = round._early;
-  if (elapsed < 10) round._early = true;
-  if (elapsed < 10) {
+  if (plantElapsed < 10) round._early = true;
+  if (plantElapsed < 10) {
     // Countdown / early sighting (round 13, widened round 26):
     // record PRESENCE, not just _early. A student seen on the
     // countdown screen or reporting inside the first 10 s was in
@@ -3115,7 +3127,8 @@ const scanFirstSeen = () => {
   // first report lands.
   if (config.roundId && Number.isFinite(+config.startAt) &&
       ["countdown", "running"].includes(roundState())) {
-    const elapsed = (Date.now() + serverOffset - +config.startAt) / 1000;
+    const elapsed = (Date.now() + serverOffset - +config.startAt) / 1000 *
+      heatTimeScale(config.activeActivity, config.heat); // plant s
     if (elapsed < 10) {
       const round = firstSeenLatch[config.roundId] ??=
         { _at: Date.now(), _early: false };
@@ -3203,7 +3216,7 @@ function observeMetrics(uid, s) {
   // including queued reports observed long after they were composed
   // (reportT <= elapsed + 5 is the only wall-clock bound).
   const reportT0 = Number.isFinite(+s.t) ? +s.t : null;
-  const elapsed0 = heatElapsedNow();
+  const elapsed0 = heatPlantElapsedNow(); // MT-003 plant s
   if (reportT0 === null || elapsed0 === null || reportT0 < 0 ||
       reportT0 > elapsed0 + 5) return;
   const heatDef0 = registry.find((x) => x.id === config.activeActivity)
@@ -3561,6 +3574,8 @@ async function loadRegistry() {
             mode: typeof h.mode === "string" ? h.mode : null,
             valve: typeof h.valve === "string" ? h.valve : null,
             duration: Number.isFinite(+h.duration) ? +h.duration : null,
+            timeScale: Number.isFinite(+h.timeScale) && +h.timeScale > 0 ? +h.timeScale : 1,
+            wallDuration: Number.isFinite(+h.wallDuration) && +h.wallDuration > 0 ? +h.wallDuration : null,
             target: Number.isFinite(+h.target) ? +h.target : null,
             peakTarget: Number.isFinite(+h.peakTarget) ? +h.peakTarget : null,
             finalStepT: Number.isFinite(+h.finalStepT) ? +h.finalStepT : null,
@@ -3851,6 +3866,25 @@ function heatDuration(id, heat) {
   const h = a?.heats.find((x) => x.n === +heat);
   return Number.isFinite(h?.duration) && h.duration > 0 ? h.duration : null;
 }
+// MT-003 plant vs wall: heat duration is PLANT seconds (report
+// clock t, survived, joinedElapsed, schedules). U210 runs 2.5x
+// (110 plant = 44 wall), U300 scored 3x (130 plant = 43.3 wall);
+// step-test 360 is already a wall timeout (timeScale 1). Wall
+// timers/clocks use heatWallDuration; report-coherence compares
+// plant elapsed (wall elapsed x timeScale) with plant fields.
+function heatTimeScale(id, heat) {
+  const a = registry.find((x) => x.id === id);
+  const h = a?.heats.find((x) => x.n === +heat);
+  return Number.isFinite(h?.timeScale) && h.timeScale > 0 ? h.timeScale : 1;
+}
+function heatWallDuration(id, heat) {
+  const a = registry.find((x) => x.id === id);
+  const h = a?.heats.find((x) => x.n === +heat);
+  if (Number.isFinite(h?.wallDuration) && h.wallDuration > 0)
+    return h.wallDuration;
+  const d = heatDuration(id, heat);
+  return d === null ? null : d / heatTimeScale(id, heat);
+}
 // Latest results record per activity+heat: re-running a heat keeps
 // every record, but standings and completed marks count only the
 // latest run of each heat.
@@ -3889,7 +3923,7 @@ function freshRunningReports(id) {
 }
 // Round timers, (re-)armed from config alone so a console reload
 // during countdown/running restores the running flip, the heat
-// clock, and auto-end. Auto-end fires at startAt + duration + 3 s
+// clock, and auto-end. Auto-end fires at startAt + wallDuration + 3 s (MT-003)
 // (3 s of grace for final reports to land before the snapshot),
 // deferred up to 10 s further while fresh RUNNING reports are
 // still arriving (round 7) — final reports in flight land first.
@@ -3929,7 +3963,7 @@ function scheduleRoundTimers() {
       }
     }, Math.max(0, startAt - nowServer()));
   }
-  const duration = heatDuration(id, config.heat);
+  const duration = heatWallDuration(id, config.heat); // MT-003 wall s
   if (duration !== null) {
     // Fires from countdown too: if the running flip never landed
     // (console closed at startAt), the heat still ends on time
@@ -4000,7 +4034,7 @@ function updateBoardHeader() {
   if (["countdown", "running"].includes(st) &&
       Number.isFinite(+config.startAt)) {
     const elapsed = (Date.now() + serverOffset - +config.startAt) / 1000;
-    const duration = heatDuration(id, config.heat);
+    const duration = heatWallDuration(id, config.heat);
     clock = elapsed < 0 ? ` · starting in ${fmtClock(-elapsed)}`
       : duration !== null
         ? ` · ${fmtClock(elapsed)} / ${fmtClock(duration)}`
@@ -4026,7 +4060,7 @@ function updatePendingIndicator() {
   } else if (["countdown", "running"].includes(roundState()) &&
       config.roundId && !resultsRecords.has(config.roundId) &&
       Number.isFinite(+config.startAt)) {
-    const duration = heatDuration(config.activeActivity, config.heat);
+    const duration = heatWallDuration(config.activeActivity, config.heat);
     const elapsed = (Date.now() + serverOffset - +config.startAt) / 1000;
     if (duration !== null && elapsed > duration + 3) {
       text = "Round finished — results snapshot pending from the " +
@@ -4052,7 +4086,7 @@ function updateHeatClocks() {
         ["countdown", "running"].includes(st) &&
         Number.isFinite(+config.startAt)) {
       const elapsed = (Date.now() + serverOffset - +config.startAt) / 1000;
-      const duration = heatDuration(a.id, config.heat);
+      const duration = heatWallDuration(a.id, config.heat);
       text = elapsed < 0
         ? `Starting in ${fmtClock(-elapsed)}`
         : duration !== null
@@ -4793,10 +4827,10 @@ function updatePiPanel() {
       document.getElementById("piCompTauI").value = rows[0].tauI;
     }
     revealEl.textContent = rows.map((r, i) =>
-      `${i + 1}. ${r.name} — Kc ${r.kc}, τI ${r.tauI} s — ` +
+      `${i + 1}. ${r.name} — K_c ${r.kc}, τ_I ${r.tauI} s — ` +
       `step ${Math.round(r.scoreStep)} + disturbance ${Math.round(r.scoreDist)} ` +
       `= ${Math.round(r.bestScore)} (re-simulated)`).concat(auto ?
-      [`Autotune benchmark — Kc ${AUTOTUNE.kc}, τI ${AUTOTUNE.tauI} s — ` +
+      [`Autotune benchmark — K_c ${AUTOTUNE.kc}, τ_I ${AUTOTUNE.tauI} s — ` +
        `step ${Math.round(auto.scoreStep)} + disturbance ${Math.round(auto.scoreDist)} ` +
        `= ${Math.round(auto.combined)}`] : []).join("\n");
   }
@@ -4811,7 +4845,7 @@ function updatePiPanel() {
       `${submittedX}/${rows.length || roster.size} submitted`;
     // Competitor fields always mirror the armed config (unless the
     // teacher is typing in them right now).
-    if (config.competitorKc != null &&
+    if (config.competitorK_c != null &&
         document.activeElement?.id !== "piCompKc")
       document.getElementById("piCompKc").value = config.competitorKc;
     if (config.competitorTauI != null &&
@@ -4828,15 +4862,15 @@ function updatePiPanel() {
             : "Close the experiment when the class is ready to submit."),
         submit: `Submissions open — ${ranked.length} valid submitted. Resubmission allowed until you close.`,
         reveal: "Submissions closed and snapshotted. Arm Stage 4 Showdown to race the top student.",
-        rematch: `Rematch armed — competitor Kc ${config.competitorKc}, τI ${config.competitorTauI} s sent to student laptops.`,
+        rematch: `Rematch armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
       }[st];
     if (compInfo) compInfo.textContent = stage !== 4
       ? (config.competitorName
-          ? `Competitor: ${config.competitorName} (Kc ${config.competitorKc}, τI ${config.competitorTauI} s).`
+          ? `Competitor: ${config.competitorName} (K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s).`
           : "")
       : config.competitorName
         ? `Top student: ${config.competitorName} ` +
-          `(Kc ${config.competitorKc}, τI ${config.competitorTauI} s) ` +
+          `(K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s) ` +
           `vs Autotuned PI${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
         : submittedX > 0
           ? `${submittedX} submitted — top student is set from the ` +
@@ -4872,7 +4906,7 @@ function updatePiPanel() {
     const label = !mine
       ? "Standby — waiting for the instructor to open Unit 200."
       : stage === 1 ? "Stage 1 · Lagged P-Only — find Ku, record it, no score race."
-      : stage === 2 ? "Stage 2 · Lagged Manual PI — tune Kc and τI, then submit."
+      : stage === 2 ? "Stage 2 · Lagged Manual PI — tune K_c and τ_I, then submit."
       : stage === 3 ? "Stage 3 · IMC Starter — load model-based values, fine-tune."
       : stage === 4 && st === "rematch"
         ? "Rematch — retuning locally against the competitor tuning."
@@ -4886,7 +4920,7 @@ function updatePiPanel() {
   // UX-016: subtitle never stale under the stage badge.
   if (status && mine && st === "rematch")
     status.textContent = "Stage 4 · Rematch armed — competitor " +
-      `Kc ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
+      `K_c ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
       "sent to student laptops.";
 }
 // Why a stage arm is unavailable right now (null = available).
@@ -5025,10 +5059,10 @@ async function piRevealInner() {
     setPendingSnapshot(null);
     const auto = evaluateTuning(AUTOTUNE.kc, AUTOTUNE.tauI);
     const lines = ranked.map((r, i) =>
-      `${i + 1}. ${r.name} — Kc ${r.kc}, τI ${r.tauI} s — ` +
+      `${i + 1}. ${r.name} — K_c ${r.kc}, τ_I ${r.tauI} s — ` +
       `step ${Math.round(r.scoreStep)} + disturbance ${Math.round(r.scoreDist)} ` +
       `= ${Math.round(r.combined)} (re-simulated)`);
-    lines.push(`Autotune benchmark — Kc ${AUTOTUNE.kc}, τI ${AUTOTUNE.tauI} s — ` +
+    lines.push(`Autotune benchmark — K_c ${AUTOTUNE.kc}, τ_I ${AUTOTUNE.tauI} s — ` +
       `step ${Math.round(auto.scoreStep)} + disturbance ${Math.round(auto.scoreDist)} ` +
       `= ${Math.round(auto.combined)}`);
     if (excluded.length)
@@ -5064,7 +5098,7 @@ const piRematch = () => withConsoleAction("Arm rematch", async () => {
   const tauI = Number(document.getElementById("piCompTauI").value);
   if (!validTuning(kc, tauI) || tauI < 3) { // rules: competitorTauI>=3
     showActionError(localRefusal(
-      "Competitor tuning out of range: Kc 0-30, τI 3-180 s"));
+      "Competitor tuning out of range: K_c 0-30, τ_I 3-180 s"));
     return;
   }
   clearActionError();
@@ -5187,7 +5221,7 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
       document.getElementById("piCompKc").value = top.kc;
       document.getElementById("piCompTauI").value = top.tauI;
       showActionNotice(`Stage 4 Showdown armed — top student ` +
-        `${top.name} (Kc ${top.kc}, τI ${top.tauI} s) vs ` +
+        `${top.name} (K_c ${top.kc}, τ_I ${top.tauI} s) vs ` +
         `Autotuned PI. Unleash the Final Boss when ready.`);
     } else if (n === 4) {
       showActionNotice("Stage 4 Showdown armed — no submitted " +
@@ -5597,7 +5631,7 @@ async function abortHeatInner(id) {
   // Round 21: name what is being discarded — elapsed/remaining and
   // how many students are in the heat — so a misclick beside End
   // at 84 s of an 85 s heat cannot be reflexively approved blind.
-  const duration = heatDuration(id, config.heat);
+  const duration = heatWallDuration(id, config.heat); // wall s
   const elapsed = Number.isFinite(+config.startAt)
     ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
   const clockText = elapsed === null
@@ -5606,7 +5640,7 @@ async function abortHeatInner(id) {
       ? `countdown, starts in ${Math.ceil(-elapsed)} s`
       : `${Math.floor(elapsed)} s elapsed` +
         (duration !== null
-          ? ` of ${duration} s (${Math.max(0, Math.ceil(duration - elapsed))} s remaining)`
+          ? ` of ${Math.round(duration)} real s (${Math.max(0, Math.ceil(duration - elapsed))} s remaining)`
           : "");
   // Round 33: count FRESH reports (isLive: serverTs within 5 s,
   // not disconnected), countdown included — countdown reports
@@ -5631,7 +5665,7 @@ async function abortHeatInner(id) {
   // local config (covers test mode) and again on the fresh re-read
   // below, in case this console's clock/config was stale.
   const pastBuzzer = (cfg) => {
-    const duration = heatDuration(id, cfg.heat);
+    const duration = heatWallDuration(id, cfg.heat); // wall s
     return duration !== null && Number.isFinite(+cfg.startAt) &&
       (Date.now() + serverOffset - +cfg.startAt) / 1000 >= duration;
   };
@@ -6166,10 +6200,14 @@ const snapshotAllTerminal = (snap) => snap.participants > 0 &&
 function buildSnapshot(id, opts = {}) {
   const heat = Number.isFinite(+config.heat) ? +config.heat
     : (selectedHeat.get(id) ?? 1);
-  const duration = heatDuration(id, heat);
+  const duration = heatDuration(id, heat); // plant s
   const nowServer = Date.now() + serverOffset;
+  // MT-003: elapsed here is PLANT seconds -- every comparison in
+  // buildSnapshot is against plant-clock report fields (t,
+  // survived, joinedElapsed, duration). Wall elapsed x timeScale.
   const elapsed = Number.isFinite(+config.startAt)
-    ? (nowServer - +config.startAt) / 1000 : null;
+    ? (nowServer - +config.startAt) / 1000 * heatTimeScale(id, heat)
+    : null;
   const rows = [];
   const studentsOut = {};
   const excluded = [];   // { name, reason } — shown to the teacher
@@ -7228,7 +7266,7 @@ async function endHeatInner(id, opts = {}) {
   // (banner + manual End instead of repeating prompts).
   const snap = captureConfigSnapshot();
   if (opts.auto && autoEndDeclinedRound === config.roundId) return;
-  const duration = heatDuration(id, config.heat);
+  const duration = heatWallDuration(id, config.heat); // MT-003 wall s
   const elapsed = Number.isFinite(+config.startAt)
     ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
   // End during countdown BEFORE the heat clock starts is a CANCEL:
@@ -7543,7 +7581,7 @@ async function retrySnapshotInner() {
     if (config.roundId === pendingSnapshot.roundId &&
         config.activeActivity && isLiveRound(config.activeActivity) &&
         pendingSnapshot.record?.activity !== "pi-tuning") {
-      const duration = heatDuration(config.activeActivity, config.heat);
+      const duration = heatWallDuration(config.activeActivity, config.heat); // wall s
       const elapsedNow = () => Number.isFinite(+config.startAt)
         ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
       // Partial is recomputed from elapsed NOW (round 12), never
@@ -8334,7 +8372,7 @@ function awardsEl(rec) {
     ? (wallView() ? "" : `${displayCode(winnerRow.code)}`) +
       (isPi && Number.isFinite(+winnerRow.bestScore)
         ? `${wallView() ? "" : " · "}Combined ${fmt(+winnerRow.bestScore)}` +
-          ` · Kc ${winnerRow.kc}, τI ${winnerRow.tauI} s` +
+          ` · K_c ${winnerRow.kc}, τ_I ${winnerRow.tauI} s` +
           ` · Test 1 ${fmt(+winnerRow.scoreStep)} + Test 2 ${fmt(+winnerRow.scoreDist)}`
         : isStepTestRec
         ? `${wallView() ? "" : " · "}Matrix error ${(100 * (+winnerRow.matrixError || 0)).toFixed(1)}% · measured`
@@ -8421,7 +8459,7 @@ function awardsEl(rec) {
         b2 ? { uid: b2.uid, name: b2.name, value: +b2.scoreDist } : null,
         (v) => `Score ${fmt(v)} / 1000`, rows),
       awardCard("Autotune Benchmark (not ranked)",
-        auto ? { uid: null, name: `Kc ${AUTOTUNE.kc}, τI ${AUTOTUNE.tauI} s`,
+        auto ? { uid: null, name: `K_c ${AUTOTUNE.kc}, τ_I ${AUTOTUNE.tauI} s`,
                  value: auto.combined } : null,
         (v) => `Combined ${fmt(v)} / 2000 · tuned offline on the exact model`, rows),
     );
@@ -8478,7 +8516,7 @@ function awardsEl(rec) {
   const cols = isPi
     ? [["#", null], ["Student", "who"],
        ...(wallView() ? [] : [["Code", null]]),
-       ["Status", null], ["Kc", "kc"], ["τI s", "tauI"],
+       ["Status", null], ["K_c", "kc"], ["τ_I s", "tauI"],
        ["Test 1", "scoreStep"], ["Test 2", "scoreDist"],
        ["Combined", "bestScore"]]
     : rec.activity === "distillation" && +rec.heat === 2.5
@@ -9547,9 +9585,9 @@ const DETAIL_FIELDS = [
     "Level minus target at the end: positive means finishing above target, negative below."],
   ["heat", "Round", "",
     "Which round of the activity this report is from."],
-  ["kc", "Kc (proportional gain)", "",
-    "How hard the PI controller pushes for each % of error. Bigger Kc = stronger push, but too big oscillates."],
-  ["tauI", "τI (seconds per repeat)", "s",
+  ["kc", "K_c (proportional gain)", "",
+    "How hard the PI controller pushes for each % of error. Bigger K_c = stronger push, but too big oscillates."],
+  ["tauI", "τ_I (seconds per repeat)", "s",
     "How fast the PI controller's integral action repeats its push. Smaller = faster repeat."],
   ["bestScore", "Best combined score", "points",
     "Best total across the setpoint and disturbance tests so far."],
@@ -10164,7 +10202,7 @@ function checkLeftoverRound() {
     return;
   }
   const id = config.activeActivity;
-  const duration = heatDuration(id, config.heat);
+  const duration = heatWallDuration(id, config.heat); // wall s
   const elapsed = Number.isFinite(+config.startAt)
     ? (Date.now() + serverOffset - +config.startAt) / 1000 : null;
   const overdue = duration !== null && elapsed !== null &&
@@ -11478,8 +11516,8 @@ function syncTestRound() {
         const g = blendCore.createState(heat, config.jitter210);
         const strat = i % 8;
         if (strat === 7) blendCore.applyLateEntry(g, 30);
-        const target = elapsed === null ? 0
-          : Math.min(110, Math.max(0, elapsed));
+        const target = elapsed === null ? 0 // plant s (MT-003 2.5x)
+          : Math.min(110, Math.max(0, elapsed * 2.5));
         while (!g.done && g.t + 0.05 <= target + 1e-9) {
           if (heat === 1) {
             const sp = blendCore.spAt(g.sched, g.t);
@@ -11559,8 +11597,9 @@ function syncTestRound() {
       ? (now + serverOffset - +config.startAt) / 1000 : null;
     const dur = heatDuration("distillation", heat) ?? 130;
     const preStart = elapsed === null || elapsed < 0;
-    const target = elapsed === null ? 0
-      : Math.min(dur, Math.max(0, elapsed));
+    const target = elapsed === null ? 0 // plant s (MT-003)
+      : Math.min(dur, Math.max(0,
+          elapsed * heatTimeScale("distillation", heat)));
     const stripPreStart = (d) => {
       if (!preStart) return d;
       delete d.total; delete d.score;
@@ -11602,7 +11641,7 @@ function syncTestRound() {
       const frac = dur ? target / dur : 0;
       return stripPreStart({ heat, roundId: config.roundId,
         status: preStart ? "COUNTDOWN"
-          : elapsed >= dur ? "FINISHED" : "RUNNING",
+          : target >= dur ? "FINISHED" : "RUNNING",
         pvTop: 75 + ((i % 5) - 2) * 0.4, pvBot: 105 + ((i % 4) - 1.5) * 0.4,
         spTop: 75, spBot: 105, loadPct: 42 + (i % 7),
         softIaeTop: +(softTop * frac).toFixed(2),
@@ -11729,9 +11768,11 @@ function syncTestRound() {
       s.data.roundId = config.roundId;
       s.data.joinedElapsed = 0;
       if (elapsed !== null) {
-        s.t = Math.min(duration, Math.max(0, elapsed));
+        const plantElapsed = elapsed *
+          heatTimeScale(config.activeActivity, heat); // MT-003
+        s.t = Math.min(duration, Math.max(0, plantElapsed));
         s.data.status = elapsed < 0 ? "COUNTDOWN"
-          : elapsed >= duration ? "FINISHED" : "RUNNING";
+          : plantElapsed >= duration ? "FINISHED" : "RUNNING";
         if (s.data.status === "FINISHED") s.data.survived = duration;
       }
       if (s.connected) s.serverTs = now;

@@ -1,0 +1,48 @@
+{
+  "job": "MT-003",
+  "base_sha": "de618a54",
+  "tracks": ["A compress U210/U300", "B U110 parity/bias/notation",
+             "C roster zero-modal Undo", "D test hook/inventory",
+             "E MC archetype harness", "integrator"],
+  "version": "3.4.4",
+  "forks_resolved": {
+    "1": "1B compress: U210 110 plant-s at 2.5x = 44.0 wall-s; U300 130 plant-s at 3x = 43.3 wall-s; step-test record 75 plant-s = 25 wall-s, auto 90 plant-s = 30 wall-s, 360 wall-s activity timeout",
+    "2": "recalibrate: U110 plant parity with U100/U200 (alpha 30, beta 5.86, HOLD_U 45.4 -> 15.13, Q_REF_BASE 2.93 -> 5.86 sqrt(0.6))",
+    "3": "U200 bias removed from student view",
+    "4": "4A",
+    "5": "5B"
+  },
+  "p1_parked": "fixed",
+  "p2": {
+    "P2-3": "fixed (U210 ambient heat loss)",
+    "P2-4": "partial (active-unit chip + zoom; remainder parked)",
+    "P2-5": "fixed (K_c/tau_I notation incl. activities/roster labels)",
+    "P2-7": "fixed"
+  },
+  "integrator": {
+    "duration_contract": "activities duration = plant seconds; timeScale/wallDuration added (U210 2.5/44, U300 3/43.3, step-test 1/360 wall timeout); roster wall timers/clocks/abort/endHeat use wallDuration, report coherence/latches/snapshot/first-seen use plant elapsed",
+    "superseded_pins": "mt002-trackc confirm-bar/reset-backdrop pins -> Undo-bar absence+presence pins; mt002-trackb 75/90 s -> plant-second pins; ux_regression confirm-bar check -> undo-bar check, guarded confirm clicks removed (immediate flow)",
+    "mc_honesty": "wall_clock_s corrected to wall (U210 132, U300 130 for 3 rounds) with plant_clock_s/time_scale; archetype delay/interval converted wall->plant for U210/U300 manual; U110 optimal stale 2.93/SPEED fixed to parity plant; U110 archetype gain/braking aligned with U100 manual model"
+  },
+  "gates": {
+    "node_test_files": "50/50",
+    "node_pass_assertions": 400,
+    "ux_regression": "74/74",
+    "mt003_roster_check": "21/21",
+    "mc": {
+      "runs_per_unit_archetype": 200,
+      "workers": 8,
+      "compute": "CPU on GPU host (node worker_threads; no GPU code path in cores; host GPU NVIDIA GeForce RTX 4060 recorded, not used)",
+      "results_file": "harness/mt003_mc_results.json",
+      "medians_novice_median_optimal": {
+        "U100": [610.3, 752.4, 834.4],
+        "U110": [0, 937.5, 989.8],
+        "U200": [1341.2, 1761.6, 1910.7],
+        "U210": [390.8, 530.6, 614.9],
+        "U300": [525, 745.8, 833.6]
+      },
+      "optimal_finish_rate": {"U100": 1, "U110": 1, "U200": 1, "U210": 1, "U300": 1},
+      "wall_s_per_unit_all_rounds": {"U100": 210, "U110": 90, "U200": 180, "U210": 132, "U300": 130}
+    }
+  }
+}

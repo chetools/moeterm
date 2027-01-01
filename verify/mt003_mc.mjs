@@ -92,6 +92,16 @@ function human(rng, arch) {
   return { delay: rng.u(...p.delay), interval: rng.u(...p.interval),
            quant: p.quant, noise: p.noise, lapse: p.lapse };
 }
+// MT-003 integrator: HUMAN delay/interval are WALL seconds. Units
+// whose sim steps plant time faster than wall (U210 2.5x, U300 3x)
+// must convert: a 1 wall-s reaction is 2.5/3 plant-s of plant
+// evolution. Without this, compression would falsely flatter
+// novice/median separation.
+function humanPlant(rng, arch, timeScale) {
+  const h = human(rng, arch);
+  return { ...h, delay: h.delay * timeScale,
+           interval: h.interval * timeScale };
+}
 const quantize = (v, q) => (q > 0 ? Math.round(v / q) * q : v);
 
 // Delayed-perception snapshot buffer (sampled every sim step).
@@ -173,8 +183,13 @@ function u110Round(rng, arch, round) {
   const hum = human(rng, arch);
   const ssErr = arch === "novice" ? rng.u(0.8, 1.25)
               : arch === "median" ? rng.u(0.95, 1.05) : 1;
-  const gain = arch === "novice" ? rng.u(2.5, 5)
-             : arch === "median" ? rng.u(3, 4.5) : 0;
+  // Same plant as U100 manual (MT-003 parity), so same student
+  // gain/braking model as u100Manual; the pre-parity gains
+  // (novice 2.5-5, median 3-4.5, no braking) collapsed median
+  // to ~244 on the faster plant -- an archetype artifact, not
+  // a difficulty signal.
+  const gain = arch === "novice" ? rng.u(1.5, 3)
+             : arch === "median" ? rng.u(2.2, 3.2) : 0;
   const perc = new Perception(hum.delay);
   let nextAdj = 0, rate = 0;
   let bias = u110.HOLD_U * ssErr; // trimmed by experience, below
@@ -191,15 +206,18 @@ function u110Round(rng, arch, round) {
           const k = u110.kAt(s.events, s.t);
           const ePred = u110.SP - (p.h + rate * 1.2);
           const wantRate = clamp(0.5 * ePred, -4, 4);
-          u = (100 / 5) * (wantRate / u110.SPEED +
-              k * 2.93 * Math.sqrt(Math.max(p.h, 0) / 100));
+          // MT-003 parity plant: dh/dt = 30*u/100 - 5.86*k*sqrt(h/100)
+          // (old 2.93/SPEED form referenced a removed export).
+          u = (100 / u110.PLANT_ALPHA) * (wantRate +
+              k * u110.PLANT_BETA * Math.sqrt(Math.max(p.h, 0) / 100));
         } else {
           // Bias trim learning: persistent error nudges the baseline
           // valve the student returns to (manual integral action).
           const e = u110.SP - p.h;
           bias = clamp(bias + (arch === "median" ? 0.02 : 0.02) * e,
                        10, 90);
-          u = bias + gain * e + rng.gauss(hum.noise);
+          u = bias + gain * e - (arch === "median" ? 3.0 : 0.3) * rate +
+                rng.gauss(hum.noise);
         }
         u110.setValve(s, clamp(quantize(u, hum.quant), 0, 100));
       }
@@ -243,7 +261,7 @@ function tuningFactor(rng, arch, kind, optFactor = 1) {
 // ---- Unit 210 ------------------------------------------------------
 function u210Manual(rng, arch, jitter) {
   const g = u210.createState(1, jitter);
-  const hum = human(rng, arch);
+  const hum = humanPlant(rng, arch, u210.TIME_SCALE);
   const ssErr = arch === "novice" ? rng.u(0.75, 1.3)
               : arch === "median" ? rng.u(0.92, 1.08) : 1;
   const gainL = arch === "novice" ? rng.u(5, 10)
@@ -306,7 +324,7 @@ function kinv(m) {
 }
 function u300Manual(rng, arch, jitter) {
   const g = u300.createState(1, jitter);
-  const hum = human(rng, arch);
+  const hum = humanPlant(rng, arch, u300.CORE_TIME_SCALE);
   const perc = new Perception(hum.delay);
   let nextAdj = 0;
   while (!g.done) {
@@ -386,11 +404,15 @@ const UNITS = {
                     "at 4x = 45 s viewing; experiment time itself is " +
                     "instructor-paced, not core-fixed)" },
   U210: { run: runU210, scoreMax: 1000,
-          wallClockS: 3 * u210.DUR,
-          wallNote: "3 rounds x DUR 110 s" },
+          wallClockS: 3 * u210.WALL_DUR, plantClockS: 3 * u210.DUR,
+          timeScale: u210.TIME_SCALE,
+          wallNote: "3 rounds x 44 wall s (110 plant s at 2.5x)" },
   U300: { run: runU300, scoreMax: 1000,
-          wallClockS: 3 * u300.CORE_DUR,
-          wallNote: "3 rounds x DUR 130 s (excludes step-test activity)" },
+          wallClockS: 3 * u300.CORE_WALL_DUR,
+          plantClockS: 3 * u300.CORE_DUR,
+          timeScale: u300.CORE_TIME_SCALE,
+          wallNote: "3 rounds x 43.3 wall s (130 plant s at 3x; " +
+                    "excludes step-test activity)" },
 };
 const ARCHETYPES = ["novice", "median", "optimal"];
 
@@ -466,7 +488,9 @@ if (!isMainThread) {
   const units = {};
   for (const [unit, def] of Object.entries(UNITS)) {
     units[unit] = { score_max: def.scoreMax,
-                    wall_clock_s: def.wallClockS,
+                    wall_clock_s: Math.round(def.wallClockS * 10) / 10,
+                    plant_clock_s: def.plantClockS ?? def.wallClockS,
+                    time_scale: def.timeScale ?? 1,
                     wall_clock_note: def.wallNote, archetypes: {} };
     for (const arch of ARCHETYPES) {
       const rs = collected.get(`${unit}:${arch}`)
@@ -519,6 +543,9 @@ if (!isMainThread) {
     score_note: "U100/U110/U210/U300: mean of round scores (max 1000). " +
                 "U200: sum of both PI tests (max 2000), native ranking scale.",
     finish_note: "finish = no overflow/trip in any round of the unit",
+    human_time_note: "archetype reaction delay/move interval are " +
+      "wall seconds, converted to plant seconds (x time_scale) " +
+      "for U210/U300 manual rounds",
     units,
   };
   mkdirSync(dirname(outPath), { recursive: true });

@@ -1,19 +1,22 @@
 {
   "generated_by": "verify/mt003_mc.mjs",
-  "git_head": "de618a545803294da51688b0c079f8cd18051941",
+  "git_head": "e28faf2957422e8ecd8c8216be11408f1ba5d989",
   "base_seed": 20270101,
   "runs_per_unit_archetype": 200,
   "workers": 8,
-  "runtime_s": 2.58,
+  "runtime_s": 3.14,
   "host": "nvidia4060",
   "gpu_name": "NVIDIA GeForce RTX 4060",
   "compute": "CPU only (node worker_threads driving build/*-core.js); cores contain no GPU code path — GPU presence on the host is not GPU compute",
   "score_note": "U100/U110/U210/U300: mean of round scores (max 1000). U200: sum of both PI tests (max 2000), native ranking scale.",
   "finish_note": "finish = no overflow/trip in any round of the unit",
+  "human_time_note": "archetype reaction delay/move interval are wall seconds, converted to plant seconds (x time_scale) for U210/U300 manual rounds",
   "units": {
     "U100": {
       "score_max": 1000,
       "wall_clock_s": 210,
+      "plant_clock_s": 210,
+      "time_scale": 1,
       "wall_clock_note": "sum of 4 round durations (45+60+60+45)",
       "archetypes": {
         "novice": {
@@ -86,34 +89,36 @@
     "U110": {
       "score_max": 1000,
       "wall_clock_s": 90,
+      "plant_clock_s": 90,
+      "time_scale": 1,
       "wall_clock_note": "sum of 2 round durations (45+45)",
       "archetypes": {
         "novice": {
           "n": 200,
-          "median": 201.6,
+          "median": 0,
           "p10": 0,
-          "p90": 452.2,
-          "mean": 217.6,
-          "finish_rate": 0.89,
+          "p90": 153.3,
+          "mean": 33.3,
+          "finish_rate": 0.195,
           "round_medians": [
-            218.6,
-            52.7
+            0,
+            0
           ],
           "round_finish_rates": [
-            0.955,
-            0.935
+            0.44,
+            0.45
           ]
         },
         "median": {
           "n": 200,
-          "median": 747.3,
-          "p10": 700.7,
-          "p90": 788.6,
-          "mean": 745.3,
+          "median": 937.5,
+          "p10": 917.7,
+          "p90": 953,
+          "mean": 934.8,
           "finish_rate": 1,
           "round_medians": [
-            780.9,
-            718.8
+            944.4,
+            932
           ],
           "round_finish_rates": [
             1,
@@ -122,14 +127,14 @@
         },
         "optimal": {
           "n": 200,
-          "median": 958.3,
-          "p10": 957.5,
-          "p90": 959,
-          "mean": 958.3,
+          "median": 989.8,
+          "p10": 989.5,
+          "p90": 990.1,
+          "mean": 989.8,
           "finish_rate": 1,
           "round_medians": [
-            964.2,
-            952.4
+            990.8,
+            988.9
           ],
           "round_finish_rates": [
             1,
@@ -139,13 +144,15 @@
       },
       "unwinnable_check": {
         "optimal_finish_rate": 1,
-        "optimal_median_frac_of_max": 0.958,
+        "optimal_median_frac_of_max": 0.99,
         "pass": true
       }
     },
     "U200": {
       "score_max": 2000,
       "wall_clock_s": 180,
+      "plant_clock_s": 180,
+      "time_scale": 1,
       "wall_clock_note": "sum of 2 test horizons (90+90 sim-s; played back at 4x = 45 s viewing; experiment time itself is instructor-paced, not core-fixed)",
       "archetypes": {
         "novice": {
@@ -205,38 +212,40 @@
     },
     "U210": {
       "score_max": 1000,
-      "wall_clock_s": 330,
-      "wall_clock_note": "3 rounds x DUR 110 s",
+      "wall_clock_s": 132,
+      "plant_clock_s": 330,
+      "time_scale": 2.5,
+      "wall_clock_note": "3 rounds x 44 wall s (110 plant s at 2.5x)",
       "archetypes": {
         "novice": {
           "n": 200,
-          "median": 415.1,
-          "p10": 334.8,
-          "p90": 498.2,
-          "mean": 413.7,
-          "finish_rate": 0.985,
+          "median": 390.8,
+          "p10": 282.1,
+          "p90": 536.7,
+          "mean": 406.5,
+          "finish_rate": 0.3,
           "round_medians": [
-            308.6,
-            397.3,
-            569.2
+            203.4,
+            371.2,
+            579.8
           ],
           "round_finish_rates": [
-            0.985,
+            0.3,
             1,
             1
           ]
         },
         "median": {
           "n": 200,
-          "median": 556,
-          "p10": 531.7,
-          "p90": 572.8,
-          "mean": 553.8,
+          "median": 530.6,
+          "p10": 505,
+          "p90": 548.9,
+          "mean": 528.3,
           "finish_rate": 1,
           "round_medians": [
-            633.7,
-            413.4,
-            621.4
+            566,
+            405.6,
+            617.8
           ],
           "round_finish_rates": [
             1,
@@ -246,15 +255,15 @@
         },
         "optimal": {
           "n": 200,
-          "median": 618.3,
-          "p10": 616.4,
-          "p90": 621.4,
-          "mean": 618.6,
+          "median": 614.9,
+          "p10": 612.5,
+          "p90": 617.2,
+          "mean": 614.8,
           "finish_rate": 1,
           "round_medians": [
-            652.6,
-            523.5,
-            679.1
+            650.5,
+            519,
+            674.8
           ],
           "round_finish_rates": [
             1,
@@ -265,44 +274,46 @@
       },
       "unwinnable_check": {
         "optimal_finish_rate": 1,
-        "optimal_median_frac_of_max": 0.618,
+        "optimal_median_frac_of_max": 0.615,
         "pass": true
       }
     },
     "U300": {
       "score_max": 1000,
-      "wall_clock_s": 390,
-      "wall_clock_note": "3 rounds x DUR 130 s (excludes step-test activity)",
+      "wall_clock_s": 130,
+      "plant_clock_s": 390,
+      "time_scale": 3,
+      "wall_clock_note": "3 rounds x 43.3 wall s (130 plant s at 3x; excludes step-test activity)",
       "archetypes": {
         "novice": {
           "n": 200,
-          "median": 586.4,
-          "p10": 497.2,
-          "p90": 661.5,
-          "mean": 578.1,
-          "finish_rate": 0.99,
+          "median": 525,
+          "p10": 424.6,
+          "p90": 621.9,
+          "mean": 519.6,
+          "finish_rate": 0.98,
           "round_medians": [
-            458.1,
-            631.5,
-            654.5
+            316.5,
+            630.4,
+            650.8
           ],
           "round_finish_rates": [
+            0.985,
             1,
-            1,
-            0.99
+            0.995
           ]
         },
         "median": {
           "n": 200,
-          "median": 755.2,
-          "p10": 733.3,
-          "p90": 775.5,
-          "mean": 754.3,
+          "median": 745.8,
+          "p10": 724.3,
+          "p90": 764.8,
+          "mean": 744.9,
           "finish_rate": 1,
           "round_medians": [
-            709,
-            713.5,
-            848.6
+            675.4,
+            712.9,
+            856
           ],
           "round_finish_rates": [
             1,
@@ -312,15 +323,15 @@
         },
         "optimal": {
           "n": 200,
-          "median": 835.2,
-          "p10": 826.1,
-          "p90": 843.4,
-          "mean": 835,
+          "median": 833.6,
+          "p10": 824.8,
+          "p90": 842.3,
+          "mean": 833.7,
           "finish_rate": 1,
           "round_medians": [
-            770.8,
-            852.1,
-            884.2
+            765.3,
+            852.5,
+            884.3
           ],
           "round_finish_rates": [
             1,
@@ -331,7 +342,7 @@
       },
       "unwinnable_check": {
         "optimal_finish_rate": 1,
-        "optimal_median_frac_of_max": 0.835,
+        "optimal_median_frac_of_max": 0.834,
         "pass": true
       }
     }
