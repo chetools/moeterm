@@ -146,7 +146,13 @@ def verify_live(base, merged, pages, attempts=6):
                 failures.append(f"live {page} HTTP {status}")
                 continue
             want = hashlib.sha256((merged / page).read_bytes()).hexdigest()
-            got = hashlib.sha256(data).hexdigest()
+            # Cloudflare injects its Web Analytics beacon before
+            # </body> on HTML responses; strip exactly that tag
+            # before hashing (everything else must match byte-for-byte).
+            stripped = re.sub(
+                rb'<script[^>]*static\.cloudflareinsights\.com/beacon'
+                rb'[^>]*></script>\n?', b"", data)
+            got = hashlib.sha256(stripped).hexdigest()
             if got != want:
                 failures.append(f"live {page} served-bytes mismatch")
             if page.endswith(".html"):
@@ -191,7 +197,8 @@ def main():
     failures, titles = verify_merged(merged, pages)
     result = {"ok": not failures, "pages": pages, "titles": titles,
               "merged_files": sum(1 for p in merged.rglob("*")
-                                  if p.is_file()),
+                                  if p.is_file()
+                                  and ".wrangler" not in p.parts),
               "failures": failures}
     if args.live and not failures:
         live_failures, live_titles = verify_live(args.live, merged, pages)
