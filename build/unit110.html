@@ -2078,6 +2078,10 @@ const room = new URLSearchParams(location.search).get("room") || DEFAULT_ROOM;
 $("roomChip").textContent = `Room · ${room}`;
 const hubHref = `index.html?room=${encodeURIComponent(room)}`;
 $("hubLink").href = hubHref;
+// MT-003 D ?test=1 hook (FORK-4 [4A]): explicit offline/practice
+// enablement only. Absent or any other value: student flow unchanged.
+const MT003_TEST = new URLSearchParams(location.search).get("test") === "1";
+window.__mt003Test = MT003_TEST;
 
 let config = {};            // room config: round-control keys (spec §2)
 let state = null;           // tank-core state for the current round
@@ -2299,10 +2303,12 @@ const elapsed = () =>
 const clockAhead = () => !!state && phase === "RUNNING" &&
   Number.isFinite(elapsed()) && state.t > elapsed() + 0.25;
 const controlsLive = () =>
-  phase === "RUNNING" && state && !endedNoResult && !isPreviewState() &&
+  (MT003_TEST && state && state.overflowT === null &&
+   !state.finished) ||
+  (phase === "RUNNING" && state && !endedNoResult && !isPreviewState() &&
   state.overflowT === null &&
   !state.finished && registered && !spectator && !removed &&
-  clockReady() && !clockAhead();
+  clockReady() && !clockAhead());
 
 // --- Resume persistence: state + bounded trend history -------------------
 // Resume key includes uid (A2): a different student on the same
@@ -2358,6 +2364,7 @@ function pruneOldSaves(keepOthers = 3) {
   } catch { /* storage blocked: pruning is best-effort */ }
 }
 function saveLocal(force = false) {
+  if (MT003_TEST) return; // MT-003 D: practice never overwrites a saved heat
   // Round 49: never save a preview. An armed-standby preview saved
   // on visibilitychange/beforeunload was later restored by
   // enterRound as an entered t=0 heat, dodging the late-entry
@@ -2647,7 +2654,7 @@ function applyConfig() {
     // a standby screen for a heat that no longer exists. A plain
     // locked config with no prior round (direct URL before any arm)
     // still shows standby — the page enforces state itself (§2).
-    if (!disarmReturning &&
+    if (!MT003_TEST && !disarmReturning &&
         (config.endKind === "disarmed" || wasInRound)) {
       disarmReturning = true;
       saveLocal(true);
@@ -2813,7 +2820,7 @@ const provisionalSuppressed = () =>
   // it — an ENDED rank-0 report must not precede the correction.
   !!postBuzzerProvisional;
 const reportingSuppressed = () =>
-  spectator || removed || !registered || deadHeat() ||
+  MT003_TEST || spectator || removed || !registered || deadHeat() ||
   provisionalSuppressed();
 function syncReporter() {
   if (reportingSuppressed()) {
@@ -3484,9 +3491,9 @@ function renderPhase() {
   }
   // Guard banners: unregistered / removed / spectator states are never
   // overwritten by the ordinary phase rendering, controls disabled.
-  if (removed || spectator || identityPending() ||
+  if (!MT003_TEST && (removed || spectator || identityPending() ||
       (identityResolved && !registered) ||
-      (waiting && $("banner").dataset.terminal && !registered)) {
+      (waiting && $("banner").dataset.terminal && !registered))) {
     if ($("banner").dataset.terminal && !removed && !spectator) {
       $("valve").disabled = true;
       $("btnMinus").disabled = true;
@@ -4491,7 +4498,14 @@ setInterval(() => {
   checkSuspend(); // before integrating: slept time counts (round 17)
   checkTabLock();
   syncReporter();
-  if (removed) { renderPhase(); return; }
+  if (removed && !MT003_TEST) { renderPhase(); return; }
+  // MT-003 D: ?test=1 manual practice advances on local tick time
+  // (no class clock, no reporting, no save; see hook above).
+  if (MT003_TEST && state && phase !== "RUNNING" &&
+      state.overflowT === null && !state.finished) {
+    advanceWithHistory(Math.min(
+      heatDef(state.heat).duration, state.t + 0.05));
+  }
   const now = performance.now();
   const sampleDue = now - lastSampleWall >= 100; // 10 Hz
   if (state && phase === "RUNNING" && registered && !spectator &&

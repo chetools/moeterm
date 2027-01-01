@@ -96,13 +96,22 @@ const params = new URLSearchParams(location.search);
 const room = params.get("room") || DEFAULT_ROOM;
 document.getElementById("roomChip").textContent = `Room · ${room}`;
 document.getElementById("demoLink").href = `demo.html?room=${encodeURIComponent(room)}`;
+// MT-003 D ?test=1 hook (FORK-4 [4A]): explicit offline/practice
+// enablement only. Absent or any other value: student flow unchanged.
+const MT003_TEST = new URLSearchParams(location.search).get("test") === "1";
+window.__mt003Test = MT003_TEST;
+if (MT003_TEST) { // MT-003 D: practice bypass, no joining needed
+  document.getElementById("demoLink").href += "&test=1";
+  document.getElementById("joinPanel").hidden = true;
+  document.getElementById("identityPanel").hidden = false;
+}
 
 const $ = (id) => document.getElementById(id);
 let db, uid, identity = null, joining = { mode: "closed", admitSlots: 0 };
 
 function renderJoinState() {
   const pill = $("joinStatus");
-  const open = joining.mode === "open" ||
+  const open = MT003_TEST || joining.mode === "open" ||
     (joining.mode === "admit-one" && joining.admitSlots > 0);
   pill.className = "status-pill " +
     (joining.mode === "open" ? "open" : open ? "admit" : "closed");
@@ -123,6 +132,7 @@ function renderJoinState() {
 
 function showIdentity(next) {
   identity = next;
+  if (MT003_TEST && !next) return; // MT-003 D: keep practice panel
   $("joinPanel").hidden = !!next;
   $("identityPanel").hidden = !next;
   if (next) {
