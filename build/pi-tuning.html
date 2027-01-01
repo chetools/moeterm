@@ -465,11 +465,11 @@ footer {
   .op-strip .eq { font-weight:900; color:#111; font-size:.88rem; white-space:nowrap; }
   .op-strip .eq .term-p { color:#146c2e; } .op-strip .eq .term-i { color:#8a5a00; }
   .op-strip .mt-bar { flex:1 1 180px; min-width:140px; }
-  .mt-bar .seg-bias { background:#9db8c4; } .mt-bar .seg-p { background:#146c2e; }
+  .mt-bar .seg-demand { background:#146c2e; }
   .mt-bar span { display:block; text-align:center; font-size:.58rem; font-weight:900;
     line-height:16px; color:#111; overflow:hidden; }
-  .mt-bar .seg-p span, .mt-bar .seg-i span { color:#fff; }
-  .mt-bar .seg-i { background:#e0a100; } .mt-bar .seg-d { background:#5b4a8a; }
+  .mt-bar .seg-demand span { color:#fff; }
+  .mt-bar .seg-d { background:#5b4a8a; }
   .op-strip .stem-legend { font-size:.68rem; font-weight:800; color:#4d4d4d;
     white-space:nowrap; }
   .op-strip .stem-legend .sw-gap { color:#d98e00; }
@@ -780,12 +780,12 @@ footer {
     </div>
     <div class="at-card">
       <h3>2 · First-order model + IMC</h3>
-      <p>Fit <b>Kp·e<sup>&minus;&theta;s</sup> / (&tau;s+1)</b> to the step response:</p>
-      <div class="at-num"><span>Process gain Kp = &Delta;PV/&Delta;OP</span><b id="atKp">—</b></div>
+      <p>Fit <b>K<sub>p</sub>·e<sup>&minus;&theta;s</sup> / (&tau;s+1)</b> to the step response:</p>
+      <div class="at-num"><span>Process gain K<sub>p</sub> = &Delta;PV/&Delta;OP</span><b id="atKp">—</b></div>
       <div class="at-num"><span>Time constant &tau;</span><b id="atTau">—</b></div>
       <div class="at-num"><span>Dead time &theta;</span><b id="atTheta">—</b></div>
       <p style="margin-top:.6rem">IMC starting point (closed-loop speed &lambda;):</p>
-      <div class="at-num"><span>Kc = &tau; / (Kp(&lambda;+&theta;))</span><b id="atKc">—</b></div>
+      <div class="at-num"><span>K<sub>c</sub> = &tau; / (K<sub>p</sub>(&lambda;+&theta;))</span><b id="atKc">—</b></div>
       <div class="at-num"><span>τ<sub>I</sub> = min(&tau;, 4(&lambda;+&theta;))</span><b id="atTi">—</b></div>
       <div class="tune-ctl" style="margin-top:.5rem">
         <span style="font-weight:900;font-size:.8rem">&lambda;</span>
@@ -906,10 +906,11 @@ footer {
       <b>Stage 2</b><button id="expModePi" type="button" aria-pressed="false" style="min-height:38px;padding:.2rem .7rem;">Manual PI</button>
       <b>Stage 3</b><button id="expImc" type="button" disabled style="min-height:38px;padding:.2rem .7rem;">Load IMC starting values</button>
       <b>Stage 4</b><button id="expStage4" type="button" style="min-height:38px;padding:.2rem .7rem;">Showdown</button>
-      <span id="kuRecord" hidden style="white-space:nowrap;"><label for="kuInput">Record my K<sub>u</sub></label> <input id="kuInput" type="number" min="0" max="30" step="0.1" style="width:4.2rem" aria-label="Record my Ku"> <button id="kuCheck" type="button" style="min-height:32px;padding:.15rem .6rem;">Check</button> <span id="kuFeedback" role="status"></span></span>
+      <span id="kuRecord" hidden style="white-space:nowrap;"><label for="kuInput">Record my K<sub>u</sub></label> <input id="kuInput" type="number" min="0" max="30" step="0.1" style="width:4.2rem" aria-label="Record my K_u"> <button id="kuCheck" type="button" style="min-height:32px;padding:.15rem .6rem;">Check</button> <span id="kuFeedback" role="status"></span></span>
       <span id="expScaffoldLog" style="font-weight:700;">Stage 1: P-only — one knob. Crank K<sub>c</sub> up: the offset shrinks, then the actuator lag makes it ring. Find K<sub>u</sub>, where the ringing never settles.</span>
     </span>
     <span id="expLog" style="font-weight:700;flex-basis:100%;">One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">—</span> — top it. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.</span>
+    <span id="expWhy" style="font-weight:700;flex-basis:100%;" role="status"></span>
   </div>
 
   <div class="work">
@@ -997,9 +998,9 @@ footer {
         <div class="tune-block">
           <div class="tune-head"><span class="name">K<sub>c</sub> · PROPORTIONAL GAIN <span class="unit">%OP per %error</span></span><span class="tval" id="kcVal">1.80</span></div>
           <div class="tune-ctl">
-            <button class="step-btn" id="kcMinus" aria-label="Decrease Kc">&minus;</button>
-            <input type="range" id="kc" min="0" max="30" step="0.05" value="1.8" aria-label="Proportional gain Kc, 0 to 30">
-            <button class="step-btn" id="kcPlus" aria-label="Increase Kc">+</button>
+            <button class="step-btn" id="kcMinus" aria-label="Decrease K_c">&minus;</button>
+            <input type="range" id="kc" min="0" max="30" step="0.05" value="1.8" aria-label="Proportional gain K_c, 0 to 30">
+            <button class="step-btn" id="kcPlus" aria-label="Increase K_c">+</button>
           </div>
           <div class="tune-scale"><span>0 · No reaction</span><span>15</span><span>30 · Blow up</span></div>
         </div>
@@ -1015,8 +1016,8 @@ footer {
       </div>
       <div class="op-strip" aria-label="Controller output breakdown">
         <span class="eq" id="opEq">OP demand = bias <span class="term-p">+ P</span> <span class="term-i">+ I</span> = &mdash; &middot; stem &mdash;</span>
-        <div class="mt-bar" id="opBar"><div class="mt-seg seg-bias" id="segBias"><span>BIAS</span></div><div class="mt-seg seg-p" id="segP"><span>P</span></div><div class="mt-seg seg-i" id="segI"><span>I</span></div><div class="stem-gap"></div><div class="stem-edge"></div></div>
-        <span class="stem-legend"><span class="sw-gap">▨</span> stem catching up</span>
+        <div class="mt-bar" id="opBar"><div class="mt-seg seg-demand" id="segDemand"><span>DEMAND</span></div><div class="stem-gap"></div><div class="stem-edge"></div><div class="cmd-edge"></div></div>
+        <span class="stem-legend">| demand · ▮ stem · <span class="sw-gap">▨</span> stem catching up</span>
         <span class="sat" id="satNote">OP NOT SATURATED</span>
       </div>
     </section>
@@ -1032,7 +1033,7 @@ footer {
     <details id="mathDrawer"><summary>Equations so far</summary>
     <p>The friendly version of exactly what this page simulates — no hidden tricks.</p>
     <h4>The tank (one equation)</h4>
-    <p class="eq">dh/dt = 10.0·(u/100) − 5.86·drain·√(h/100)</p>
+    <p class="eq">dh/dt = 30.0·(u/100) − 5.86·drain·√(h/100)</p>
     <p>h = level %, u = actual valve stem %. Open the valve and the level
     rises; the drain pulls harder the fuller the tank is (√h). The stem
     itself lags your demand: three 0.55 s lags in series (the S-curve
@@ -1047,7 +1048,7 @@ footer {
     K<sub>u</sub> the lag sustains oscillation.</p>
     <h4>IMC starting values (Stage 3)</h4>
     <p class="eq">K<sub>c</sub> = τ / (K<sub>p</sub>(λ+θ)),&nbsp; τ<sub>I</sub> = min(τ, 4(λ+θ))</p>
-    <p id="imcNumeric" hidden>From the step-test model K<sub>p</sub> = 2.70 %/%, τ = 29.6 s,
+    <p id="imcNumeric" hidden>From the step-test model K<sub>p</sub> = 7.75 %/%, τ = 27.8 s,
     θ = 1.65 s (the actuator lag), with closed-loop speed λ = 5 s:
     K<sub>c</sub> ≈ 0.54, τ<sub>I</sub> ≈ 26.6 s. A model-based
     <i>start</i> for fine-tuning — not the searched optimum.</p>
@@ -1103,7 +1104,7 @@ function tiToSlider(ti){return Math.round(1000*Math.log(Math.max(1,ti))/Math.log
    run the shared core (pi-tuning-core.js simulatePiTest /
    simulateMpcTest — one valve, one tank, one scoring), so the
    page can never drift from the console re-simulation. Changing
-   Kc/Ti redraws the whole response: in the real screen that is
+   K_c/tau_I redraws the whole response: in the real screen that is
    the standby preview; during a heat a retune would act from
    that moment on, not rewrite history. */
 function coreTest(st){
@@ -1359,30 +1360,25 @@ function refresh(){
    scoreLblEl.textContent=STATE.kind==='experiment'?'This test score':STATE.rematch?'Rematch score':'Score';
  }
  document.getElementById('iaeVal').textContent=(STATE.kind==='standby'?'Preview error area ':'Error area ')+fmt(SIM.iae,1)+' %\u00b7s \u00b7 '+(SIM.ovf!==null?'OVERFLOW \u2014 score 0 on this test':'Score = 1000 \u2212 '+fmt(SIM.iae,1));
- var rawOp=cur.bias+cur.p+cur.i;
  /* Bias/P/I values are NOT shown (teacher decision 2026-12-28:
     bias is explained verbally; showing P and I would reveal it
-    by subtraction). Structure + total + stem only. MPC has no
-    bias/P/I: show its planned demand vs the lagged stem. */
+    by subtraction). MT-003 FORK-3: the old OP waterfall drew a
+    BIAS segment on a true 0-100 scale, so its width read the
+    hidden bias straight off the bar. Demand-vs-stem only now:
+    symbolic structure + demand total + stem, one DEMAND
+    segment whose width is the demand, never a bias/P/I split.
+    MPC likewise: planned demand vs the lagged stem. */
  document.getElementById('opEq').innerHTML=STATE.mpc
    ? 'MPC OP demand = '+fmt(cur.demand,1)+'% · stem '+fmt(cur.op,1)+
      '% · plans 12 s ahead, brakes before SP'
    : 'OP demand = bias'+
    ' <span class="term-p">+ P</span> <span class="term-i">+ I</span> = '+
-   fmt(rawOp,1)+'%'+(Math.abs(rawOp-cur.demand)>0.05?' → clamped '+fmt(cur.demand,1)+'%':'')+
+   fmt(cur.demand,1)+'%'+(cur.sat?' (clamped)':'')+
    ' · stem '+fmt(cur.op,1)+'%';
- /* Waterfall on a true 0-100 OP scale: bias, then P, then I,
-    each segment spanning its signed contribution; OP is where
-    the last segment ends. Negative P visibly eats back left.
-    MPC: one demand segment, no invented P/I split. */
  function seg(id,from,to){var el=document.getElementById(id);
    var a=Math.max(0,Math.min(100,Math.min(from,to))),b=Math.max(0,Math.min(100,Math.max(from,to)));
    el.style.setProperty('--seg-a',a);el.style.setProperty('--seg-b',b);}
- if(STATE.mpc){seg('segBias',0,cur.demand);seg('segP',cur.demand,cur.demand);
-   seg('segI',cur.demand,cur.demand);}
- else{seg('segBias',0,cur.bias);
- seg('segP',cur.bias,cur.bias+cur.p);
- seg('segI',cur.bias+cur.p,cur.bias+cur.p+cur.i);}
+ seg('segDemand',0,cur.demand);
  /* Hatched gap between controller demand and actual stem; dark
     tick at the stem. OP number above stays the actual stem. */
  MtValve.bar(document.getElementById('opBar'),cur.demand,cur.op);
@@ -1394,7 +1390,7 @@ function refresh(){
    :cur.sat?(pOnly?'OP SATURATED — P-ONLY: NO INTEGRAL TO WIND UP'
      :STATE.aw===false?'OP SATURATED — INTEGRAL WINDING (AW OFF)'
      :'OP SATURATED — ANTI-WINDUP HOLDING INTEGRAL')
-   :(pOnly?'OP NOT SATURATED · P-ONLY (τI = ∞)':'OP NOT SATURATED');
+   :(pOnly?'OP NOT SATURATED · P-ONLY (τ_I = ∞)':'OP NOT SATURATED');
  sat.className='sat'+(!STATE.mpc&&cur.sat?' on':'');
  var liq=document.getElementById('liquid'), H=238*pv/100;
  liq.setAttribute('y',(348-H).toFixed(1)); liq.setAttribute('height',H.toFixed(1));
@@ -1568,7 +1564,7 @@ function runAutotune(){
  g.fillStyle='#b8011c';g.fillText('OP step +10% at 10 s',X(12),Y(47));
  g.fillStyle='#4d4d4d';g.fillText('0 s',X(0),H-7);
  g.textAlign='right';g.fillText('240 s',X(240),H-7);g.textAlign='left';
- /* brute-force vicinity: Kc x Ti grid, PI, AW on */
+ /* brute-force vicinity: K_c x tau_I grid, PI, AW on */
  var kcs=[],tis=[],NK=22,NT=22;
  for(var a=0;a<NK;a++)kcs.push(KcI*Math.pow(6,a/(NK-1)-0.35));
  for(var b=0;b<NT;b++)tis.push(TiI*Math.pow(8,b/(NT-1)-0.55));
@@ -1603,10 +1599,10 @@ function runAutotune(){
  g.moveTo(ix+6,iy-6);g.lineTo(ix-6,iy+6);g.stroke();
  g.beginPath();g.arc(gx(best.Kc),gy(best.Ti),8,0,7);g.stroke();g.lineWidth=1;
  g.font='11px Montserrat, Arial, sans-serif';g.fillStyle='#333';
- g.fillText('Kc →',L+pw-34,H-8);
+ g.fillText('K_c →',L+pw-34,H-8);
  g.fillText(kcs[0].toFixed(2),L,H-8);
  g.save();g.translate(13,T+ph/2);g.rotate(-Math.PI/2);
- g.textAlign='center';g.fillText('τI (s) →',0,0);g.restore();g.textAlign='left';
+ g.textAlign='center';g.fillText('τ_I (s) →',0,0);g.restore();g.textAlign='left';
  g.fillText(tis[NT-1].toFixed(0),14,T+10);
  g.fillText(tis[0].toFixed(0),14,T+ph);
 }
@@ -1697,7 +1693,7 @@ function renderReveal(){
      sp.textContent=v; d.appendChild(sp);});
    return d;}
  rowsEl.textContent='';
- rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (Kc 1.9, τI 9 s, re-searched under τI ≥ 3 s student floor, exact model)',
+ rowsEl.appendChild(row('—','AUTOTUNE PI · benchmark · not a student (K_c 1.9, τ_I 9 s, re-searched under τ_I ≥ 3 s student floor, exact model)',
    auto.s1,auto.s2,auto.combined,true));
  var mpc=mpcScores();
  if(BOSS.unleashed)
@@ -1715,13 +1711,13 @@ function renderReveal(){
    rowsEl.appendChild(d);
  }else{
    students.forEach(function(r,i){
-     rowsEl.appendChild(row(i+1,(r.name||'Student')+' (Kc '+r.kc+', τI '+r.tauI+' s)',
+     rowsEl.appendChild(row(i+1,(r.name||'Student')+' (K_c '+r.kc+', τ_I '+r.tauI+' s)',
        +r.scoreStep||0,+r.scoreDist||0,+r.bestScore,false));});
  }
  var top=students[0]||null;
  if(!top){
    /* Stage 4 Act 1 before/without a snapshot: race the room's
-      actual #1 (config competitorName/Kc/TauI); solo falls back
+      actual #1 (config competitorName/K_c/tau_I); solo falls back
       to this student's best run. Scores re-simulated here. */
    var comp2=(window.__PI&&window.__PI.competitor)||null;
    var localBest=(window.__PI&&window.__PI.submittedBest)||EXP.best||null;
@@ -1741,8 +1737,8 @@ function renderReveal(){
      ? 'Autotune leads the top student by '+gap+' points — it searched tunings offline on the exact model. That gap is why plants run in AUTO.'
      : gap<0 ? 'The top student outscored autotune by '+(-gap)+' points. Tuning works.'
      : 'Top student tied the autotune benchmark.')
-     +' Scores re-simulated by the console from submitted Kc + τI.';
- }else verdict.textContent='Scores are re-simulated by the console from each submitted Kc + τI — never taken from student laptops.';
+     +' Scores re-simulated by the console from submitted K_c + τ_I.';
+ }else verdict.textContent='Scores are re-simulated by the console from each submitted K_c + τ_I — never taken from student laptops.';
  document.getElementById('arcTop').textContent=top?Math.round(top.bestScore):'—';
  document.getElementById('arcTopName').textContent=top?(top.name||'top student'):'top student';
  document.getElementById('arcAuto').textContent=Math.round(auto.combined);
@@ -1750,7 +1746,7 @@ function renderReveal(){
  var remScore=Math.round(scoreOf(simulate(rematchState(),comp.kc,comp.tauI)));
  document.getElementById('arcRematch').textContent='Top '+remScore;
  document.getElementById('arcRematchNote').textContent=
-   'Competitor Kc '+comp.kc+', τI '+comp.tauI+' s scored '+remScore+' on the unseen test. Live retuning allowed.';
+   'Competitor K_c '+comp.kc+', τ_I '+comp.tauI+' s scored '+remScore+' on the unseen test. Live retuning allowed.';
  document.getElementById('arcBoss').textContent=BOSS.unleashed?Math.round(mpc.combined):'???';
  document.getElementById('arcBossNote').textContent=BOSS.unleashed
    ?(top?'vs top student '+Math.round(top.bestScore)+' · autotune '+Math.round(auto.combined):'combined, both tests')
@@ -1850,8 +1846,8 @@ function drawBoard(top){
  endLbl(autoLbl,'#5b4a8a',yAuto);
  if(topLbl)endLbl(topLbl,'#111',yTop);
  document.getElementById('boardTrendNote').textContent=(top
-   ? 'Black: '+(top.name||'top student')+' (Kc '+top.kc+', τI '+top.tauI+' s) · Purple dashed: autotune PI (Kc 1.9, τI 9 s) · Red: SP. Same plant, same step, same scoring.'
-   : 'Purple dashed: autotune PI (Kc 1.9, τI 9 s) · Red: SP. Top-student trace appears with the recorded results.')
+   ? 'Black: '+(top.name||'top student')+' (K_c '+top.kc+', τ_I '+top.tauI+' s) · Purple dashed: autotune PI (K_c 1.9, τ_I 9 s) · Red: SP. Same plant, same step, same scoring.'
+   : 'Purple dashed: autotune PI (K_c 1.9, τ_I 9 s) · Red: SP. Top-student trace appears with the recorded results.')
    +(BOSS.unleashed?' Gold dotted: MPC Final Boss — three-way showdown on the identical lagged plant.':'');
 }
 document.getElementById('applyBest').addEventListener('click',function(){
@@ -2027,7 +2023,9 @@ function expScores(){
  var t2=EXP.mode==='p'?simulateP(st2,Kc):simulate(st2,Kc,Ti);
  var s1=t1.ovf!==null?0:Math.max(0,1000-t1.iae);
  var s2=t2.ovf!==null?0:Math.max(0,1000-t2.iae);
- return {kc:Kc,ti:Ti,s1:s1,s2:s2,combined:s1+s2};
+ return {kc:Kc,ti:Ti,s1:s1,s2:s2,combined:s1+s2,
+  iae1:t1.iae,iae2:t2.iae,ovf1:t1.ovf,ovf2:t2.ovf,
+  peak1:t1.peak,peak2:t2.peak};
 }
 function stage1Active(){
  return STATE.kind==='experiment'&&U200.stage===1;}
@@ -2049,7 +2047,7 @@ function syncStageChrome(){
  if(nav)nav.style.display=lockedExp?'none':'';
  var log=document.getElementById('expLog');
  if(log&&STATE.kind==='experiment'){
-   if(s1)log.textContent='One knob, no score race: crank Kc until the ringing just sustains, then record your Ku. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';
+   if(s1)log.textContent='One knob, no score race: crank K_c until the ringing just sustains, then record your K_u. Actuator lag: stem starts slowly, gathers speed, eases in; valve strokes max 10%/s.';
    else if(!document.getElementById('expBench')){
      var ab=autotuneScores();
      log.innerHTML='One tuning, scored on both tests (Test 2 holds SP 60%). Autotune benchmark: <span id="expBench">'+
@@ -2118,6 +2116,27 @@ function expUpdate(){
  document.getElementById('expScores').textContent=
   (EXP.mode==='p'?'P-only (not submittable): ':'This tuning: ')+
   Math.round(r.s1)+' + '+Math.round(r.s2)+' = '+Math.round(r.combined);
+ /* MT-003 why+what (U200 run-end): one computed line for the
+    current tuning, same shape as U100/U110 end feedback. */
+ var whyEl=document.getElementById('expWhy');
+ if(whyEl){
+  var ovfTest=r.ovf1!==null?1:(r.ovf2!==null?2:0);
+  var lossTest=r.s1<=r.s2?1:2;
+  var loss=Math.round(1000-(lossTest===1?r.s1:r.s2));
+  var peak=lossTest===1?r.peak1:r.peak2;
+  var aggressive=peak>(lossTest===1?75:63);
+  whyEl.textContent=ovfTest
+   ? 'Why: Test '+ovfTest+' overflowed, so it scores 0. Next: lower K_c'+
+     (EXP.mode==='p'?' until the ringing just sustains, then record K_u.'
+      :' or raise τ_I, then re-run both tests.')
+   : 'Why: biggest loss is Test '+lossTest+' error area (~'+loss+
+     ' pts, peak '+peak.toFixed(1)+'%). Next: '+
+     (EXP.mode==='p'
+      ? 'raise K_c to shrink the offset until ringing sustains; that K_c is K_u.'
+      : aggressive
+       ? 'ease off — lower K_c or raise τ_I a little, then re-run.'
+       : 'push a little — raise K_c or lower τ_I, watch for ringing.');
+ }
  /* Only Manual PI tunings can become the submitted best, and
     only after the student actually moves a slider/stepper (or
     deliberately loads IMC): the untouched default tuning must
@@ -2183,12 +2202,12 @@ document.getElementById('atBackStandby').addEventListener('click',function(){set
 document.getElementById('kuCheck').addEventListener('click',function(){
  var v=Number(document.getElementById('kuInput').value);
  var fb=document.getElementById('kuFeedback');
- if(!isFinite(v)||v<=0){fb.textContent='Enter the Kc where ringing just sustains.';return;}
+ if(!isFinite(v)||v<=0){fb.textContent='Enter the K_c where ringing just sustains.';return;}
  EXP.kuRecord=v;
  fb.textContent=Math.abs(v-6.5)<=1
    ?'Close — that is where the ringing sustains. Keep that number for Stage 2.'
-   :v<6.5?'A bit low — crank Kc higher until each swing stops shrinking.'
-   :'A bit high — back Kc off until the swings just sustain.';
+   :v<6.5?'A bit low — crank K_c higher until each swing stops shrinking.'
+   :'A bit high — back K_c off until the swings just sustain.';
 });
 document.getElementById('expImc').addEventListener('click',function(){
  if(U200.locked&&U200.stage!==3)return;
@@ -2436,7 +2455,7 @@ if(_submitBtn)_submitBtn.addEventListener('click',function(){
    try{var cur=JSON.parse(localStorage.getItem(KEY)||'null');
      if(cur&&cur.id===window.__PI._tabId)localStorage.removeItem(KEY);}catch(e){}});
 })();
-/* Bumpless tuning helper: integral rescaled on Kc change so OP is
+/* Bumpless tuning helper: integral rescaled on K_c change so OP is
    continuous in live servant/rematch use. */
 window.__PI.bumpless=function(oldKc,newKc,integral){
  return newKc>0?integral*oldKc/newKc:integral;};

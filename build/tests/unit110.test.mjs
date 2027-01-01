@@ -37,14 +37,15 @@ check("plateau k values distinct: baseline/surge/low",
     }));
 }
 // do-nothing finishes both 45 s rounds but scores low
-// (simulated 338 / 272 at charges 4.5 / 0.20); no free overflow
-// either way — overflow now requires over-opening the valve.
+// (MT-003 plant parity: simulated 219 / 139 at charges
+// 4.5 / 0.20, was 337 / 271 on the old slow plant); no free
+// overflow either way — overflow requires over-opening.
 let s = c.createState(2); c.advance(s, 45);
 check("dn R2 low", s.finished && s.overflowT === null &&
-  c.score(s) > 200 && c.score(s) < 350);
+  c.score(s) > 100 && c.score(s) < 200);
 s = c.createState(1); c.advance(s, 45);
 check("dn R1 low", s.finished && s.overflowT === null &&
-  c.score(s) > 250 && c.score(s) < 400);
+  c.score(s) > 180 && c.score(s) < 280);
 // feedforward holding tracking scores high, recovery 0-ish
 for (const r of [1, 2]) {
   s = c.createState(r);
@@ -79,13 +80,15 @@ check("restore", Math.abs(c.restore(c.serialize(a)).h - a.h) < 1e-9);
 const m = c.metrics(a);
 check("metrics", m.sp === 60 && m.recoveryPeak === -1 &&
   m.settleTime >= -1 && m.softIae <= m.iae && m.level <= 100);
-// stem lags demand (pure-S): 1 s after slam, stem far from demand
+// stem lags demand (pure-S): 1 s after slam from the 15.1%
+// holding valve, stem is slew-capped far from demand
+// (MT-003 plant parity; was >45 from the old 45.4% hold).
 s = c.createState(1); c.setValve(s, 100); c.advance(s, 1);
-check("actuator lag", s.uAct < 70 && s.uAct > 45);
+check("actuator lag", s.uAct < 30 && s.uAct > 15);
 // q_ref: drain flow at the 60% reference level, proportional
 // to k(t) only — flat between events, stepping at events, and
 // a function of past k only (no future schedule in the value).
-check("qRef base at k=1", Math.abs(c.Q_REF_BASE - 2.93 * Math.sqrt(0.6)) < 1e-12 &&
+check("qRef base at k=1", Math.abs(c.Q_REF_BASE - 5.86 * Math.sqrt(0.6)) < 1e-12 &&
   Math.abs(c.qRefForK(1) - c.Q_REF_BASE) < 1e-12);
 const evQ = [[12, 1.30], [28, 0.72]];
 check("qRef steps with k, past only",
@@ -95,8 +98,8 @@ check("qRef steps with k, past only",
   Math.abs(c.qRefAt(evQ, 27.999) - 1.30 * c.Q_REF_BASE) < 1e-12 &&
   Math.abs(c.qRefAt(evQ, 28) - 0.72 * c.Q_REF_BASE) < 1e-12 &&
   Math.abs(c.qRefAt(evQ, 45) - 0.72 * c.Q_REF_BASE) < 1e-12);
-check("qRef axis headroom", c.qRefForK(1.30) < c.Q_REF_AXIS_MAX &&
-  c.Q_REF_AXIS_MAX === 3.3);
+check("qRef axis headroom", c.qRefForK(1.32) < c.Q_REF_AXIS_MAX &&
+  c.Q_REF_AXIS_MAX === 6.6);
 check("qRef non-finite k falls back to baseline",
   c.qRefForK(NaN) === c.Q_REF_BASE);
 // Chart wiring pins (html): progressive clip t<=now, live only

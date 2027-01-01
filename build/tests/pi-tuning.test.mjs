@@ -207,8 +207,8 @@ check("rules results never-overwrite unchanged",
     html.includes("Unleash Final Boss: MPC") &&
     html.includes("if(n===12&&!BOSS.unleashed)") &&
     html.includes("ACT 1") && html.includes("ACT 2"));
-  check("Math panel present with ODE/PI/IMC/MPC",
-    html.includes('id="mathPanel"') && html.includes("dh/dt = 10.0") &&
+  check("Math panel present with ODE/PI/IMC/MPC (MT-003: ODE on shared 30/5.86 plant)",
+    html.includes('id="mathPanel"') && html.includes("dh/dt = 30.0") &&
     html.includes("0.01·|Δdemand|"));
 }
 

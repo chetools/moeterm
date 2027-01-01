@@ -2002,9 +2002,9 @@
             tedious, and the stem lags your demand. A controller
             models that actuator lag plus the tank mass balance
             and moves early, every second.</p>
-          <p class="ode">dh/dt = 1.7 · (5·u<sub>stem</sub>/100 −
-            k·2.93·√(h/100)) %/s<br>
-            q_ref = k · 2.93·√0.60 (drain flow at h = 60%)</p>
+          <p class="ode">dh/dt = 30·u<sub>stem</sub>/100 −
+            k·5.86·√(h/100) %/s (same tank as Units 100/200)<br>
+            q_ref = k · 5.86·√0.60 (drain flow at h = 60%)</p>
           <p>Each 45 s round has three drain plateaus: nominal
             (0–12 s), heavy surge (12–28 s), then low drain /
             recovery (28–45 s). Round 1 shows q_ref live;
@@ -2024,7 +2024,7 @@
         <div class="valve-wrap" id="valveWrap">
           <div class="stem-track" aria-hidden="true"><div class="stem-fill"></div><div class="stem-gap"></div></div>
           <div class="stem-edge" aria-hidden="true"></div>
-          <input type="range" id="valve" min="0" max="100" step="0.5" value="32"
+          <input type="range" id="valve" min="0" max="100" step="0.5" value="15"
                  aria-label="Inlet valve percent open. Drag, or click the track to jump to that position."
                  title="Drag, or click the track to jump to that position" disabled>
         </div>
@@ -3048,12 +3048,16 @@ const GLOSS =
   "MAN (manual) — it does nothing by itself. PV is the level, SP is the " +
   "target, OP is your valve position. Move OP so PV follows SP.";
 // Own award metrics on the end banner (round 11): students could
-// see score/error/peak but not the settle/overshoot/travel/recovery
+// see score/error/peak but not the recovery/overshoot/travel
 // numbers the awards are judged on, nor raw IAE (the tie-break).
+// MT-003 P2-7: recovery time IS settleTime (time from the last
+// drain change back into the band for 3 s) — one metric, shown
+// once; metrics.recoveryPeak is a schema sentinel, not a second
+// recovery number.
 const ownMetricsText = () => {
   if (!state || endedNoResult || isPreviewState()) return "";
   const m = metrics(state);
-  return `<b>Your metrics:</b> recovery ` +
+  return `<b>Your metrics:</b> recovery time ` +
     (m.settleTime < 0 ? "not settled" : `${m.settleTime.toFixed(1)} s`) +
     ` · overshoot ${m.overshoot.toFixed(1)}%` +
     ` · valve travel ${m.valveTravel.toFixed(0)}%` +
@@ -3853,10 +3857,10 @@ function drawTrend() {
     // trace), amber to match the step trace.
     g.fillStyle = "#7a4d00"; g.strokeStyle = "#b7791f"; g.lineWidth = 1;
     g.textAlign = "left";
-    for (const q of [0, 1, 2, 3]) {
+    for (const q of [0, 2, 4, 6]) {
       g.beginPath();
       g.moveTo(L + pw, Yq(q)); g.lineTo(L + pw + 5, Yq(q)); g.stroke();
-      if (!sparse || q % 2 === 0)
+      if (!sparse || q % 4 === 0)
         g.fillText(String(q), L + pw + 8, Yq(q) + 4);
     }
     if (!narrow && !sparse) {

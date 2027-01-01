@@ -4,13 +4,26 @@
 export const SP = 60, DEADBAND = 2, SCORE_BASE = 1000;
 // Trimmed 2026-12-29 to 2 rounds 55/60 s (charges 3.5/0.20);
 // compressed again 2026-12-30 to 45 s 3-plateau rounds (below).
-// At 3.5 the shorter rounds compressed the spread (simulated
-// do-nothing 485/434), so SCORE_CHARGE 3.5 -> 4.5 restores it:
-// do-nothing ~338/272, reactive P2.5 ~715/659, human-ish 2 s
-// checks ~900/876 (peak ~65%, no overflow trip), feedforward
-// ~992, bang-bang ~152/201. TRAVEL_CHARGE unchanged.
+// MT-003 FORK-2 plant parity (2027-01-01): U110 ran its own
+// slow plant (dh/dt = 1.7*(5u/100 - k*2.93*sqrt(h/100)), holding
+// 60% at 45.4% valve) under the same LIC-101 tag as U100/U200
+// (30/5.86, holding 60% at 15.1%). Recalibrated to the exact
+// U100/U200 plant below. Archetypes at charges 4.5/0.20, R1/R2:
+// do-nothing 337/271 -> 219/139 (excursion min 46.7/45.9 ->
+// 45.2/44.3, peak 66.2/67.8 -> 68.0/69.9: disturbance lesson
+// preserved, slightly stronger), feedforward 992/991 ->
+// 997/997, reactive P2.5 720/664 -> 978/969, 2 s-check human
+// (K=1.2 trim) -> 801/758, bang-bang 0/0 (peak 96.5/95.8).
+// Separation do-nothing vs good control widens; charge kept
+// 4.5 (activities.js registry syncs it; outside Track B).
 export const SCORE_CHARGE = 4.5, TRAVEL_CHARGE = 0.20;
-export const HOLD_U = 45.4, SPEED = 1.7, MAX_SUBSTEP = 0.05;
+// SAME plant as Unit 100 (tank-core ALPHA/BETA) and Unit 200
+// (pi-tuning-core PLANT_ALPHA/PLANT_BETA): dh/dt [%/s] =
+// 30*(u_stem/100) - 5.86*k*sqrt(h/100). Holding 60% at k=1
+// takes 15.13% valve in all three units.
+export const PLANT_ALPHA = 30.0, PLANT_BETA = 5.86;
+export const HOLD_U = 100 * (PLANT_BETA / PLANT_ALPHA) * Math.sqrt(SP / 100);
+export const MAX_SUBSTEP = 0.05;
 // 7-step interactive (2026-12-30): both rounds 45 s, 3 clean
 // drain plateaus — 0-12 s nominal baseline (k=1.00), 12-28 s
 // heavy drain surge, 28-45 s low drain / recovery. Each shift
@@ -59,16 +72,16 @@ export const holdingU = (k) => HOLD_U * k; // valve holding SP at drain k
 
 // Reference drain flow q_ref(t): the drain outflow the tank would
 // have at the 60% reference level, in the same flow units as the
-// deriv() outflow term k*2.93*sqrt(h/100) with h pinned at SP.
+// deriv() outflow term k*5.86*sqrt(h/100) with h pinned at SP.
 // q_ref is proportional to k(t) only — it deliberately does NOT
 // use the actual level, so it is a pure disturbance trace: flat
 // between drain changes, stepping exactly when the drain steps,
 // and directly comparable across students/rounds. At k=1,
-// q_ref = 2.93*sqrt(0.60) ~= 2.27; the chart's right axis is
+// q_ref = 5.86*sqrt(0.60) ~= 4.54; the chart's right axis is
 // 0..Q_REF_AXIS_MAX so the largest scheduled step (k=1.32,
-// q_ref ~= 2.95) keeps clear headroom below the plot top.
-export const Q_REF_BASE = 2.93 * Math.sqrt(SP / 100);
-export const Q_REF_AXIS_MAX = 3.3;
+// q_ref ~= 5.99) keeps clear headroom below the plot top.
+export const Q_REF_BASE = PLANT_BETA * Math.sqrt(SP / 100);
+export const Q_REF_AXIS_MAX = 6.6;
 export const qRefForK = (k) =>
   (Number.isFinite(+k) ? +k : 1) * Q_REF_BASE;
 export const qRefAt = (events, t) => qRefForK(kAt(events, t));
@@ -136,9 +149,20 @@ export function lateEntryCharge(n, entry, rawEvents) {
 export function applyLateEntry(state, entry) {
   const c = lateEntryCharge(state.heat, entry, state.events);
   state.joinedElapsed = c.entry; state.lateCharge = c.softIae;
+  if (c.entry <= 0) return state;
   state.softIae += c.softIae; state.iae += c.iae;
-  state.t = Math.max(state.t, c.entry);
-  if (c.entry >= state.duration) state.finished = true;
+  state.t = c.entry;
+  // A1 assumption, same as tank-core: the retroactive charge is
+  // the uncontrolled error area, and play starts at SP with the
+  // holding valve (demand = stem = lag stages).
+  state.h = SP; state.u = HOLD_U; state.uAct = HOLD_U;
+  state.lag = [HOLD_U, HOLD_U, HOLD_U];
+  state.peak = Math.max(state.peak, SP);
+  // MT-003 P2-7: a first entry at/after the buzzer is NOT a
+  // finisher (tank-core round 33). The old code minted
+  // finished=true here, ranking a post-buzzer entrant above
+  // every overflow. The page turns that entry into
+  // endedNoResult; finished is only minted by advance().
   return state;
 }
 export function advance(state, dtWall) {
@@ -214,7 +238,11 @@ export function metrics(s) {
     overshoot: +Math.max(0, s.overshoot).toFixed(2),
     finalError: +(s.h - SP).toFixed(2),
     valveTravel: +clamp(s.valveTravel, 0, 100000).toFixed(2),
-    peakLevel: belowRim(s.peak), recoveryPeak: -1,
+    peakLevel: belowRim(s.peak),
+    // Schema-compat sentinel only (shared report shape): U110
+    // has ONE recovery metric, settleTime (labelled Recovery
+    // time); recoveryPeak is never displayed for this unit.
+    recoveryPeak: -1,
     joinedElapsed: s.joinedElapsed || 0, heat: s.heat,
   };
 }
@@ -228,11 +256,21 @@ export function restore(saved) {
   if (!saved || !ROUNDS[saved.heat]) return null;
   const s = createState(saved.heat, saved.events);
   for (const f of SAVE_FIELDS) if (saved[f] !== undefined) s[f] = saved[f];
-  s.t = clamp(+s.t || 0, 0, s.duration);
-  s.h = clamp(+s.h || SP, 0, 100);
-  s.u = clamp(+s.u || HOLD_U, 0, 100); s.uAct = clamp(+s.uAct || HOLD_U, 0, 100);
+  const num = (v, d) => Number.isFinite(+v) && v !== null && v !== "" ? +v : d;
+  s.t = clamp(num(s.t, 0), 0, s.duration);
+  s.h = clamp(num(s.h, SP), 0, 100);
+  // MT-003 P2-7: a saved 0% valve/stem/lag is a real position,
+  // not a missing value; the old (+v || HOLD_U) restored it
+  // to the holding valve.
+  s.u = clamp(num(s.u, HOLD_U), 0, 100);
+  s.uAct = clamp(num(s.uAct, HOLD_U), 0, 100);
   if (!Array.isArray(s.lag) || s.lag.length !== 3) s.lag = [s.uAct, s.uAct, s.uAct];
-  s.lag = s.lag.map((v) => clamp(+v || HOLD_U, 0, 100));
+  s.lag = s.lag.map((v) => clamp(num(v, HOLD_U), 0, 100));
+  // Provisional entry only counts with a plausible wall instant
+  // (tank-core round 24); legacy saves are synchronized entries.
+  s.entryWallMs = Number.isFinite(s.entryWallMs) && s.entryWallMs > 0
+    ? s.entryWallMs : null;
+  s.entryProvisional = s.entryProvisional === true && s.entryWallMs !== null;
   s.iae = clamp(+s.iae || 0, 0, 10000);
   s.softIae = clamp(+s.softIae || 0, 0, s.iae);
   s.valveTravel = clamp(+s.valveTravel || 0, 0, 100000);
@@ -251,13 +289,26 @@ export const effectiveSteps = () => [[0, SP]];
 export const valveTau = () => 0.55;
 export const validStepDelay = (v) => v;
 export function recomputeLateEntry(state, correctedElapsed) {
+  // MT-003 P2-7: align with tank-core. Only a provisional entry
+  // corrects, exactly once; the old adapter corrected any state
+  // any number of times, never cleared entryProvisional, could
+  // drive iae/softIae negative, and left state.t behind the
+  // corrected entry so the sync gap re-integrated.
+  if (!state || !state.entryProvisional) return false;
+  if (!Number.isFinite(correctedElapsed)) return false;
   const old = lateEntryCharge(state.heat, state.joinedElapsed, state.events);
   const next = lateEntryCharge(state.heat, correctedElapsed, state.events);
-  state.softIae += next.softIae - old.softIae;
-  state.iae += next.iae - old.iae;
+  state.softIae = Math.max(0, state.softIae + next.softIae - old.softIae);
+  state.iae = Math.max(0, state.iae + next.iae - old.iae);
+  if (state.t <= old.entry + 1e-9) state.t = next.entry;
   state.joinedElapsed = next.entry; state.lateCharge = next.softIae;
-  return state;
+  state.entryProvisional = false;
+  // Corrected entry post-buzzer: clamp the clock, never mint
+  // finished; the page discards this state as endedNoResult.
+  if (next.entry >= state.duration) state.t = state.duration;
+  return true;
 }
 export const uSteady = () => HOLD_U;
 export const deriv = (h, uStem, k = 1) =>
-  SPEED * (5 * clamp(uStem, 0, 100) / 100 - k * 2.93 * Math.sqrt(Math.max(h, 0) / 100));
+  PLANT_ALPHA * clamp(Number.isFinite(uStem) ? uStem : 0, 0, 100) / 100 -
+  PLANT_BETA * k * Math.sqrt(Math.max(h, 0) / 100);

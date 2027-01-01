@@ -2016,7 +2016,7 @@
       <div class="auto-ctl" id="autoCtl" hidden>
         <div class="mb-ctl"><label for="autoKc">K<sub>c</sub> gain</label>
           <input type="range" id="autoKc" min="0.2" max="30" step="0.1" value="1.2"
-            aria-label="Controller gain Kc, 0.2 to 30">
+            aria-label="Controller gain K_c, 0.2 to 30">
           <output id="autoKcVal">1.2</output></div>
         <div class="mb-ctl" id="autoTauRow" hidden><label for="autoTauI">τ<sub>I</sub> s/rep</label>
           <input type="range" id="autoTauI" min="1" max="30" step="1" value="12"
@@ -2989,9 +2989,22 @@ function updateAutoRead(r) {
           ? ` OP demand saturated ${Math.round(r.satPct)}% of ` +
             `the round.`
           : "";
+  // MT-003 why+what (U100 auto run-end): explicit direction,
+  // same shape as the manual-round end feedback.
+  const nextStep = r.overflowT !== null ||
+      (r.cycles >= 2 && r.tailAmp >= 2) || r.satPct >= 25
+    ? " Next: lower K_c" +
+      (r.tauI !== null ? " or raise τ_I" : "") + ", then run again."
+    : Math.abs(r.offset) > 0.5 && r.tauI === null
+      ? " Next: raise K_c to shrink the offset — until ringing starts."
+      : Math.abs(r.offset) > 0.5
+        ? " Next: lower τ_I so integral erases the offset sooner."
+        : " Next: nudge K_c up" +
+          (r.tauI !== null ? " or τ_I down" : "") +
+          " a little and watch for ringing.";
   $("autoRead").textContent =
-    `Run ${autoRunCount}: score ${Math.round(r.score)} · ${offsetText}.` +
-    coach + best + (autoSubmitted
+    `Run ${autoRunCount}: score ${Math.round(r.score)} · Why: ${offsetText}.` +
+    coach + nextStep + best + (autoSubmitted
       ? " Submitted — further runs will not change your submitted best."
       : " Adjust and run again, or Submit best.");
 }
