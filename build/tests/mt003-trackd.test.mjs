@@ -17,7 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, p), "utf8");
 const tank = read("../tank.html") + read("../tank/app.js") + read("../tank/early.js");
 const u110 = read("../unit110.html");
-const hub = read("../index.html");
+const hub = read("../index.html") + read("../index/app.js") + read("../index/early.js") + read("../index/index.css"); // MT-017 split: hub code moved to build/index/*
 const root = read("../../index.html");
 const pages = { tank, u110, hub, root };
 

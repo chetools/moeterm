@@ -1,0 +1,331 @@
+
+  .join-wrap { max-width: 640px; margin: 2rem auto; }
+  .join-form { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+  /* min-width:0 + capped basis: at 320px the input's intrinsic size
+     otherwise forces the row 8px past the viewport (audit round 18). */
+  .join-form input {
+    flex: 1 1 min(260px, 100%); min-width: 0; max-width: 100%;
+    font-size: 1.25rem; font-weight: 700;
+  }
+  .join-form button { max-width: 100%; }
+  .join-form button { font-size: 1.05rem; padding: .65rem 1.4rem; }
+  .identity { text-align: center; padding: 1rem 0 .4rem; }
+  .identity .name {
+    font-size: clamp(2.4rem, 8vw, 4rem); font-weight: 900; color: var(--ink);
+    text-transform: uppercase; letter-spacing: .02em; line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .identity .code {
+    display: inline-block; margin-top: .7rem; font-size: 1.3rem; font-weight: 900;
+    letter-spacing: .12em; color: var(--white); background: var(--red);
+    padding: .3rem .9rem; border-radius: 4px;
+  }
+  .identity .code-note {
+    color: var(--muted); font-size: .92rem; margin: .6rem auto 0;
+    max-width: 34rem;
+  }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin-top: 1.4rem; }
+  .step { border-top: 4px solid var(--ink); padding-top: .6rem; }
+  .step b { display: block; color: var(--ink); text-transform: uppercase; font-size: .85rem; letter-spacing: .08em; }
+  .step span { color: var(--muted); font-size: .95rem; }
+  #message { min-height: 1.5em; margin-top: 1rem; font-weight: 700; }
+  /* Fixed slot: Checking…/open/admitting/closed same geometry. */
+  #joinStatus { display: inline-block; width: 26ch; max-width: 100%;
+    text-align: center; white-space: nowrap; overflow: hidden;
+    font-variant-numeric: tabular-nums; }
+  /* Load/sign-in/config timeout recovery (audit round 16): explicit
+     fg/bg pair, real 44px target, shown only on failure. */
+  .join-reload {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem;
+    border-radius: 3px; min-height: 44px; min-width: 44px; margin-top: .6rem;
+  }
+  .join-reload:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .not-me { text-align: center; margin-top: .8rem; }
+  .not-me button {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem;
+    border-radius: 3px; min-height: 44px; min-width: 44px;
+  }
+  .not-me button:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .not-me button:disabled { background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a; }
+  .not-me .not-me-note { color: var(--muted); font-size: .9rem; margin: .45rem auto 0; max-width: 34rem; }
+
+  /* Student activity hub (spec §2). Every pill/button carries an
+     explicit foreground/background pair: no invisible labels. */
+  .hub { margin-top: 1.6rem; text-align: left; }
+  .hub h2 { margin-bottom: .3rem; }
+  .hub .hub-note { color: var(--muted); margin: 0 0 1rem; }
+  /* Unit 100 instructions, readable on the hub before arming so the
+     5 s countdown is never the first chance to learn the rules. */
+  .howto {
+    border: 1px solid var(--line); border-top: 5px solid var(--ink);
+    background: var(--white); color: var(--ink-soft);
+    padding: .9rem 1rem; margin: 0 0 1rem; text-align: left;
+  }
+  .howto h3 { margin: 0 0 .5rem; }
+  .howto ul { margin: 0; padding-left: 1.2rem; }
+  .howto li { margin: .3rem 0; }
+  .howto ul ul { margin: .25rem 0 .4rem; padding-left: 1.1rem; }
+  .howto b { color: var(--ink); }
+  .activity-list { border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); }
+  /* Layout stability (2026-12-28): fixed side slot + reserved
+     row height, so LOCKED -> READY -> COMPLETE (pill text,
+     result line, Details/Open button appearing) never moves the
+     rows below or rewraps the title column. Pinned-card
+     appearance and awards-panel opening are intentional signals
+     (documented in roster verify/PREMORTEM.md); the pinned
+     status text itself reserves 3 lines so the late-entry
+     warning growing at 10 s does not shove the list down.
+     verify/layout_stability_check.py pins the geometry. */
+  .activity-row {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) 13.5rem;
+    gap: .8rem; min-height: 6.6rem;
+    align-items: center; padding: .85rem .9rem;
+    border-top: 1px solid var(--line); border-left: 6px solid #d0d0d0;
+    background: var(--white); color: var(--ink-soft); width: 100%;
+    text-align: left; font: inherit;
+  }
+  .activity-row:first-child { border-top: none; }
+  .activity-row .unit { font-weight: 900; color: var(--ink); text-transform: uppercase; }
+  .activity-row .title { font-size: 1.05rem; font-weight: 900; color: var(--ink); text-transform: uppercase; }
+  .activity-row .subtitle { font-size: .92rem; color: var(--muted); margin-top: .15rem; }
+  .activity-row .result-line { font-size: .92rem; color: var(--ink-soft); margin-top: .25rem; font-weight: 700; }
+  /* Locked must read as locked without dropping text below 4.5:1
+     (audit round 1: opacity .52 failed). Grey ground + dark text:
+     #333 on #f3f3f3 = 11.4:1, #4d5156 on #f3f3f3 = 7.2:1,
+     pill #3d3d3d on #e8e8e8 = 8.9:1. */
+  .activity-row.locked { background: #f3f3f3; color: #333333; border-left-color: #9a9a9a; }
+  .activity-row.locked .unit,
+  .activity-row.locked .title { color: #333333; }
+  .activity-row.locked .subtitle { color: #4d5156; }
+  .activity-row.locked .activity-pill {
+    background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  }
+  .activity-row.ready { border-left-color: var(--ok); }
+  /* Future units are not "locked for now" like Unit 100 before arming:
+     they are not part of today's session at all. Dashed edge + distinct
+     pill wording; text contrast unchanged from locked (>=7:1). */
+  .activity-row.later {
+    background: #f3f3f3; color: #333333;
+    border-left: 6px dashed #9a9a9a;
+  }
+  .activity-row.later .unit,
+  .activity-row.later .title { color: #333333; }
+  .activity-row.later .subtitle { color: #4d5156; }
+  .activity-row.later .activity-pill {
+    background: #ffffff; color: #3d3d3d; border: 1px dashed #9a9a9a;
+  }
+  .activity-row.complete { border-left-color: var(--ink); cursor: pointer; }
+  .activity-row.complete:hover { background: var(--grey); color: var(--ink-soft); }
+  /* Partial (early-End) record: visibly not Complete (spec A2). */
+  .activity-row.partial { border-left-color: #8a6d00; cursor: pointer; background: #fffdf0; color: #333333; }
+  .activity-row.partial:hover { background: #f7f0d0; color: #333333; }
+  .awards-panel .eligibility-note { color: var(--muted); font-size: .9rem; margin: .9rem 0 0; }
+  .activity-pill {
+    display: inline-block; padding: .28rem .65rem; border-radius: 2px;
+    font-size: .8rem; font-weight: 900; letter-spacing: .06em;
+    text-transform: uppercase; white-space: normal; line-height: 1.3;
+    text-align: center; overflow-wrap: break-word;
+    background: #efefef; color: #555555; border: 1px solid #bbbbbb;
+  }
+  .activity-pill.ready { background: #eef4ef; color: var(--ok); border-color: #9db8a4; }
+  .activity-pill.running { background: var(--red); color: var(--white); border-color: var(--red); }
+  .activity-pill.complete { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .activity-pill.partial { background: #fff3b0; color: #5c4a00; border-color: #8a6d00; }
+  /* Ended, snapshot not yet visible: distinct from Locked/Complete. */
+  .activity-row.pending { border-left-color: #8a6d00; background: #fffdf0; color: #333333; }
+  .activity-pill.pending { background: #fff3b0; color: #5c4a00; border-color: #8a6d00; }
+  .hub-results-error { color: var(--red-dark); font-weight: 800; }
+  /* Voided/aborted heat: no record is coming (spec A7 round 8).
+     Neutral grey, explicit pairs (#333 on #f3f3f3, pill #3d3d3d on
+     #e8e8e8, both >= 8.9:1) — never the amber pending treatment. */
+  .activity-row.voided, .activity-row.aborted {
+    background: #f3f3f3; color: #333333; border-left-color: #9a9a9a;
+  }
+  .activity-row.voided .unit, .activity-row.voided .title,
+  .activity-row.aborted .unit, .activity-row.aborted .title { color: #333333; }
+  .activity-row.voided .subtitle, .activity-row.aborted .subtitle { color: #4d5156; }
+  .activity-pill.voided, .activity-pill.aborted {
+    background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  }
+  .activity-open {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .5rem .9rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  /* Explicit pair: #ffffff on #111111 = 18.9:1. */
+  .activity-open:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  /* Completed/partial row: real Details button carries keyboard/SR
+     access; the row itself is not role=button, so its contents
+     (winner, own result, pill) stay readable by screen readers
+     (audit round 11, same pattern as roster board cards). */
+  .activity-side { display: flex; flex-direction: column; gap: .45rem;
+    align-items: stretch; width: 13.5rem; }
+  .activity-side .activity-pill, .activity-side .activity-open,
+  .activity-side .activity-details { width: 100%; box-sizing: border-box; }
+  .activity-row .result-line { min-height: 1.32em; }
+  .activity-details {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .4rem .8rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .activity-details:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .hub-status {
+    display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    margin-top: .8rem; font-size: .8rem; font-weight: 800;
+    letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+    /* Reserve 2 lines: the offline wording is longer and its
+       seconds tick — neither may push the how-to down. */
+    min-height: 2.9em; font-variant-numeric: tabular-nums;
+  }
+  #hubConnection { flex: 1 1 30rem; min-width: 0; }
+  .awards-panel {
+    margin-top: 1rem; border: 1px solid var(--line); border-top: 5px solid var(--ink);
+    background: var(--white); color: var(--ink-soft); padding: 1rem;
+  }
+  .awards-panel h3 { margin: 0 0 .2rem; }
+  .awards-panel .awards-sub { color: var(--muted); margin: 0 0 .8rem; font-weight: 700; }
+  .award-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .7rem; }
+  .award-card { border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); padding: .7rem .8rem; }
+  .award-card .award-label { font-size: .75rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .award-card .award-name { font-size: 1.3rem; font-weight: 900; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
+  .award-card .award-value { font-size: .92rem; color: var(--muted); font-weight: 700; }
+  .awards-panel .own-result { margin-top: .9rem; font-weight: 800; color: var(--ink); }
+  .awards-close {
+    margin-top: .9rem; background: var(--white); color: var(--ink);
+    border: 2px solid var(--ink); font-weight: 900;
+    text-transform: uppercase; padding: .5rem .9rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .awards-close:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .awards-heats { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 .8rem; }
+  .awards-heat-btn {
+    background: var(--white); color: var(--ink); border: 2px solid var(--ink);
+    font-weight: 900; text-transform: uppercase; padding: .4rem .8rem; border-radius: 3px;
+    min-height: 44px; min-width: 44px;
+  }
+  .awards-heat-btn:hover:not(:disabled) { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .awards-heat-btn[aria-pressed="true"] {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  .awards-heat-btn[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink); color: var(--white); border-color: var(--ink);
+  }
+  @media (max-width: 420px) {
+    /* Identity name floor (2.4rem) wraps ordinary names mid-word at
+       320px; shrink so they fit on one line. */
+    .identity .name { font-size: 2rem; }
+  }
+  @media (max-width: 560px) {
+    /* Single column: the long results-pending pill gets its own
+       full-width line and wraps, instead of crushing the title
+       column beside it (audit round 7). */
+    .activity-row { grid-template-columns: 1fr; }
+    .activity-row .unit { grid-column: 1 / -1; }
+    .activity-side { grid-column: 1 / -1; width: auto; }
+    .activity-side .activity-pill {
+      display: block; width: 100%; box-sizing: border-box;
+    }
+    .activity-side .activity-open { width: 100%; }
+  }
+
+  /* Hub above the fold (audit round 27): identity was a full screen
+     of name/code/notes and the how-to another ~2,400px, so at
+     1366x768 the pinned completed card sat at y=821 and the locked
+     activity list at y=3253. Compact identity bar + wider hub +
+     how-to collapsed below the list put the pinned result and all
+     four activity rows above the fold; join panel unchanged. */
+  .join-wrap:has(> #identityPanel:not([hidden])) {
+    max-width: 1020px; margin-top: 0;
+  }
+  #identityPanel { padding: .85rem 1.2rem; }
+  .identity-bar {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); padding-bottom: .55rem;
+  }
+  .identity-bar h1 { font-size: 1.05rem; margin: 0; white-space: nowrap; }
+  .identity-bar .identity {
+    display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    padding: 0; text-align: left; flex: 1 1 auto; min-width: 0;
+  }
+  .identity-bar .identity .name { font-size: 1.9rem; }
+  .identity-bar .identity .code { margin-top: 0; font-size: 1.05rem; }
+  .identity-bar .not-me { margin-top: 0; text-align: right; }
+  .hub { margin-top: .65rem; }
+  .hub-head {
+    display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+    margin-bottom: .5rem;
+  }
+  .hub-head h2 { margin: 0; white-space: nowrap; }
+  .hub .hub-note { margin: 0; flex: 1 1 20rem; }
+  /* Pinned card: text left, action right, instead of a full-width
+     button stacked under the text. Explicit pairs unchanged from
+     moeterm.css (white on red, hover white on dark red). */
+  .pinned-activity {
+    display: grid; grid-template-columns: 1fr auto;
+    column-gap: 1rem; align-items: center;
+    padding: .55rem .9rem; margin-bottom: .55rem;
+  }
+  .pinned-activity[hidden] { display: none; }
+  .pinned-activity > * { grid-column: 1; min-width: 0; }
+  .pinned-activity .pinned-title { font-size: 1.1rem; margin-top: .1rem; }
+  .pinned-activity .pinned-status { margin-top: .15rem;
+    min-height: 5.85em; font-variant-numeric: tabular-nums; }
+  .pinned-activity button.pinned-open { width: 13.5rem; }
+  .pinned-activity .pinned-open {
+    grid-column: 2; grid-row: 1 / span 3;
+    width: auto; margin-top: 0; align-self: center;
+    font-size: 1.05rem; padding: .7rem 1.1rem; min-height: 52px;
+    white-space: nowrap;
+  }
+  /* Round-complete pinned card is a slim summary only (F15): the
+     full result lives in the activity card directly below, so no
+     duplicated result text and no 3-line status reserve — that
+     reserve exists for the live late-entry warning growing, and
+     live (ready/running) cards keep it and stay prominent. */
+  .pinned-activity.pinned-complete { padding: .45rem .9rem; }
+  .pinned-activity.pinned-complete .pinned-title { font-size: 1rem; }
+  .pinned-activity.pinned-complete .pinned-status { min-height: 0; }
+  .pinned-activity.pinned-complete .pinned-open {
+    font-size: .95rem; padding: .45rem 1rem; min-height: 44px;
+  }
+  .activity-row { padding: .5rem .8rem; line-height: 1.32; }
+  .activity-row .subtitle,
+  .activity-row .result-line { font-size: .9rem; margin-top: .1rem; }
+  .howto { margin: .8rem 0 0; padding: 0 1rem; }
+  .howto summary {
+    display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    min-height: 48px; padding: .5rem 0; cursor: pointer;
+    color: var(--ink); background: var(--white);
+  }
+  /* flex summary drops the native disclosure marker; restore it. */
+  .howto summary::before { content: "▸"; font-weight: 900; color: var(--ink); }
+  .howto[open] summary::before { content: "▾"; }
+  .howto summary h3 { display: inline; margin: 0; font-size: 1rem; }
+  .howto .howto-hint { color: var(--muted); font-size: .92rem; font-weight: 700; }
+  .howto summary:focus-visible {
+    outline: 3px solid var(--ink); outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--red);
+  }
+  .howto[open] { padding-bottom: .9rem; }
+  .howto[open] summary { margin-bottom: .5rem; }
+  .identity-notes {
+    margin-top: 1rem; border-top: 1px solid var(--line);
+    padding-top: .8rem; color: var(--muted);
+  }
+  .identity-notes .lede { font-size: 1rem; margin: 0 0 .6rem; }
+  .identity-notes .code-note,
+  .identity-notes .not-me-note { margin: 0 0 .6rem; font-size: .92rem; }
+  @media (max-width: 560px) {
+    .identity-bar .identity .name { font-size: 1.6rem; }
+    .pinned-activity { grid-template-columns: 1fr; }
+    .pinned-activity .pinned-open {
+      grid-column: 1; grid-row: auto; width: 100%;
+      margin-top: .6rem; white-space: normal;
+    }
+  }

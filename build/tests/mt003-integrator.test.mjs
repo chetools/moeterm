@@ -56,7 +56,7 @@ ok("activities notation K_c/tau_I, no plain Kc/tauI labels",
   !act.includes("τI"));
 const ver = readFileSync(new URL("../version.js", import.meta.url), "utf8");
 ok("version v3.4.6 single source", ver.includes("\"3.4.6\""));
-const hub = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const hub = readFileSync(new URL("../index.html", import.meta.url), "utf8") + readFileSync(new URL("../index/app.js", import.meta.url), "utf8") + readFileSync(new URL("../index/early.js", import.meta.url), "utf8") + readFileSync(new URL("../index/index.css", import.meta.url), "utf8"); // MT-017 split
 ok("hub how-to wall durations, no 110 s/130 s round claim",
   hub.includes("44 real seconds") && hub.includes("43 real seconds") &&
   !hub.includes("together for 110 s") &&
