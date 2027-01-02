@@ -1,0 +1,503 @@
+
+  /* Work screen: whole page is a flex column sized to the viewport so
+     a heat never scrolls on a 1366x768 Chromebook (spec §1). The
+     trend canvas absorbs whatever height remains. */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  .masthead { border-bottom-width: 5px; flex: 0 0 auto; }
+  .masthead-inner { padding: .45rem 1.2rem .4rem; max-width: none; }
+  .wordmark { font-size: 1.45rem; }
+  .tagline { font-size: .65rem; margin-top: .1rem; }
+  .identity-chip { color: #fff; background: #222; border: 1px solid #555;
+    border-radius: 4px; padding: .3rem .65rem; font-weight: 800; }
+  .identity-chip .code { color: #fff; background: var(--red); border-radius: 3px;
+    padding: .05rem .45rem; margin-left: .5rem; letter-spacing: .1em; }
+  main { max-width: none; width: 100%; padding: .55rem .9rem .45rem;
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .unit-bar { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    margin-bottom: .45rem; flex: 0 0 auto; }
+  .unit-bar h1 { font-size: 1.18rem; margin: 0; color: #111; }
+  .unit-bar .sub { color: #3d3d3d; font-weight: 700; font-size: .88rem; }
+  .pill { display: inline-block; padding: .22rem .65rem; border-radius: 3px;
+    font-weight: 900; letter-spacing: .06em; font-size: .85rem;
+    background: #e8e8e8; color: #2b2b2b; border: 1px solid #9a9a9a; }
+  .pill.running { background: #e6f4ea; color: #0f5a26; border-color: #7fa98c; }
+  .pill.alarm { background: #e00122; color: #fff; border-color: #b8011c; }
+  .score-box { margin-left: auto; text-align: right; }
+  .score-box .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .12em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .score-box .val { font-size: 1.55rem; font-weight: 900; color: #111; line-height: 1; }
+
+  /* Phase banner: normal flow above the work area. It never covers
+     the tank/trend preview (standby, countdown) or the final trend
+     (overflow, heat end). */
+  .banner { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-top: 5px solid #b8011c;
+    border-radius: 3px; padding: .55rem .9rem; margin-bottom: .55rem;
+    display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; }
+  .banner[hidden] { display: none; }
+  .banner > div:first-child { flex: 1 1 auto; min-width: 0; }
+  .banner h2 { margin: 0; font-size: 1.15rem; color: #111; }
+  .banner p { margin: .15rem 0 0; color: #333; font-weight: 600;
+    font-size: .92rem; max-width: 110ch; }
+  .banner .details { font-size: .85rem; color: #333; font-weight: 600;
+    border-left: 3px solid #d5d5d5; padding-left: .9rem; }
+  .banner .details b { color: #111; }
+  .count-num { font-size: 3.2rem; font-weight: 900; color: #b8011c;
+    line-height: 1; min-width: 2.2rem; text-align: center; }
+  .hub-link { display: inline-block; padding: .55rem 1.1rem;
+    background: #e00122; color: #fff; border: 2px solid #b8011c; border-radius: 3px;
+    font-weight: 900; text-transform: uppercase; text-decoration: none; }
+  .hub-link:hover { background: #b8011c; color: #fff; }
+  .hub-link[hidden] { display: none; }
+  /* Return column: button + auto-return caption in normal flow
+     with a fixed 10px gap owned by the column (2026-12-28 user
+     screenshot: caption painted under the button  -  base rule had
+     NO gap, only some media queries added 4-4.8px, so at desktop/
+     phone sizes the caption touched the button and font metrics
+     overlapped it). Gap by construction, never margin overrides. */
+  .banner > div:last-child { display: flex; flex-direction: column;
+    align-items: flex-start; gap: 10px; }
+  .hub-link { flex: 0 0 auto; }
+  #returnNote { font-size: .85rem; font-weight: 800; color: #4d4d4d;
+    line-height: 1.35; margin: 0; }
+  #returnNote:empty { display: none; }
+
+  .work { flex: 1 1 auto; min-height: 0; display: grid;
+    grid-template-columns: 280px 1fr; grid-template-rows: minmax(0, 1fr) auto;
+    gap: .65rem; }
+  .schematic, .trend-card { background: #f7f7f7; border: 1px solid #b5b5b5;
+    border-radius: 3px; padding: .6rem .75rem; min-height: 0; }
+  .schematic { display: flex; flex-direction: column; overflow: hidden; }
+  .schematic svg { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .trend-card { display: flex; flex-direction: column; overflow: hidden; }
+  .card-title { font-size: .72rem; font-weight: 900; letter-spacing: .08em;
+    text-transform: uppercase; color: #4d4d4d; display: flex;
+    justify-content: space-between; gap: 1rem; margin-bottom: .35rem;
+    flex: 0 0 auto; }
+  #trend { width: 100%; flex: 1 1 auto; min-height: 0; display: block;
+    background: #fff; border: 1px solid #c9c9c9; }
+  .readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem;
+    margin-top: .5rem; flex: 0 0 auto; }
+  .readout { background: #fff; border: 1px solid #b5b5b5; border-radius: 3px;
+    padding: .45rem .75rem; }
+  .readout .lbl .rate { text-transform: none; letter-spacing: .02em;
+    margin-left: .35rem; }
+  .readout .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .1em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
+  .readout.sp .val { color: #b8011c; }
+
+  .valve-row { grid-column: 1 / -1; background: #f7f7f7;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .5rem .9rem .45rem; }
+  .valve-head { display: flex; justify-content: space-between; align-items: baseline;
+    flex-wrap: wrap; gap: .5rem; }
+  .valve-head .t { font-weight: 900; text-transform: uppercase; color: #111; }
+  .valve-head .mode { font-size: .75rem; font-weight: 900; letter-spacing: .08em;
+    color: #4d4d4d; }
+  .valve-head .op { font-size: 1.45rem; font-weight: 900; color: #111; }
+  .valve-ctl { display: flex; align-items: center; gap: .7rem; margin-top: .25rem; }
+  .step-btn { width: 64px; height: 46px; font-size: 1.25rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    flex: 0 0 auto; padding: 0; }
+  .step-btn:hover:not(:disabled) { background: #111; color: #fff; border-color: #111; }
+  /* Disabled controls stay legible: explicit colours, no opacity wash
+     (text-bearing grey must hold 4.5:1). */
+  .step-btn:disabled { opacity: 1; background: #ececec; color: #4d4d4d;
+    border-color: #767676; }
+  /* Range geometry: valve-slider.css (single source). */
+  /* Scale labels align with the slider track, not the row edges. */
+  .valve-scale { display: flex; justify-content: space-between; font-size: .72rem;
+    font-weight: 800; color: #4d4d4d; padding: .15rem calc(64px + .7rem) 0; }
+  #connStatus { flex: 0 0 auto; font-size: .8rem; font-weight: 700;
+    color: #4d4d4d; margin: .35rem 0 0; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Proximity warning (round 3): amber >=95%, red pulse >=98%. */
+  .readout.warn { background: #fdf3e0; border-color: #b7791f; }
+  .readout.warn .val { color: #7a4d00; }
+  .readout.danger { background: #fde8ea; border-color: #b8011c;
+    animation: pvPulse .8s ease-in-out infinite; }
+  .readout.danger .val { color: #8f0116; }
+  /* Pulse the background only: text colour/opacity never move, so
+     contrast holds >=4.5:1 at the trough (#8f0116 on #fbd0d5 ~7:1). */
+  @keyframes pvPulse { 50% { background: #fbd0d5; } }
+  @media (prefers-reduced-motion: reduce) {
+    .readout.danger { animation: none; }
+  }
+  .rate { font-size: .78rem; font-weight: 900; color: #4d4d4d; }
+  .rate.rising { color: #b8011c; }
+  #brakeLine { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-left: 5px solid #b8011c;
+    border-radius: 3px; padding: .35rem .8rem; margin-bottom: .55rem;
+    font-weight: 800; font-size: .88rem; }
+  #brakeLine .clockNote { color: #4d4d4d; font-weight: 700; font-size: .8rem; }
+  #lateNote { flex: 0 0 auto; background: #fdf3e0; color: #5c3d00;
+    border: 1px solid #b7791f; border-radius: 3px; padding: .4rem .8rem;
+    font-weight: 800; font-size: .88rem; margin-bottom: .55rem; }
+  #lateNote[hidden] { display: none; }
+  details.howto { flex: 0 0 auto; background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .4rem .9rem;
+    margin-bottom: .55rem; font-size: .9rem; font-weight: 600; }
+  details.howto summary { font-weight: 900; text-transform: uppercase;
+    font-size: .8rem; letter-spacing: .06em; color: #111; cursor: pointer; }
+  details.howto p { margin: .35rem 0; max-width: 95ch; }
+  @media (max-height: 900px) {
+    .masthead-inner { padding: .35rem 1.1rem .3rem; }
+    .wordmark { font-size: 1.25rem; }
+    .tagline { display: none; }
+    main { padding: .45rem .8rem .4rem; }
+    .unit-bar { margin-bottom: .4rem; }
+    .unit-bar h1 { font-size: 1.08rem; }
+    .score-box .val { font-size: 1.35rem; }
+    .banner { padding: .45rem .8rem; margin-bottom: .45rem; }
+    .banner h2 { font-size: 1.05rem; }
+    .banner p { font-size: .88rem; }
+    .banner .details { font-size: .82rem; }
+    details.howto { margin-bottom: .45rem; padding: .32rem .8rem; }
+    #brakeLine { margin-bottom: .45rem; padding: .3rem .75rem; font-size: .85rem; }
+    .readout .val { font-size: 1.2rem; }
+  }
+  /* Short viewport (<700px tall, e.g. small Chromebook window):
+     compact chrome so trend + valve fit without scrolling, standby
+     included. How-to starts collapsed here (JS, renderPhase). */
+  @media (max-height: 700px) {
+    .masthead-inner { padding: .3rem 1rem .25rem; }
+    .wordmark { font-size: 1.15rem; }
+    .tagline { display: none; }
+    main { padding: .4rem .7rem .35rem; }
+    .unit-bar { margin-bottom: .35rem; }
+    .unit-bar h1 { font-size: 1.05rem; }
+    .unit-bar .sub { display: none; }
+    .score-box .val { font-size: 1.25rem; }
+    .banner { padding: .4rem .75rem; margin-bottom: .4rem; }
+    .banner h2 { font-size: 1rem; }
+    .banner p { font-size: .85rem; }
+    .banner .details { font-size: .8rem; }
+    .count-num { font-size: 2.2rem; }
+    details.howto { margin-bottom: .4rem; padding: .3rem .75rem; }
+    .work { gap: .5rem; }
+    #trend { min-height: 140px; }
+    .readouts { margin-top: .35rem; }
+    .readout .val { font-size: 1.12rem; }
+    .valve-row { padding: .35rem .8rem .3rem; }
+    .step-btn { height: 40px; }
+    input[type="range"] { --slider-h: 40px; --valve-h: 40px; }
+    #connStatus { margin-top: .25rem; font-size: .75rem; }
+  }
+  /* Short landscape (844x390 phone sideways): trend, readouts and
+     valve must be co-visible with no occlusion/scrolling. How-to is
+     hidden here (available in standby/portrait); the brake line and
+     connection status stay, compacted to single lines. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .masthead-inner { padding: .2rem .9rem .15rem; }
+    .wordmark { font-size: 1.05rem; }
+    .tagline { display: none; }
+    main { padding: .3rem .6rem .25rem; }
+    .unit-bar { margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap; }
+    .unit-bar h1 { font-size: 1rem; white-space: nowrap; }
+    .unit-bar .sub { display: none; }
+    .pill { font-size: .75rem; padding: .12rem .5rem; white-space: nowrap; }
+    .score-box .val { font-size: 1.1rem; }
+    .score-box .lbl { display: none; }
+    .banner { padding: .3rem .65rem; margin-bottom: .3rem; gap: .7rem; }
+    .banner h2 { font-size: .95rem; }
+    .banner p { font-size: .78rem; }
+    .banner .details { font-size: .72rem; }
+    .count-num { font-size: 1.8rem; }
+    details.howto { display: none; }
+    #brakeLine { margin-bottom: .3rem; padding: .22rem .65rem;
+      font-size: .78rem; white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; }
+    #lateNote { flex: 0 0 auto; margin-bottom: .2rem; padding: .18rem .6rem;
+      font-size: .72rem; line-height: 1.3; }
+    .work { grid-template-columns: 132px 1fr; gap: .4rem; min-height: 0; }
+    .schematic, .trend-card { padding: .35rem .45rem; }
+    .card-title { font-size: .6rem; margin-bottom: .2rem; }
+    #trend { min-height: 40px; }
+    .readouts { margin-top: .2rem; gap: .3rem; }
+    .readout { padding: .12rem .45rem; display: flex;
+      align-items: baseline; gap: .4rem; }
+    .readout .lbl { font-size: .54rem; }
+    .readout .val { font-size: .95rem; }
+    .valve-row { padding: .25rem .65rem .2rem; }
+    .valve-head .t { font-size: .85rem; }
+    .valve-head .mode { display: none; }
+    .valve-head .op { font-size: 1.1rem; }
+    .valve-ctl { margin-top: .1rem; gap: .5rem; }
+    .step-btn { width: 52px; height: 34px; font-size: 1rem; }
+    input[type="range"] { --slider-h: 34px; --valve-h: 34px; }
+    .valve-scale { font-size: .62rem; padding: .1rem calc(52px + .5rem) 0; }
+    #connStatus { margin-top: .15rem; font-size: .68rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #drainPill { padding: .25rem .2rem !important; font-size: .62rem !important;
+      margin-top: .25rem !important; }
+  }
+
+  /* Phone: trend first, valve immediately under it (operable without
+     scrolling between them), schematic below and smaller. */
+  @media (max-width: 760px) {
+    body { height: auto; min-height: 100dvh; }
+    main { padding: .45rem .55rem; }
+    .unit-bar h1 { font-size: 1.02rem; }
+    .unit-bar .sub { display: none; }
+    .work { grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto; }
+    .work > *, .trend-card, .schematic, .valve-row { min-width: 0; }
+    .op-strip .eq { white-space: normal; }
+    .board-row { grid-template-columns: 1.6rem 1fr repeat(2,2.8rem) 3.8rem;
+      font-size: .82rem; padding: .35rem .3rem; }
+    .trend-card { order: 1; }
+    #trend { flex: none; height: 32dvh; min-height: 190px; }
+    .valve-row { order: 2; grid-column: auto; }
+    .schematic { order: 3; }
+    .schematic svg { flex: none; height: 290px; }
+    .readouts { grid-template-columns: repeat(2, 1fr); }
+    .readout .val { font-size: 1.1rem; }
+    .banner .details { border-left: none; padding-left: 0; }
+    .card-title { flex-wrap: wrap; gap: .15rem .8rem; font-size: .66rem; }
+    #brakeLine { font-size: .82rem; }
+  }
+  .tune-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; margin-top:.3rem; }
+  .tune-block { min-width:0; }
+  .tune-head { display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; }
+  .tune-head .name { font-weight:900; color:#111; font-size:.92rem; }
+  .tune-head .name .unit { color:#4d4d4d; font-size:.72rem; letter-spacing:.05em; }
+  .tune-head .tval { font-size:1.35rem; font-weight:900; color:#b8011c; white-space:nowrap; }
+  .tune-ctl { display:flex; align-items:center; gap:.55rem; }
+  .tune-ctl .step-btn { width:46px; height:40px; font-size:1.05rem; }
+  .tune-scale { display:flex; justify-content:space-between; font-size:.68rem; font-weight:800;
+    color:#4d4d4d; padding:.1rem calc(46px + .55rem) 0; text-transform:uppercase; letter-spacing:.04em; }
+  .op-strip { display:flex; align-items:center; gap:.7rem; margin-top:.45rem; flex-wrap:wrap;
+    background:#fff; border:1px solid #b5b5b5; border-radius:3px; padding:.32rem .7rem; }
+  .op-strip .eq { font-weight:900; color:#111; font-size:.88rem; white-space:nowrap; }
+  .op-strip .eq .term-p { color:#146c2e; } .op-strip .eq .term-i { color:#8a5a00; }
+  .op-strip .mt-bar { flex:1 1 180px; min-width:140px; }
+  .mt-bar .seg-demand { background:#146c2e; }
+  .mt-bar span { display:block; text-align:center; font-size:.58rem; font-weight:900;
+    line-height:16px; color:#111; overflow:hidden; }
+  .mt-bar .seg-demand span { color:#fff; }
+  .mt-bar .seg-d { background:#5b4a8a; }
+  .op-strip .stem-legend { font-size:.68rem; font-weight:800; color:#4d4d4d;
+    white-space:nowrap; }
+  .op-strip .stem-legend .sw-gap { color:#d98e00; }
+  .op-strip .eq .term-d { color:#5b4a8a; }
+  #autotune { flex:1 1 auto; min-height:0; display:none; grid-template-columns:1.25fr .85fr 1.1fr;
+    gap:.65rem; margin-bottom:.55rem; }
+  #autotune.on { display:grid; }
+  .at-card { background:#f7f7f7; border:1px solid #b5b5b5; border-radius:3px;
+    padding:.6rem .75rem; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  .at-card h3 { margin:0 0 .35rem; font-size:.85rem; }
+  .at-card p { margin:.25rem 0; font-size:.85rem; font-weight:600; color:#333; }
+  .at-card canvas { width:100%; flex:1 1 auto; min-height:0; background:#fff; border:1px solid #c9c9c9; }
+  .at-num { display:flex; justify-content:space-between; padding:.28rem 0;
+    border-bottom:1px solid #ddd; font-weight:700; font-size:.92rem; color:#333; }
+  .at-num b { color:#111; }
+  .at-best { background:#e6f4ea; border:1px solid #7fa98c; border-radius:3px;
+    padding:.45rem .6rem; font-weight:900; color:#0f5a26; margin-top:.5rem; font-size:.9rem; }
+  @media (max-width:900px){ #autotune.on{grid-template-columns:1fr; overflow:auto;} }
+  #board { flex:1 1 auto; min-height:0; display:none; grid-template-columns:.95fr 1.3fr;
+    gap:.65rem; margin-bottom:.55rem; }
+  #board.on { display:grid; }
+  .board-row { display:grid; grid-template-columns:2.2rem 1fr repeat(2,3.4rem) 4.6rem;
+    gap:.4rem; align-items:center; padding:.42rem .55rem; border-bottom:1px solid #ddd;
+    font-weight:700; color:#333; font-size:.92rem; }
+  .board-row.head { font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; color:#4d4d4d; }
+  .board-row .tot { font-weight:900; color:#111; text-align:right; }
+  .board-row.ghost { border:2px dashed #5b4a8a; border-radius:3px; background:#f1eef8;
+    color:#3d2f63; margin:.45rem 0; }
+  .board-row.ghost .tot { color:#3d2f63; }
+  .board-verdict { background:#111; color:#fff; border-radius:3px; padding:.6rem .8rem;
+    font-weight:800; margin-top:.55rem; }
+  .board-verdict b { color:#ffd9de; }
+  @media (max-width:900px){ #board.on{grid-template-columns:1fr; overflow:auto;} }
+  #boardRows{overflow-y:auto;min-height:0;flex:1 1 auto;}
+  #board .at-card{min-height:0;}
+  .arc { grid-column:1/-1; display:grid; grid-template-columns:repeat(5,1fr); gap:.65rem; }
+  .arc-box { background:#fff; border:1px solid #b5b5b5; border-top:5px solid #111;
+    border-radius:3px; padding:.5rem .7rem; font-weight:700; color:#333; font-size:.86rem; }
+  .arc-box b { color:#111; } .arc-box .big { font-size:1.3rem; font-weight:900; color:#111; }
+  .arc-box.ghost { border-top-color:#5b4a8a; background:#f1eef8; }
+  .arc-box.repeat { border-top-color:#e00122; background:#fde8ec; }
+  @media (max-width:900px){ .arc{grid-template-columns:1fr 1fr;} }
+  .op-strip .sat { font-size:.75rem; font-weight:900; letter-spacing:.05em; color:#4d4d4d; }
+  .op-strip .sat.on { color:#fff; background:#e00122; border-radius:3px; padding:.15rem .5rem; }
+  .auto-pill { background:#e6f4ea; color:#0f5a26; border:1px solid #7fa98c; }
+  .lock-pill { background:#fdf3e0; color:#7a4d00; border:1px solid #b7791f; }
+  @media (max-width:760px){ .tune-grid{grid-template-columns:1fr;gap:.4rem;}
+    #trend{height:26dvh;min-height:170px;} .tune-head .tval{font-size:1.15rem;} }
+  @media (orientation:landscape) and (max-height:540px){
+    #brakeLine{display:none !important;}
+    .tune-grid{gap:1rem;margin-top:.1rem;}
+    .tune-head .name{font-size:.72rem;} .tune-head .tval{font-size:1rem;}
+    .tune-ctl .step-btn{width:40px;height:30px;}
+    .tune-ctl input[type="range"]{--slider-h: 30px; --valve-h: 30px; }
+    .tune-scale{display:none;}
+    .op-strip{margin-top:.25rem;padding:.18rem .55rem;}
+    .op-strip .eq{font-size:.75rem;} .mt-bar{--bar-h:12px;} .mt-bar span{line-height:12px;}
+    .valve-head .t{font-size:.78rem;}
+    .work{grid-template-columns:1fr;}
+    .schematic{display:none;} .readouts{display:none;}
+    .mockbar em{display:none;} .mockbar{flex-wrap:nowrap;overflow:hidden;}
+    .valve-head .t{display:none;}
+    .tune-head .name .unit{display:none;}
+  }
+  /* Math & Optimization drawer: right-side overlay, toggled, so
+     the trend stays dominant at 1366x768 and nothing reflows. */
+  #mathPanel { position:fixed; top:0; right:0; z-index:40; width:min(272px,92vw);
+    max-height:100dvh; overflow:auto; background:#fff; color:#222;
+    border-left:3px solid #5b4a8a; box-shadow:-6px 0 18px rgba(0,0,0,.25);
+    padding:.65rem .75rem; font-size:.82rem; line-height:1.4; }
+  #mathPanel h3 { margin:.1rem 0 .5rem; font-size:1rem; }
+  #mathPanel h4 { margin:.75rem 0 .25rem; font-size:.82rem;
+    text-transform:uppercase; letter-spacing:.06em; color:#5b4a8a; }
+  #mathPanel .eq { background:#f1eef8; border:1px solid #c9bfe8;
+    border-radius:3px; padding:.45rem .6rem; font-weight:700; }
+  #mathPanel ul { margin:.25rem 0 .25rem 1.1rem; padding:0; }
+  #expBar button:disabled{opacity:1;background:#ececec;color:#5a5a5a;border:2px solid #d5d5d5;cursor:default;}
+  #mathPanel details{margin-top:.6rem;border-top:1px solid #c9bfe8;padding-top:.45rem;}
+  #mathPanel summary{cursor:pointer;font-weight:900;color:#5b4a8a;}
+  #mpcBar { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
+    background:#1a1a2e; color:#fff; border:2px solid #e00122;
+    border-radius:3px; padding:.55rem .8rem; font-weight:800; }
+  #mpcBar button { background:#e00122; color:#fff; border-color:#e00122;
+    min-height:40px; padding:.25rem 1rem; font-weight:900; }
+  #mpcBar button:disabled { background:#555; border-color:#555; }
+  .arc-box.mpc { border-top-color:#e00122; background:#1a1a2e; color:#fff; }
+  .arc-box.mpc b { color:#ffd9de; } .arc-box.mpc .big { color:#fff; }
+  .mockbar { flex:0 0 auto; background:#222; color:#fff; display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; padding:.3rem .9rem; font-size:.8rem; font-weight:800; }
+  .mockbar span { color:#ffd9de; letter-spacing:.06em; text-transform:uppercase; }
+  .mockbar button { background:#fff; color:#111; border:2px solid #fff; padding:.2rem .6rem; font-size:.8rem; }
+  .mockbar button[aria-pressed="true"] { background:#e00122; color:#fff; border-color:#e00122; }
+  .mockbar em { color:#d7d7d7; font-weight:600; font-style:normal; }
+  /* Phase nav (F10): phases that are not open yet are flat status
+   pills (no button affordance, no opacity wash), the open phases
+   stay clickable buttons, and the current phase is a filled pill.
+   Border width is constant so toggling state never shifts layout. */
+  #phaseNav button{padding:.28rem .7rem;font-size:.92rem;border-radius:999px;}
+  #phaseNav button:disabled{opacity:1;background:#ececec;color:#5a5a5a;
+  border:2px solid #d5d5d5;cursor:default;font-weight:700;}
+  #phaseNav button[aria-current="true"]{background:#e00122;color:#fff;
+  border:2px solid #b8011c;font-weight:900;}
+/* Version stamp footer: same placement/style as tank.html/unit110.html,
+   hidden while a timed heat is running so the trend keeps its height. */
+  .tank-footer{flex:0 0 auto;text-align:right;padding:0 .9rem .15rem;line-height:1;}
+  body:has(#phasePill.running) .tank-footer{display:none;}
+  #expBar{padding:.35rem .7rem !important;font-size:.84rem;}
+  #expBar button{padding:.3rem .7rem;}
+  #trend{min-height:140px;}
+  /* Trend dominance at 1366x768 (2026-12-28 render audit: canvas had
+     collapsed under the expBar+brake+nav stack). Compress chrome,
+     never the trend: battery asserts canvas >=180px. */
+  @media (max-height:900px){
+    .masthead-inner{padding:.25rem 1.2rem .2rem;}
+    .wordmark{font-size:1.2rem;} .tagline{display:none;}
+    main{padding:.35rem .9rem .3rem;}
+    .unit-bar{margin-bottom:.3rem;} .unit-bar h1{font-size:1.05rem;}
+    .score-box .val{font-size:1.25rem;}
+    #phaseNav{margin-bottom:.35rem !important;}
+    #expBar{margin-bottom:.35rem !important;gap:.3rem .5rem !important;}
+    #expBar button{min-height:32px !important;}
+    #brakeLine{margin-bottom:.35rem;padding:.28rem .7rem;}
+    .schematic,.trend-card{padding:.45rem .6rem;}
+    .readouts{margin-top:.35rem;gap:.4rem;}
+    .readout{padding:.3rem .6rem;} .readout .val{font-size:1.15rem;}
+    .valve-row{padding:.35rem .9rem .3rem;}
+    .tune-grid{margin-top:.1rem;}
+    .tune-ctl .step-btn{height:36px;}
+    .tune-ctl input[type="range"]{--slider-h:38px;--valve-h:38px;}
+    .op-strip{margin-top:.3rem;padding:.22rem .6rem;}
+    #connStatus{margin-top:.2rem;}
+    #trend{min-height:180px;}
+  }
+  /* Short desktop (1280x720): expBar wraps to 172px and clips the
+     trend card (canvas 140px in a 108px card). Compress chrome,
+     never the trend (holistic audit 2026-12-30). */
+  @media (max-height:760px){
+    #expBar{font-size:.76rem !important;line-height:1.3;}
+    #expBar button{min-height:28px !important;padding:.12rem .5rem;}
+    #expScaffoldLog{line-height:1.3;}
+    .valve-row{padding:.25rem .8rem .2rem;}
+    .tune-head .tval{font-size:1.3rem;}
+    .tune-ctl .step-btn{height:30px;}
+    .tune-ctl input[type="range"]{--slider-h:30px;--valve-h:30px;}
+    .op-strip{font-size:.8rem;margin-top:.2rem;}
+    #connStatus{display:none;}
+    #trend{min-height:160px;}
+  }
+  @media (max-width:760px){ #trend{min-height:170px;} }
+  @media (max-width:760px){
+    #connStatus{flex-basis:100%;margin-left:0 !important;white-space:normal;}
+    .op-strip .eq{white-space:normal;}
+    #expBar span,#phaseNav button{white-space:normal;}
+  }
+
+  /* Iter1 LOCK-001/UX-004/008/009: 2 compact header rows, flat
+     non-button chips, vertical budget fits 1280x720 unclipped. */
+  .masthead-inner{padding:.22rem 1rem .18rem !important;}
+  .wordmark{font-size:1.15rem !important;}
+  .tagline{display:none !important;}
+  .unit-bar{margin-bottom:.3rem !important;gap:.45rem .6rem !important;
+    flex-wrap:wrap;}
+  .unit-bar h1{font-size:1.02rem !important;}
+  .unit-bar .sub{display:none !important;}
+  #phaseNav{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center;
+    margin:0 !important;}
+  #phaseNav button{padding:.16rem .55rem !important;font-size:.8rem !important;
+    min-height:28px;}
+  .stage-breadcrumb{font-weight:900;font-size:.82rem;color:#4d3400;
+    background:#fff7e6;padding:.22rem .6rem;border-radius:2px;}
+  .pill{border:none !important;border-radius:2px !important;
+    box-shadow:none !important;padding:.16rem .5rem !important;
+    font-size:.78rem !important;cursor:default;}
+  #expBar{padding:.3rem .6rem !important;font-size:.8rem !important;
+    gap:.3rem .5rem !important;margin-bottom:.35rem !important;}
+  #expBar button{min-height:30px !important;padding:.18rem .55rem !important;}
+  #expScaffoldLog{flex:1 1 240px;}
+  #expSubmit:disabled{background:#ececec !important;color:#5a5a5a !important;
+    border-color:#d5d5d5 !important;cursor:default;}
+  #connStatus2{margin:.15rem 0 0 !important;font-size:.78rem;color:#4d4d4d;}
+  @media (max-height:900px){
+    .banner{padding:.35rem .7rem !important;margin-bottom:.35rem !important;}
+    .banner h2{font-size:1rem !important;}
+    .banner p{font-size:.85rem !important;}
+    #brakeLine{margin-bottom:.35rem !important;padding:.25rem .7rem !important;}
+    .readout{padding:.22rem .55rem !important;}
+    .readout .val{font-size:1.08rem !important;}
+    .readouts{margin-top:.3rem !important;}
+    .valve-row{padding:.3rem .8rem .25rem !important;}
+    .tune-grid{margin-top:.1rem !important;gap:1rem !important;}
+    .tune-ctl .step-btn{height:32px !important;width:46px !important;}
+    .tune-ctl input[type="range"]{--slider-h:32px;--valve-h:32px;}
+    .tune-scale{display:none !important;}
+    .tune-head .tval{font-size:1.15rem !important;}
+    .op-strip{margin-top:.25rem !important;padding:.18rem .55rem !important;}
+    #trend{min-height:120px !important;}
+    .schematic,.trend-card{padding:.4rem .55rem !important;}
+    .board-verdict{padding:.4rem .65rem !important;margin-top:.35rem !important;
+      font-size:.85rem;}
+    .arc{gap:.45rem !important;}
+    .arc-box{padding:.35rem .55rem !important;font-size:.78rem !important;}
+    .arc-box .big{font-size:1.05rem !important;}
+    #board{gap:.45rem !important;}
+    .board-row{padding:.3rem .5rem !important;}
+  }
+
+  .identity-chip{padding:.12rem .5rem !important;font-size:.82rem;}
+  @media (max-height:900px){
+    .room-chip{display:none !important;}
+    #connStatus{display:none !important;}
+    #phaseNav button{font-size:.75rem !important;padding:.12rem .45rem !important;min-height:26px;}
+    .score-box .val{font-size:1.15rem !important;}
+    #expBar{font-size:.76rem !important;}
+    #expScaffoldLog{flex:1 1 300px;}
+    .banner{padding:.3rem .65rem !important;}
+  }
+  /* UX-011R2 muted disabled nav */
+  #phaseNav button:disabled{border-color:#c9c9c9 !important;
+    color:#8a8a8a !important;background:#f0f0f0 !important;
+    opacity:.65 !important;cursor:default !important;}
+  #expBar{min-width:0;flex-wrap:wrap;}
+  #expBar #expBest,#expBar #expScores{white-space:normal;min-width:0;overflow-wrap:anywhere;}
+  #expBar #expSubmit{flex:0 0 auto;}
+  #boardCv{cursor:pointer;}

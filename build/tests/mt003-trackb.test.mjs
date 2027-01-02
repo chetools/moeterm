@@ -11,7 +11,7 @@ const check = (name, ok, extra = "") => {
   ok ? pass++ : (fail++, console.log("FAIL", name, extra));
 };
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const piHtml = read("pi-tuning.html");
+const piHtml = read("pi-tuning.html") + read("pi-tuning/app.js") + read("pi-tuning/early.js") + read("pi-tuning/test.js") + read("pi-tuning/pi-tuning.css") + read("pi-tuning/work.css");
 const tankHtml = read("tank.html") + read("tank/app.js") + read("tank/early.js");
 const u110Html = read("unit110.html");
 

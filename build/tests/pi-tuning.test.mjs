@@ -189,7 +189,7 @@ check("rules results never-overwrite unchanged",
     pi.PLANT_MODEL.kp === 7.75 && pi.PLANT_MODEL.tau === 27.8 &&
     pi.PLANT_MODEL.theta === 1.65 &&
     near(imc.kc, 27.8 / (7.75 * (5 + 1.65)), 1e-9));
-  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/app.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/early.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/test.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/pi-tuning.css", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/work.css", import.meta.url), "utf8");
   check("U100 auto rounds 4/5: 60s lagged, identical schedules (MT-007)",
     HEATS[4].duration === 60 && HEATS[5].duration === 60 &&
     HEATS[4].valve === "lagged" && HEATS[5].valve === "lagged" &&
@@ -266,7 +266,7 @@ check("rules results never-overwrite unchanged",
     pi.resolveShowdown(room(4, { competitorName: "Eve",
       competitorKc: 99, competitorTauI: 30 }), {},
       { name: "Local", kc: 2, tauI: 20 }).topStudent.name === "Local");
-  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/app.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/early.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/test.js", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/pi-tuning.css", import.meta.url), "utf8") + readFileSync(new URL("../pi-tuning/work.css", import.meta.url), "utf8");
   check("page wires gate/competitorName/mpcFinal/stage buttons",
     html.includes("u200StageGate") && html.includes("competitorName") &&
     html.includes("gate.mpcFinal") && html.includes('id="expStage4"') &&
