@@ -528,32 +528,6 @@
           </ul>
         </details>
         <details class="howto">
-          <summary><h3>Unit 110 — how to play</h3></summary>
-          <ul>
-            <li><b>Hold 60%.</b> The target never moves — the drain
-              does. Drain opens: open the valve. Drain restricts:
-              close it. Ignore a restricted drain and you overflow.</li>
-            <li><b>Actuator lag:</b> the stem travels after your
-              slider — starts slowly, gathers speed, eases in. Move
-              early; you cannot brake at the last instant.</li>
-            <li><b>Round 1 · Measured Drain (45 s)</b> the amber
-              HV-102 box names the drain, and the chart plots the
-              reference drain flow q<sub>ref</sub>(t).
-              <b>Round 2 · Unmeasured Drain (45 s)</b> HV-102 is
-              not named — listen to the drips and watch them fall:
-              faster and louder means the drain is more open. Both
-              rounds: calm drain, a surge at about 12 s, then a
-              restricted drain from about 28 s.</li>
-            <li><b>Score</b> = 1000 &minus; 4.5 &times; error area
-              (beyond &plusmn;2%) &minus; 0.20 &times; valve travel.
-              Smooth trims outscore slamming.</li>
-            <li><b>Awards:</b> Round Winner, Fastest Recovery (back
-              in band after the last drain change), Least Overshoot,
-              Smoothest Valve. Late entry is charged for the
-              neglected tank; over 10 s late loses awards.</li>
-          </ul>
-        </details>
-        <details class="howto">
           <summary><h3>Unit 200 — how to play</h3></summary>
           <ul>
             <li><b>Four stages, armed by your instructor.</b>
@@ -563,17 +537,17 @@
               the ringing never settles. Stage 2: Manual PI — add
               integral action (&tau;<sub>I</sub>) to kill the
               offset. Stage 3: IMC starting values, a model-based
-              first guess to fine-tune. Stage 4: the Showdown.</li>
+              first guess to fine-tune. Stage 4: the Comparison Run.</li>
             <li><b>Submit your best</b> K<sub>c</sub> +
               &tau;<sub>I</sub> pair. It is scored on a setpoint-step
               test and a drain-disturbance test (1000 points each).
               Overflow scores zero on that test.</li>
-            <li><b>Stage 4 · Showdown:</b> the room's top submitted
+            <li><b>Stage 4 · Comparison Run:</b> the room's top submitted
               tuning races Autotuned PI — then, only when your
-              instructor unleashes it, the <b>Final Boss: MPC</b>
+              instructor enables it, the <b>MPC Benchmark: MPC</b>
               joins the race. The MPC plans ahead with a model of
               the tank; it sees only the current target, never
-              future steps or the hidden drain. The Rematch MPC
+              future steps or the hidden drain. The Second Run MPC
               benchmark unlocks the same way.</li>
             <li><b>Math &amp; Optimization</b> panel on the Unit 200
               page explains the PI equation, the IMC starting
@@ -1202,7 +1176,6 @@ function openAwards(activity, trigger) {
         "No awards and no standings points were recorded for it.";
     grid.append(note);
   }
-  const is110 = record.activity === "disturbance-rejection";
   const isPi = record.activity === "pi-tuning";
   const is210 = record.activity === "blending";
   const is300 = record.activity === "distillation";
@@ -1219,12 +1192,9 @@ function openAwards(activity, trigger) {
         : is300 ? keys300.includes(k)
         : is210 ? !["smoothestValve", "bothEnds", "closestMatrix",
             "bestDecoupler"].includes(k)
-        : !(is110 && k === "bestRecovery") &&
-          !["bothLoops", "smoothestValves", "bothEnds",
+        : !["bothLoops", "smoothestValves", "bothEnds",
             "closestMatrix", "bestDecoupler"].includes(k))) {
-    const label = isPi ? "Competition winner"
-      : is110 && key === "fastestSettle"
-      ? "Fastest recovery" : label0;
+    const label = isPi ? "Competition winner" : label0;
     const award = record.awards && record.awards[key];
     if (!award || !award.name) {
       // No award card is silently absent and none is backfilled from

@@ -23,7 +23,7 @@ export const VALVE_SLEW = 10; // %/s max stem travel
 // 613); R3 best K_c/tau_I 372; R4 best simple policy 476
 // (do-nothing 785). SCORE_CHARGE stays as the Round 1 scalar
 // for display/back-compat; score() uses scoreChargeFor(heat).
-export const SCORE_CHARGES = { 1: 1.25, 2: 1.4, 3: 1.4, 4: 0.7 };
+export const SCORE_CHARGES = { 1: 1.25, 2: 0.7, 3: 1.4, 4: 1.4, 5: 1.4 };
 export const SCORE_CHARGE = SCORE_CHARGES[1];
 export const scoreChargeFor = (heatNo) => SCORE_CHARGES[heatNo] ?? SCORE_CHARGE;
 export const DEADBAND = 2;   // ±% around SP that costs no points
@@ -40,9 +40,20 @@ export const MAX_SUBSTEP = 0.05; // s; top crossing detected when it happens
 // mode: "manual" | "P" | "PI"; valve: "ideal" (tau=0) | "lagged".
 export const HEATS = {
   1: { heat: 1, mode: "manual", valve: "ideal", h0: 30, duration: 45, steps: [[0, 30], [4, 55], [16, 35], [28, 60], [37, 42]] },
-  2: { heat: 2, mode: "P", valve: "lagged", h0: 30, duration: 60, steps: [[0, 30], [4, 55], [34, 42]] },
-  3: { heat: 3, mode: "PI", valve: "lagged", h0: 30, duration: 60, steps: [[0, 30], [4, 55], [34, 42]] },
-  4: { heat: 4, mode: "manual", valve: "lagged", h0: 40, duration: 45, steps: [[0, 40], [4, 68], [16, 48], [28, 75], [37, 55]] },
+  2: { heat: 2, mode: "manual", valve: "lagged", h0: 30, duration: 45, steps: [[0, 30], [4, 55], [16, 35], [28, 60], [37, 42]] },
+  3: { heat: 3, mode: "manual", valve: "lagged", h0: 60, duration: 45, steps: [[0, 60]] },
+  4: { heat: 4, mode: "P", valve: "lagged", h0: 30, duration: 60, steps: [[0, 30], [4, 55], [34, 42]] },
+  5: { heat: 5, mode: "PI", valve: "lagged", h0: 30, duration: 60, steps: [[0, 30], [4, 55], [34, 42]] },
+};
+// Round 3 is the Measured Drain round: it reuses the Unit 110
+// Round 1 drain schedule (calm, surge at 12 s, restricted at 28 s),
+// applied as a multiplier on Tank 2 drain. The schedule is named
+// on screen in Round 3 (measured), unlike the unmeasured variant.
+export const DRAIN_EVENTS_110_R1 = [[12, 1.30], [28, 0.72]];
+export const drainKAt = (heatNo, t) => {
+  if (heatNo !== 3) return 1;
+  let k = 1; for (const [et, ek] of DRAIN_EVENTS_110_R1) if (t >= et) k = ek;
+  return k;
 };
 export const isAutoHeat = (heatNo) =>
   HEATS[heatNo]?.mode === "P" || HEATS[heatNo]?.mode === "PI";
@@ -113,6 +124,29 @@ export const deriv = (h, u) =>
   ALPHA * (clamp(Number.isFinite(u) ? u : 0, 0, 100) / 100) -
   BETA * Math.sqrt(Math.max(h, 0) / 100);
 
+// Two interacting tanks in series (MT-007): feed enters Tank 1
+// (h1, state.h1); the tanks exchange flow q12 both ways through
+// the connecting line, driven by the head difference; Tank 2
+// (h2, state.h, the measured level LT-102) drains to outlet.
+// q12 > 0 flows Tank 1 -> Tank 2. Equal tank areas.
+export const TANK_HEIGHT = 100; // % in both tanks; touching it overflows
+export const K12 = 30.0; // %/s inter-tank flow at a 100% head difference
+export const AREA_RATIO = 2; // Tank 1 cross-section / Tank 2 cross-section
+export const q12 = (h1, h2) => {
+  const d = (Number.isFinite(h1) ? h1 : 0) - (Number.isFinite(h2) ? h2 : 0);
+  return K12 * Math.sign(d) * Math.sqrt(Math.abs(d) / 100);
+};
+export const h1Steady = (h2, k = 1) => {
+  const q = k * BETA * Math.sqrt(Math.max(h2, 0) / 100);
+  return h2 + 100 * (q / K12) ** 2;
+};
+export function deriv2(h1, h2, u, k = 1) {
+  const flow = q12(h1, h2);
+  const inflow = ALPHA * (clamp(Number.isFinite(u) ? u : 0, 0, 100) / 100);
+  const drain = k * BETA * Math.sqrt(Math.max(h2, 0) / 100);
+  return [(inflow - flow) / AREA_RATIO, flow - drain];
+}
+
 export function createState(heatNo, stepDelay = DEFAULT_STEP_DELAY) {
   const def = heatDef(heatNo);
   return {
@@ -120,6 +154,7 @@ export function createState(heatNo, stepDelay = DEFAULT_STEP_DELAY) {
     stepDelay: validStepDelay(stepDelay),
     t: 0,
     h: def.h0,
+    h1: h1Steady(def.h0), // Tank 1 level % (Tank 2 is h)
     u: uSteady(def.h0),   // commanded valve %
     uAct: uSteady(def.h0), // actual valve % (lags demand in Round 4)
     _lag: [uSteady(def.h0), uSteady(def.h0), uSteady(def.h0)], // S-curve stages
@@ -260,6 +295,7 @@ export function advance(state, dt) {
     // Never straddle an SP step or an overshoot-window boundary:
     // SP and window membership are constant inside a substep.
     const boundaries = steps.slice(1).flatMap(([ts]) => [ts, ts + 20]);
+    if (state.heat === 3) boundaries.push(12, 28); // drain events: k constant per substep
     // Also land exactly on the settle-proof deadline (_bandSince + 5 s):
     // a substep straddling it could exit the band after the full 5 s
     // stay yet reset the clock before credit was evaluated (round 10).
@@ -315,30 +351,35 @@ export function advance(state, dt) {
       state._lag = prop(state._lag, step);
       uActEnd = slew(state._lag[2], step);
     }
-    const hMid = h0 + deriv(h0, uActMid) * (step / 2);
-    // Near empty the midpoint can cross zero, where deriv() clamps the
-    // drain to 0 and the level would stall asymptotically above 0.
-    // Fall back to the explicit step there so the tank actually empties.
-    const h1 = hMid <= 0 && deriv(h0, uActMid) < 0
-      ? h0 + deriv(h0, uActMid) * step
-      : h0 + deriv(Math.max(hMid, 0), uActMid) * step;
+    // Two-tank midpoint step: Tank 1 (a0) feeds Tank 2 (h0 = h).
+    const a0 = Number.isFinite(state.h1) ? state.h1 : h1Steady(h0);
+    const kMid = drainKAt(state.heat, segMid);
+    const [daM, dbM] = deriv2(a0, h0, uActMid, kMid);
+    const aMid = a0 + daM * (step / 2), hMid = h0 + dbM * (step / 2);
+    const [da, db] = deriv2(Math.max(aMid, 0), Math.max(hMid, 0), uActMid, kMid);
+    let newA = a0 + da * step, newH = h0 + db * step;
+    if (hMid <= 0 && dbM < 0) { newA = a0 + daM * step; newH = h0 + dbM * step; }
 
-    if (h1 >= 100) {           // no freeboard: touching the top ends it
-      const frac = h1 > h0 ? clamp((100 - h0) / (h1 - h0), 0, 1) : 0;
+    if (newA >= TANK_HEIGHT || newH >= TANK_HEIGHT) {
+      let frac = 1;
+      if (newH > h0) frac = Math.min(frac, clamp((100 - h0) / (newH - h0), 0, 1));
+      if (newA > a0) frac = Math.min(frac, clamp((100 - a0) / (newA - a0), 0, 1));
       const live = step * frac;
-      // Error over the live fraction only, midpoint level of the rise.
-      const err = Math.abs(sp - (h0 + 100) / 2);
+      const err = Math.abs(sp - (h0 + Math.min(newH, 100)) / 2);
       state.iae += err * live;
       state.softIae += Math.max(0, err - DEADBAND) * live;
       state.t += live;
-      state.h = 100;
+      state.h1 = Math.min(100, a0 + (newA - a0) * frac);
+      state.h = Math.min(100, h0 + (newH - h0) * frac);
+      if (newH >= newA) state.h = 100; else state.h1 = 100;
       state.peak = 100;
       if (inOvershootWindow) state.overshoot = Math.max(state.overshoot || 0, directionalExcess(100), 0);
       state.overflowT = state.t;
       state.uAct = uActEnd;
       break;
     }
-    state.h = Math.max(0, h1);
+    state.h1 = Math.max(0, newA);
+    state.h = Math.max(0, newH);
     state.uAct = uActEnd;
     state.t += step;
     remaining -= step;
@@ -466,6 +507,7 @@ export function metrics(state) {
     // the 100000 validate cap and starve the board.
     valveTravel: +clamp(Number.isFinite(state.valveTravel)
       ? state.valveTravel : 0, 0, 100000).toFixed(2),
+    level1: belowRim(Number.isFinite(state.h1) ? state.h1 : h1Steady(state.h), overflowed),
     peakLevel: belowRim(state.peak, overflowed),
     // A recovery peak returned to band, so it is sub-rim by
     // definition even if the student later overflowed.
@@ -480,7 +522,7 @@ export function metrics(state) {
 
 // localStorage resume (keyed by roundId in the page). Only known fields
 // cross the boundary, in either direction.
-const STATE_FIELDS = ["heat", "stepDelay", "t", "h", "u", "uAct", "_lag", "iae", "softIae",
+const STATE_FIELDS = ["heat", "stepDelay", "t", "h", "h1", "u", "uAct", "_lag", "iae", "softIae",
   "peak", "valveTravel", "overflowT", "finished", "settleT", "overshoot",
   "joinedElapsed", "lateCharge", "entryWallMs", "entryProvisional",
   "recoveryPeak", "_excursionPeak", "_bandSince"];
@@ -503,6 +545,7 @@ export function restore(saved) {
   }
   state.t = clamp(state.t, 0, def.duration);
   state.h = clamp(state.h, 0, 100);
+  state.h1 = Number.isFinite(saved.h1) ? clamp(saved.h1, 0, 100) : h1Steady(state.h);
   state.u = clamp(state.u, 0, 100);
   // Legacy saves have no uAct: actual starts at the command.
   state.uAct = Number.isFinite(saved.uAct) ? clamp(saved.uAct, 0, 100) : state.u;
@@ -571,7 +614,7 @@ export function restore(saved) {
     state.h = 100;
     state.peak = 100;
     state.finished = false;
-  } else if (state.h >= 100) {
+  } else if (state.h >= 100 || state.h1 >= 100) {
     // At the rim is overflow, however saved — including a t=0 save
     // (round 13): no freeboard means h=100 is never a live state,
     // so a restored full tank cannot be played back down.
@@ -608,7 +651,7 @@ export function simulateIdealValve({ mode = "P", kc = IDEAL_BRIDGE.kcDefault,
   const { h0, sp0, sp1, stepT, duration } = IDEAL_BRIDGE;
   const bias = uSteady(h0); // hidden from students by design
   const dt = 0.05;
-  let h = h0, integral = 0, peak = h0, crossings = 0, prevErrSign = 0;
+  let h = h0, hUp = h1Steady(h0), integral = 0, peak = h0, crossings = 0, prevErrSign = 0;
   const trace = [{ t: 0, h, sp: sp0 }];
   for (let t = 0; t < duration - 1e-9; t += dt) {
     const sp = t + dt / 2 >= stepT ? sp1 : sp0;
@@ -616,9 +659,12 @@ export function simulateIdealValve({ mode = "P", kc = IDEAL_BRIDGE.kcDefault,
     if (mode === "PI") integral += e * dt;
     const op = clamp(bias + kc * (e + (mode === "PI" ? integral / tauI : 0)),
       0, 100);
-    // Midpoint step on the same tank ODE the rounds use.
-    const hMid = h + deriv(h, op) * (dt / 2);
-    h = Math.max(0, h + deriv(Math.max(hMid, 0), op) * dt);
+    // Midpoint step on the same two-tank ODE the rounds use.
+    const [daM, dbM] = deriv2(hUp, h, op);
+    const aMid = hUp + daM * (dt / 2), hMid = h + dbM * (dt / 2);
+    const [da, db] = deriv2(Math.max(aMid, 0), Math.max(hMid, 0), op);
+    hUp = Math.max(0, hUp + da * dt);
+    h = Math.max(0, h + db * dt);
     peak = Math.max(peak, h);
     const sign = Math.sign(sp1 - h);
     if (t >= stepT && prevErrSign !== 0 && sign !== 0 && sign !== prevErrSign)
@@ -688,7 +734,7 @@ export function oscillationStats(rows, fromT = 0) {
            satPct: n ? 100 * satCount / n : 0 };
 }
 
-export function simulateAutoRun({ heat = 2, kc = 1.2, tauI = 12 } = {}) {
+export function simulateAutoRun({ heat = 4, kc = 1.2, tauI = 12 } = {}) {
   const def = heatDef(heat);
   if (!isAutoHeat(heat)) throw new Error(`heat ${heat} is not an auto round`);
   const mode = def.mode; // "P" | "PI"
@@ -697,7 +743,7 @@ export function simulateAutoRun({ heat = 2, kc = 1.2, tauI = 12 } = {}) {
     AUTO_TAUI_MIN, AUTO_TAUI_MAX);
   const bias = uSteady(def.h0) + AUTO_LOAD_BIAS; // hidden by design
   const dt = 0.05, holdEnd = def.duration + AUTO_HOLD_S;
-  let h = def.h0, integral = 0, iae = 0, softIae = 0, peak = def.h0;
+  let h = def.h0, hUp = h1Steady(def.h0), integral = 0, iae = 0, softIae = 0, peak = def.h0;
   let stem = bias, lag = [bias, bias, bias];
   let finalLevel = def.h0, overflowT = null;
   const trace = [{ t: 0, h, sp: def.steps[0][1], op: bias,
@@ -722,8 +768,12 @@ export function simulateAutoRun({ heat = 2, kc = 1.2, tauI = 12 } = {}) {
         !(((opRaw !== demand) || rateSaturated) &&
           ((demand > stem && e > 0) || (demand < stem && e < 0))))
       integral += e * dt;
-    const hMid = h + deriv(h, stem) * (dt / 2);
-    h = Math.max(0, h + deriv(Math.max(hMid, 0), stem) * dt);
+    const [daM, dbM] = deriv2(hUp, h, stem, drainKAt(heat, t + dt / 2));
+    const aMid = hUp + daM * (dt / 2), hMid = h + dbM * (dt / 2);
+    const [da, db] = deriv2(Math.max(aMid, 0), Math.max(hMid, 0), stem, drainKAt(heat, t + dt / 2));
+    hUp = Math.max(0, hUp + da * dt);
+    h = Math.max(0, h + db * dt);
+    if (hUp >= 100 && overflowT === null) overflowT = t + dt;
     if (t < def.duration) {
       const err = Math.abs(sp - Math.max(hMid, 0));
       iae += err * dt;

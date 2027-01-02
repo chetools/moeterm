@@ -557,21 +557,21 @@ const PHASES = {
     "Level SP 68%, temperature holds 61 °C. Raising level with one valve alone wrecks the temperature.",
     "Cooling move: level SP 55%, temperature SP 43 °C. Cooling with the cold valve alone floods the tank — hot feed must come down too. Low trip 35 °C.",
     "Rebound: level SP 62%, temperature SP 50 °C. Warm back up and raise level together — both valves up, hot more than cold."],
- 2:["Round 2 AUTO paired: TIC-210 drives the hot valve, LIC-210 the cold. Temperature SP 62 °C. Watch the loops fight — each correction disturbs the other variable.",
-    "Level SP 70%, temperature holds 62 °C. Live tuning: K<sub>c</sub> / τ<sub>I</sub> sliders are bumpless — OP holds at the change instant.",
-    "Level SP 55%, temperature SP 44 °C. Detuning outscores fighting: gentler loops often score more here.",
-    "Rebound: level SP 62%, temperature SP 51 °C. One more move for the fighting loops to chase — settle both bands to finish."],
+ 2:["Round 2 MANUAL transformed: you set total feed S (Q/A) and hot fraction x (P/L); allocation drives HV-211 and HV-212. Temperature SP 62 °C. Total feed moves level, hot fraction moves temperature.",
+    "Level SP 70%, temperature holds 62 °C. Raise total feed and hold the fraction steady; the allocation splits the move across both valves.",
+    "Level SP 55%, temperature SP 44 °C. Cut total feed and hot fraction together; watch both physical valves travel under their limits and lag.",
+    "Rebound: level SP 62%, temperature SP 51 °C. Total feed up, hot fraction up; settle both bands to finish."],
  3:["Round 3 AUTO ratio, identical targets to Round 2: <b>LIC-210 sets total feed S = hot + cold, TIC-210 sets hot fraction x</b>. Allocation hot = S·x, cold = S·(1−x).",
     "Level SP 70%, temperature holds 62 °C. Total feed moves level, hot fraction moves temperature — the loops are separated.",
     "Level SP 55%, temperature SP 44 °C. Same targets, same tunings as Round 2: any score gap is the structure.",
-    "Rebound: level SP 62%, temperature SP 51 °C. Total feed up, hot fraction up — settle both bands to finish."]};
+    "Rebound: level SP 62%, temperature SP 51 °C. Total feed up, hot fraction up; settle both bands to finish."]};
 const STANDBY = {
  1:{title:"Round 1 — MANUAL: you are both controllers",
     text:"<b>44 real seconds</b> — the plant clock runs <b>2.5× real time</b> (110 plant-seconds; trend axis is plant-seconds). Start 50% / 50 °C, both valves 50%. Targets: temperature <b>61 °C</b> (level holds 50%), then level <b>68%</b>, then <b>55% / 43 °C</b>, then rebound <b>62% / 50 °C</b>. Step instants jitter ±4 plant-seconds. The tank also loses a little heat to the room, so holding temperature needs a touch more hot feed than cold. Overflow 100%, temperature trip 35 / 70 °C ends your round with no total — finishers rank above failures, failures by survival. Score: level /500 + temperature /500 − 0.05 per % valve travel; error area (soft IAE) counts only outside ±2% / ±1 °C. Entering late charges the missed error area; over 10 plant-seconds (~4 real seconds) late also loses awards. Keys <kbd>Q</kbd>/<kbd>A</kbd> hot, <kbd>P</kbd>/<kbd>L</kbd> cold, Shift coarse. Valves have <b>actuator lag</b>: the stem lags demand, starts slowly, gathers speed, eases in (max 10% per plant-second). Anticipate — there is no pausing.",
     details:"<b>Mode</b> MANUAL<br><b>Valves</b> HV-211 hot 80 °C<br>HV-212 cold 20 °C<br><b>Awards</b> Winner · Both Loops<br>Smoothest · Fastest Settle<br>Least Overshoot · Best Recovery"},
- 2:{title:"Round 2 — AUTO paired PI: the loops fight",
-    text:"<b>44 real seconds</b> (plant clock 2.5×, 110 plant-seconds), targets temperature <b>62 °C</b>, level <b>70%</b>, then <b>55% / 44 °C</b>, then rebound <b>62% / 51 °C</b> (jitter ±4 plant-seconds). TIC-210 drives the hot valve, LIC-210 the cold valve. AUTO means automatic control, <b>not autotune</b> — starting tunings are preset, you tune live: K<sub>c</sub> is controller gain, τ<sub>I</sub> is reset time (plant-seconds per repeat). Bias is fixed at the start point; the integral term is the self-adjusting part. Tuning changes are bumpless. Trips, scoring, late-entry charge and actuator lag as Round 1. No pausing.",
-    details:"<b>TIC-210</b> K<sub>c</sub> 2.8 · τ<sub>I</sub> 18 s<br><b>LIC-210</b> K<sub>c</sub> 2.2 · τ<sub>I</sub> 36 s<br><b>Structure</b> paired, no decoupler"},
+ 2:{title:"Round 2, MANUAL TRANSFORMED: total feed and hot fraction",
+    text:"<b>44 real seconds</b> (plant clock 2.5×, 110 plant-seconds), targets temperature <b>62 °C</b>, level <b>70%</b>, then <b>55% / 44 °C</b>, then rebound <b>62% / 51 °C</b> (jitter ±4 plant-seconds). Same tank, new coordinates: you set <b>total feed S = hot + cold</b> with Q/A and <b>hot fraction x = hot / total</b> with P/L. The allocation converts S and x into demands for the physical valves HV-211 (hot) and HV-212 (cold); the valves still move under the Round 1 limits and lag, so watch their stems travel. Total feed moves level; hot fraction moves temperature. If a valve would pass 0 or 100%, total feed is held back so the ratio is preserved. Trips, scoring and late-entry charge as Round 1. No pausing.",
+    details:"<b>Q/A</b> total feed S, 0 to 200%<br><b>P/L</b> hot fraction x, 5 to 95%<br><b>Structure</b> manual transformed, allocation to HV-211 / HV-212"},
  3:{title:"Round 3 — AUTO ratio-decoupled: the reveal",
     text:"Identical targets and step instants to Round 2, different structure: <b>LIC-210 sets total feed S = hot + cold; TIC-210 sets hot fraction x</b>; allocation hot = S·x, cold = S·(1−x), ratio preserved if a valve saturates. Level answers to total feed, temperature to hot fraction. Tune live, bumpless. Compare your Round 2 and Round 3 scores — same targets, so the gap is the structure. Trips, scoring and late-entry charge as before. No pausing.",
     details:"<b>LIC-210 → S</b> K<sub>c</sub> 2.2 · τ<sub>I</sub> 36 s<br><b>TIC-210 → x</b> K<sub>c</sub> 2.5 · τ<sub>I</sub> 18 s<br><b>Structure</b> ratio decoupler"}};
@@ -640,7 +640,7 @@ function sliderBlock(o) {
   return "<div class='ctl-block'><div class='ctl-head'><span class='name " + o.cls + "'>" + o.name +
     " <span class='unit'>" + o.unit + "</span></span><span class='cval " + o.cls + "' id='" + o.id + "Val'>OP 50%</span></div>" +
     "<div class='ctl-row'><button class='step-btn' data-step='" + o.id + ":-1' aria-label='Decrease " + o.aria + "'>&minus;</button>" +
-    stemWrap(o.cls, "<input type='range' class='" + o.cls + " valve' id='" + o.id + "' min='0' max='100' step='1' value='50' aria-label='" + o.aria + "'>") +
+    stemWrap(o.cls, "<input type='range' class='" + o.cls + " valve' id='" + o.id + "' min='" + (o.min ?? 0) + "' max='" + (o.max ?? 100) + "' step='1' value='" + (o.value ?? 50) + "' aria-label='" + o.aria + "'>") +
     "<button class='step-btn' data-step='" + o.id + ":1' aria-label='Increase " + o.aria + "'>+</button></div>" +
     "<div class='ctl-scale'><span>0% shut</span><span>thumb demand · solid stem · hatched gap</span><span>100% open</span></div></div>";
 }
@@ -676,13 +676,13 @@ function buildControls() {
       sliderBlock({ id: "coldValve", cls: "cold", name: "Cold feed valve HV-212", unit: "20 °C · keys P/L", aria: "Cold feed valve percent" });
     note.innerHTML = "<span>Keys <kbd>Q</kbd>/<kbd>A</kbd> hot valve · <kbd>P</kbd>/<kbd>L</kbd> cold valve · Shift = coarse step</span><span>Watch both trends — a move for one variable shows up in the other. Thumb is demand; solid shading is the actual stem and the hatched gap is travel still to come — actuator lag, max 10% per plant-second (clock 2.5× real time). Anticipate.</span>";
   } else if (heat === 2) {
-    $("ctlTitle").textContent = "Paired PI loops — live tuning, they move the valves";
-    $("ctlMode").textContent = "AUTO · LIVE TUNING · NO DECOUPLER · LOOPS INTERACT";
+    $("ctlTitle").textContent = "Transformed controls: total feed and hot fraction, you move both";
+    $("ctlMode").textContent = "MANUAL TRANSFORMED · S SETS LEVEL · x SETS TEMPERATURE · VALVES ALLOCATED";
     grid.innerHTML =
-      tuneBlock({ id: "tic", cls: "hot", name: "TIC-210 → hot valve HV-211", aria: "TIC-210", t: TUNING[2].tic }) +
-      tuneBlock({ id: "lic", cls: "cold", name: "LIC-210 → cold valve HV-212", aria: "LIC-210", t: TUNING[2].lic });
-    note.innerHTML = "<span class='eq'>TIC-210 → <span class='hot-t'>hot valve</span> · LIC-210 → <span class='cold-t'>cold valve</span></span>" + valveBars(false) +
-      "<span>Bumpless live tuning; bias fixed at the start point.</span>";
+      sliderBlock({ id: "totalFlow", cls: "", name: "Total feed S = HV-211 + HV-212", unit: "keys Q/A", aria: "Total feed percent", min: 0, max: 200, value: 100 }) +
+      sliderBlock({ id: "hotFrac", cls: "hot", name: "Hot fraction x = hot / total", unit: "keys P/L", aria: "Hot fraction percent", min: 0, max: 100, value: 50 });
+    note.innerHTML = "<span class='eq' id='allocEq'>S 100% × x 0.50 → <span class='hot-t'>HOT 50%</span> · <span class='cold-t'>COLD 50%</span></span>" + valveBars(true) +
+      "<span id='allocSatNote'>Keys <kbd>Q</kbd>/<kbd>A</kbd> total feed · <kbd>P</kbd>/<kbd>L</kbd> hot fraction · Shift = coarse step. Allocation drives the physical valves HV-211 and HV-212 under the same limits and lag as Round 1: if a valve would pass 0 or 100%, total feed is held back so the ratio is preserved. Watch the valve bars and the P&amp;ID stems move.</span>";
   } else {
     $("ctlTitle").textContent = "Ratio-decoupled loops — live tuning, total feed and hot fraction";
     $("ctlMode").textContent = "AUTO · LIVE TUNING · RATIO DECOUPLER · LOOPS SEPARATED";
@@ -698,6 +698,8 @@ function buildControls() {
       const v = parseFloat(el.value);
       if (el.id === "hotValve") { game.uhT = v; setShade(el, v, game.ah); }
       else if (el.id === "coldValve") { game.ucT = v; setShade(el, v, game.ac); }
+      else if (el.id === "totalFlow") { game.manS = v; }
+      else if (el.id === "hotFrac") { game.manX = v; }
       else if (el.id.endsWith("Kc") || el.id.endsWith("Ti")) {
         const id = el.id.replace(/(Kc|Ti)$/, "");
         const kc = parseFloat($(id + "Kc").value), ti = parseFloat($(id + "Ti").value);
@@ -714,7 +716,7 @@ function buildControls() {
       if (!controlsLive() || btn.disabled || !document.contains(btn)) return;
       const p = btn.getAttribute("data-step").split(":");
       const el = $(p[0]);
-      el.value = clamp(parseFloat(el.value) + (+p[1]) * ((ev && ev.shiftKey) ? 8 : 2), 0, 100);
+      el.value = clamp(parseFloat(el.value) + (+p[1]) * ((ev && ev.shiftKey) ? 8 : 2), parseFloat(el.min || 0), parseFloat(el.max || 100));
       el.dispatchEvent(new Event("input"));
     };
     btn.addEventListener("click", (ev) => { if (!timer) stepOnce(ev); });
@@ -735,6 +737,7 @@ function buildControls() {
 function syncControlValues() {
   if (!game) return;
   if ($("hotValve")) { $("hotValve").value = game.uhT; $("coldValve").value = game.ucT; }
+  if ($("totalFlow")) { $("totalFlow").value = game.manS ?? 100; $("hotFrac").value = game.manX ?? 50; }
   for (const id of ["tic", "lic"]) {
     if (game[id] && $(id + "Kc")) {
       $(id + "Kc").value = game[id].Kc; $(id + "Ti").value = game[id].tauI;
@@ -745,14 +748,16 @@ function syncControlValues() {
 }
 document.addEventListener("keydown", (e) => {
   // No Spacebar pause/start in the classroom competition.
-  if (phase !== "running" || heat !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (phase !== "running" || (heat !== 1 && heat !== 2) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!controlsLive()) return;
   if (/INPUT|BUTTON/.test(document.activeElement.tagName) &&
       ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) return;
-  const map = { q: ["hotValve", 1], a: ["hotValve", -1], p: ["coldValve", 1], l: ["coldValve", -1] };
+  const map = heat === 1
+    ? { q: ["hotValve", 1], a: ["hotValve", -1], p: ["coldValve", 1], l: ["coldValve", -1] }
+    : { q: ["totalFlow", 1], a: ["totalFlow", -1], p: ["hotFrac", 1], l: ["hotFrac", -1] };
   const m = map[e.key.toLowerCase()]; if (!m) return;
   const el = $(m[0]);
-  el.value = clamp(parseFloat(el.value) + m[1] * (e.shiftKey ? 8 : 2), 0, 100);
+  el.value = clamp(parseFloat(el.value) + m[1] * (e.shiftKey ? 8 : 2), parseFloat(el.min || 0), parseFloat(el.max || 100));
   el.dispatchEvent(new Event("input")); e.preventDefault();
 });
 
@@ -786,7 +791,7 @@ function refreshPi() {
     const out = $(id + "Out");
     if (out) out.textContent = id === "lic" ? "S " + fmt(w.op, 0) + "%" : "x " + fmt(w.op / 100, 2);
   }
-  if (heat === 3 && $("allocEq")) {
+  if (heat >= 2 && $("allocEq")) {
     $("allocEq").innerHTML = (game.allocSat
       ? "S " + fmt(game.S, 0) + "% → allocated " + fmt(game.Salloc, 0) + "%"
       : "S " + fmt(game.S, 0) + "%") + " × x " + fmt(game.x / 100, 2) +
@@ -858,7 +863,7 @@ function renderAll() {
   const mp = $("modePillSchem");
   mp.textContent = phase === "failed" ? g.cause.toUpperCase() + " · ROUND ENDED" :
     heat === 1 ? "MANUAL · YOU ARE BOTH CONTROLLERS" :
-    heat === 2 ? "AUTO · PAIRED LOOPS (NO DECOUPLER)" : "AUTO · RATIO DECOUPLER";
+    heat === 2 ? "MANUAL · TRANSFORMED (S AND x)" : "AUTO · RATIO DECOUPLER";
   mp.className = phase === "failed" ? "trip" : (heat === 1 ? "manual" : "");
   const ns = HEATS[heat].sched;
   $("levelPaneNote").textContent = "SP " + ns.map((s) => s[1])
@@ -888,6 +893,12 @@ function renderAll() {
     $("coldValveVal").textContent = "OP " + Math.round(g.ac) + "%";
     setShade($("hotValve"), g.uhT, g.ah);
     setShade($("coldValve"), g.ucT, g.ac);
+  }
+  if (heat === 2 && $("totalFlowVal")) {
+    $("totalFlowVal").textContent = "S " + Math.round(g.Salloc ?? g.S ?? 100) + "%";
+    $("hotFracVal").textContent = "x " + ((g.x ?? 50) / 100).toFixed(2);
+    setShade($("totalFlow"), g.manS ?? 100, g.Salloc ?? g.S ?? 100);
+    setShade($("hotFrac"), g.manX ?? 50, g.x ?? 50);
   }
   refreshPi();
   drawAll();
@@ -1080,7 +1091,7 @@ function finishRound() {
       (config.practiceRun ? " Practice re-run: shown live, not counted in standings or awards." :
        heat === 2 ? " Next, Round 3: identical targets, ratio structure." :
        heat === 3 ? " Compare Round 2 vs Round 3 — same targets; the gap is the structure." :
-       " Next, Round 2 lets two paired PI loops do the juggling.") + finishTip(sc),
+       " Next, Round 2 keeps you in charge but changes coordinates: total feed and hot fraction instead of raw valves.") + finishTip(sc),
       "<b>Error area (soft IAE)</b> L " + fmt(game.softL, 0) + " %·s · T " + fmt(game.softT, 0) + " °C·s" +
       "<br><b>Peaks</b> " + fmt(game.peakH, 0) + "% · " + fmt(game.lowT, 0) + "–" + fmt(game.peakT, 0) + " °C" +
       "<br><b>Fastest Settle</b> " + (settleMetric(game) === null

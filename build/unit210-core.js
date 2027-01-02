@@ -33,7 +33,7 @@ export const TRIP_LO = 35, TRIP_HI = 70;
 export const HEATS = {
   1: { heat: 1, mode: "MANUAL",
        sched: [[0,50,50],[6,50,61],[36,68,61],[66,55,43],[92,62,50]] },
-  2: { heat: 2, mode: "AUTO PAIRED",
+  2: { heat: 2, mode: "MANUAL TRANSFORMED",
        sched: [[0,50,50],[6,50,62],[36,70,62],[66,55,44],[92,62,51]] },
   3: { heat: 3, mode: "AUTO RATIO",
        sched: [[0,50,50],[6,50,62],[36,70,62],[66,55,44],[92,62,51]] },
@@ -114,7 +114,7 @@ export function createState(heat, rawJitter) {
     finalInBandSince: null, settleTime: null, settledAtEnd: false,
     joinedElapsed: 0, lateChargeL: 0, lateChargeT: 0,
     entryWallMs: null, entryProvisional: false };
-  if (heat === 2) { g.tic = makePI(50, 2.8, 18, 0, 100); g.lic = makePI(50, 2.2, 36, 0, 100); }
+  if (heat === 2) { g.manS = 100; g.manX = 50; } /* MT-007: R2 manual transformed demands (total feed S, hot fraction x percent) */
   if (heat === 3) { g.lic = makePI(100, 2.2, 36, 0, 200); g.tic = makePI(50, 2.5, 18, 5, 95); }
   return g;
 }
@@ -125,9 +125,15 @@ export function stepGame(g, dt) {
   let uhT, ucT;
   if (g.heat === 1) { uhT = g.uhT; ucT = g.ucT; }
   else if (g.heat === 2) {
-    const eT = sp.T - g.T, eh = sp.h - g.h;
-    uhT = g.tic.step(eT, dt, (g.xh[2] - g.uh > 1 && eT > 0) || (g.xh[2] - g.uh < -1 && eT < 0));
-    ucT = g.lic.step(eh, dt, (g.xc[2] - g.uc > 1 && eh > 0) || (g.xc[2] - g.uc < -1 && eh < 0));
+    /* MT-007: student sets total feed S and hot fraction x directly;
+       allocation maps them to the physical valves HV-211/HV-212 with
+       the same allocation limit as Round 3, then lag + slew animate
+       the stems below. */
+    g.S = clamp(Number.isFinite(g.manS) ? g.manS : 100, 0, 200);
+    g.x = clamp(Number.isFinite(g.manX) ? g.manX : 50, 5, 95);
+    const xf2 = g.x / 100, Sa2 = Math.min(g.S, 100 / xf2, 100 / (1 - xf2));
+    g.allocSat = Sa2 < g.S - 1e-9; g.Salloc = Sa2;
+    uhT = Sa2 * xf2; ucT = Sa2 * (1 - xf2);
   } else {
     g.S = g.lic.step(sp.h - g.h, dt, g.allocSat && sp.h > g.h);
     g.x = g.tic.step(sp.T - g.T, dt);
@@ -294,7 +300,7 @@ export function metrics(g) {
     joinedElapsed: r2(g.joinedElapsed || 0),
     ...(g.tic ? { kcT: r2(g.tic.Kc), tauIT: r2(g.tic.tauI) } : {}),
     ...(g.lic ? { kcL: r2(g.lic.Kc), tauIL: r2(g.lic.tauI) } : {}),
-    ...(g.heat === 3 ? { feedS: r2(g.Salloc ?? g.S), hotFrac: r2(g.x) } : {}),
+    ...(g.heat >= 2 ? { feedS: r2(g.Salloc ?? g.S), hotFrac: r2(g.x) } : {}),
   };
 }
 // Snapshot recomputation from primitives (console trust boundary).
@@ -310,7 +316,7 @@ const SAVE_FIELDS = ["heat","t","h","T","uh","uc","uhT","ucT","ah","ac",
   "travel","softL","softT","rawL","rawT","cause","done","survived",
   "allocSat","S","x","Salloc","peakH","peakT","lowT","amber","xh","xc",
   "segReached","segOver","finalInBandSince","settleTime","settledAtEnd",
-  "joinedElapsed","lateChargeL","lateChargeT","entryWallMs",
+  "joinedElapsed","lateChargeL","lateChargeT","entryWallMs","manS","manX",
   "entryProvisional","jitter"];
 export function serialize(g) {
   const out = Object.fromEntries(SAVE_FIELDS.map((f) => [f, g[f]]));

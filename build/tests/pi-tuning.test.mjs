@@ -122,8 +122,8 @@ check("board sorts by submitted, hides tuning/scores",
   boardConfigFor("pi-tuning").sortBy === "submitted" &&
   !boardConfigFor("pi-tuning").fields.some((f) =>
     ["kc","tauI","bestScore","scoreStep","scoreDist"].includes(f)));
-check("tank-level registry: 4 rounds (Track A)", activityById("tank-level").available &&
-  activityById("tank-level").heats.length === 4);
+check("tank-level registry: 5 rounds (MT-007 two-tank)", activityById("tank-level").available &&
+  activityById("tank-level").heats.length === 5);
 check("110 wired, 210+300 unlocked v3.4.0, placeholder gone",
   activityById("disturbance-rejection").available &&
   activityById("disturbance-rejection").heats.length === 2 &&
@@ -190,22 +190,26 @@ check("rules results never-overwrite unchanged",
     pi.PLANT_MODEL.theta === 1.65 &&
     near(imc.kc, 27.8 / (7.75 * (5 + 1.65)), 1e-9));
   const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
-  check("Reveal Card 1 synced to U100 R4 (45s lagged 40/68/48/75/55)",
+  check("U100 auto rounds 4/5: 60s lagged, identical schedules (MT-007)",
+    HEATS[4].duration === 60 && HEATS[5].duration === 60 &&
+    HEATS[4].valve === "lagged" && HEATS[5].valve === "lagged" &&
+    JSON.stringify(HEATS[4].steps) === JSON.stringify([[0,30],[4,55],[34,42]]) &&
+    JSON.stringify(HEATS[5].steps) === JSON.stringify(HEATS[4].steps));
+  check("Reveal Manual pinned to its 45s schedule (pi-tuning-core)",
     JSON.stringify(pi.U200_REVEAL_MANUAL.steps) ===
-      JSON.stringify(HEATS[4].steps) &&
-    pi.U200_REVEAL_MANUAL.h0 === HEATS[4].h0 &&
-    pi.U200_REVEAL_MANUAL.duration === HEATS[4].duration &&
-    HEATS[4].valve === "lagged" &&
+      JSON.stringify([[0,40],[4,68],[16,48],[28,75],[37,55]]) &&
+    pi.U200_REVEAL_MANUAL.h0 === 40 &&
+    pi.U200_REVEAL_MANUAL.duration === 45 &&
     html.includes("Unit 100 Round 4") &&
-    html.includes("40% → 68% at 4 s → 48% at 16 s → 75% at 28 s → 55% at 37 s") &&
+    html.includes("40% \u2192 68% at 4 s \u2192 48% at 16 s \u2192 75% at 28 s \u2192 55% at 37 s") &&
     !html.includes("[5,78]") && !html.includes("Round 3 schedule"));
   check("scaffold stages wired (P-only / Manual PI / IMC gated)",
     html.includes('id="expModeP"') && html.includes('id="expModePi"') &&
     html.includes('id="expImc" type="button" disabled') &&
     html.includes("EXP.manualRun") && html.includes("simulatePOnlyTest"));
-  check("Final Boss gating wired (unleash before MPC)",
-    html.includes("Unleash Final Boss: MPC") &&
-    html.includes("if(n===12&&!BOSS.unleashed)") &&
+  check("Stage 4 Comparison + MPC gating wired (MT-007 rename)",
+    html.includes("n===12&&!MPCADV.started") &&
+    html.includes("Comparison + MPC") &&
     html.includes("ACT 1") && html.includes("ACT 2"));
   check("Math panel present with ODE/PI/IMC/MPC (MT-003: ODE on shared 30/5.86 plant)",
     html.includes('id="mathPanel"') && html.includes("dh/dt = 30.0") &&
@@ -263,9 +267,9 @@ check("rules results never-overwrite unchanged",
       competitorKc: 99, competitorTauI: 30 }), {},
       { name: "Local", kc: 2, tauI: 20 }).topStudent.name === "Local");
   const html = readFileSync(new URL("../pi-tuning.html", import.meta.url), "utf8");
-  check("page wires gate/competitorName/finalBoss/stage buttons",
+  check("page wires gate/competitorName/mpcFinal/stage buttons",
     html.includes("u200StageGate") && html.includes("competitorName") &&
-    html.includes("gate.finalBoss") && html.includes('id="expStage4"') &&
+    html.includes("gate.mpcFinal") && html.includes('id="expStage4"') &&
     html.includes("U200.locked&&U200.stage!==pair[1]") &&
     html.includes("instructor-only in a room"));
   check("slim 272px collapsible panel + Equations so far + stage focus",

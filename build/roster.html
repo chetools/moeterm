@@ -399,7 +399,7 @@
     display: inline-block; width: 19ch; min-height: 1.45em;
     white-space: nowrap; font-variant-numeric: tabular-nums; }
   .activity-controls .stage-btn { flex: 0 1 17rem; white-space: nowrap; }
-  .activity-controls .btn-unleash { flex: 0 1 15rem; white-space: nowrap;
+  .activity-controls .btn-enable { flex: 0 1 15rem; white-space: nowrap;
     background: linear-gradient(90deg, #b97d00, #5b4a8a); color: #fff;
     border: 2px solid #5b4a8a; font-weight: 900; }
   #piUnleashBtn { background: linear-gradient(90deg, #b97d00, #5b4a8a);
@@ -792,14 +792,15 @@
     background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
   }
   #piPanel .activity-controls{flex-wrap:wrap;align-items:center;}
-  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;}
   #piPanel .submitted-count{flex:0 0 auto;white-space:nowrap;}
   #piPanel .stage-btn{flex:0 1 auto;white-space:nowrap;font-size:.78rem;padding:.3rem .45rem;}
-  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
   #piPanel .submitted-count{width:auto;flex:0 0 auto;}
   @media (max-width:1320px){#piPanel .stage-btn{font-size:.7rem;padding:.25rem .3rem;}
-   #piPanel .btn-unleash{font-size:.74rem;padding:.25rem .4rem;}
+   #piPanel .btn-enable{font-size:.74rem;padding:.25rem .4rem;}
    #piPanel .submitted-count{font-size:.8rem;}}
+.phase-badge { display: inline-flex; align-items: center; height: 24px; min-width: 92px; justify-content: center; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -821,6 +822,7 @@
     <div class="spacer"></div>
     <span class="version-stamp" data-moeterm-version title="MoeTerm version"></span>
     <div class="room-chip" id="roomChip"></div>
+    <span id="phaseBadge" class="phase-badge" role="status" aria-live="polite">IDLE</span>
   </div>
 </header>
 
@@ -835,7 +837,7 @@
       <label for="password">Password
         <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
       </label>
-      <button class="primary" id="loginBtn">Sign in</button>
+      <button type="button" class="primary" id="loginBtn">Sign in</button>
     </form>
     <div id="loginError" class="error" role="status" style="margin-top:.8rem"></div>
     <button type="button" class="console-reload" id="consoleReloadBtn" hidden>Reload page</button>
@@ -849,22 +851,22 @@
       <span class="test-tag">TEST</span>
       <span>Fake students — nothing here touches the real room.</span>
       <span>Students:
-        <button data-n="10" aria-pressed="false">10</button>
-        <button data-n="25" aria-pressed="false">25</button>
-        <button data-n="50" aria-pressed="false">50</button>
+        <button type="button" data-n="10" aria-pressed="false">10</button>
+        <button type="button" data-n="25" aria-pressed="false">25</button>
+        <button type="button" data-n="50" aria-pressed="false">50</button>
       </span>
     </div>
     <div class="toolbar">
       <span class="status-pill closed" id="joinStatus">Checking…</span>
       <span class="status-pill admit" id="connStatus" role="status">Connection: checking…</span>
-      <button class="primary" id="openBtn" disabled>Open joining</button>
-      <button id="admitBtn" disabled>Admit one</button>
-      <button id="lockBtn" disabled>Lock roster</button>
+      <button type="button" class="primary" id="openBtn" disabled>Open joining</button>
+      <button type="button" id="admitBtn" disabled>Admit one</button>
+      <button type="button" id="lockBtn" disabled>Lock roster</button>
       <div class="spacer"></div>
-      <button id="projectorBtn" disabled title="Wall presentation in this tab; console duties keep running">Projector view</button>
-      <button id="exportBtn" disabled>Export JSON</button>
-      <button id="signOutBtn">Sign out</button>
-      <button class="danger" id="resetBtn" disabled>Reset room</button>
+      <button type="button" id="projectorBtn" disabled title="Wall presentation in this tab; console duties keep running">Projector view</button>
+      <button type="button" id="exportBtn" disabled>Export JSON</button>
+      <button type="button" id="signOutBtn">Sign out</button>
+      <button type="button" class="danger" id="resetBtn" disabled>Reset room</button>
     </div>
     <div id="actionError" class="error" role="status" tabindex="-1" style="margin:.4rem 0"></div>
     <div id="undoBar" role="status" aria-live="polite" hidden>
@@ -876,25 +878,24 @@
     </div>
 
     <div class="viewbar" role="tablist" aria-label="Console views">
-      <button class="viewtab" id="tabRollcall" role="tab" aria-selected="true">Roll Call</button>
-      <button class="viewtab" id="tabBoard" role="tab" aria-selected="false">Live Board</button>
-      <button class="viewtab" id="tabActivities" role="tab" aria-selected="false">Activities</button>
-      <button class="viewtab" id="tabAwards" role="tab" aria-selected="false">Awards</button>
+      <button type="button" class="viewtab" id="tabRollcall" role="tab" aria-selected="true">Roll Call</button>
+      <button type="button" class="viewtab" id="tabBoard" role="tab" aria-selected="false">Live Board</button>
+      <button type="button" class="viewtab" id="tabActivities" role="tab" aria-selected="false">Activities</button>
+      <button type="button" class="viewtab" id="tabAwards" role="tab" aria-selected="false">Awards</button>
       <span class="active-unit-chip" id="activeUnitChip" role="status">No active unit</span>
       <div class="board-tools">
         <span class="lbl" id="zoomModeLbl">Console size</span>
-        <button id="zoomOut" aria-label="Make the board smaller">−</button>
+        <button type="button" id="zoomOut" aria-label="Make the board smaller">−</button>
         <span class="zoom-level" id="zoomLevel">100%</span>
-        <button id="zoomIn" aria-label="Make the board larger">+</button>
-        <button id="zoomReset" aria-label="Auto-fit size to the screen">Auto-fit</button>
-        <button id="teacherConsoleBtn" hidden
+        <button type="button" id="zoomIn" aria-label="Make the board larger">+</button>
+        <button type="button" id="zoomReset" aria-label="Auto-fit size to the screen">Auto-fit</button>
+        <button type="button" id="teacherConsoleBtn" hidden
           title="Open the full teacher console (Activities, Export) in a new tab">Teacher console ↗</button>
-        <button id="projectorSignOut" hidden>Sign out</button>
+        <button type="button" id="projectorSignOut" hidden>Sign out</button>
       </div>
     </div>
 
     <section class="panel" id="rollcallView" aria-label="Class roster">
-      <div id="armedBanner" class="console-banner" role="alert" hidden></div>
       <h2>Roll call · <span id="rosterCount">0</span> registered</h2>
       <p class="muted" id="rollcallHint" style="margin-top:0">Read each name aloud. Delete any name
         with no hand raised, then lock the roster.</p>
@@ -919,7 +920,7 @@
         snapshots the results and awards before anything can overwrite them.
         The 7-step interactive sequence runs top-to-bottom: Unit 100
         Rounds 1–4, Unit 110 Rounds 1–2, then Unit 200 Stages 1–4 with the
-        Final Boss unleash in Stage 4. Units 210 and 300 follow below.</p>
+        MPC Benchmark enable in Stage 4. Units 210 and 300 follow below.</p>
       <div id="snapshotError" role="alert" hidden></div>
       <div id="unknownRecovery" class="activity-row" role="alert" hidden></div>
       <div class="activity-list" id="activityList">
@@ -932,55 +933,38 @@
         <div class="activity-head">
           <div class="activity-unit">UNIT 200</div>
           <div>
-            <div class="activity-title">PI tuning — 4 instructor stages + Showdown</div>
+            <div class="activity-title">PI tuning — 4 instructor stages + Comparison Run</div>
             <div class="activity-sub" id="piStatus">Locked. Arm Stage 1 when the
               class is ready; students experiment freely, then submit one
               K<sub>c</sub> + τ<sub>I</sub> scored on both tests. Stage 4 races
-              the room's top student against autotune — then you unleash
-              the Final Boss: MPC.</div>
+              the room's top student against autotune — then you enable
+              the MPC Benchmark: MPC.</div>
           </div>
           <span class="activity-state" id="piState">LOCKED</span>
         </div>
         <div id="piStudentsSee" class="activity-sub" aria-live="polite" style="font-weight:900;color:#111;background:#fff7e6;border-left:4px solid #b97d00;padding:.35rem .6rem;margin:.35rem 0;">Students currently see: Standby — waiting for the instructor to open Unit 200.</div>
         <div class="activity-controls" role="group" aria-label="Unit 200 stages">
           <span class="lbl">Stage</span>
-          <button class="stage-btn" id="piStage1Btn" aria-pressed="false">Stage 1 · Lagged P-Only (find Ku)</button>
-          <button class="stage-btn" id="piStage2Btn" aria-pressed="false">Stage 2 · Lagged Manual PI</button>
-          <button class="stage-btn" id="piStage3Btn" aria-pressed="false">Stage 3 · IMC Starter + Fine-Tune</button>
-          <button class="stage-btn" id="piStage4Btn" aria-pressed="false">Stage 4 · Showdown</button>
-          <button class="primary btn-unleash" id="piUnleashBtn">Unleash Final Boss: MPC</button>
+          <button type="button" class="stage-btn" id="piStage1Btn" aria-pressed="false">Stage 1 · Lagged P-Only (find Ku)</button>
+          <button type="button" class="stage-btn" id="piStage2Btn" aria-pressed="false">Stage 2 · Lagged Manual PI</button>
+          <button type="button" class="stage-btn" id="piStage3Btn" aria-pressed="false">Stage 3 · IMC Starter + Fine-Tune</button>
+          <button type="button" class="stage-btn" id="piStage4Btn" aria-pressed="false">Stage 4 · Comparison Run</button>
+          <button type="button" class="primary btn-enable" id="piUnleashBtn">Enable MPC Benchmark: MPC</button>
           <span class="submitted-count" id="piSubmittedCount" aria-live="polite"></span>
           <span class="controls-break" aria-hidden="true"></span>
-          <button id="piSubmitBtn">Close experiment → submissions</button>
-          <button id="piRevealBtn">Close submissions → reveal</button>
-          <button id="piReopenBtn">Reopen experiment</button>
+          <button type="button" id="piSubmitBtn">Close experiment → submissions</button>
+          <button type="button" id="piRevealBtn">Close submissions → reveal</button>
+          <button type="button" id="piReopenBtn">Reopen experiment</button>
           <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="1.9" style="width:5.5rem"></label>
           <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="9" style="width:5.5rem"></label>
-          <button id="piRematchBtn">Arm rematch (send competitor tuning)</button>
-          <span class="controls-break" aria-hidden="true"></span><button class="danger" id="piEndBtn" style="margin-left:auto;">End / abort competition</button>
+          <button type="button" id="piRematchBtn">Arm second run (send competitor tuning)</button>
+          <span class="controls-break" aria-hidden="true"></span><button type="button" class="danger" id="piEndBtn" style="margin-left:auto;">End / abort competition</button>
         </div>
         <div id="piCompetitorInfo" class="activity-sub" aria-live="polite"></div>
         <div id="piReveal" class="activity-sub" aria-live="polite" style="white-space:pre-line"></div>
       </div>
       <!-- Unit 110 drain drip: teacher computer only, students silent.
            Rate + volume follow the drain multiplier during the round. -->
-      <div class="activity-row" id="drainSoundPanel">
-        <div class="activity-head">
-          <div class="activity-unit">UNIT 110</div>
-          <div>
-            <div class="activity-title">Drain drip sound — this computer only</div>
-            <div class="activity-sub" id="drainSoundStatus">Student laptops stay silent. During a Unit 110 round the drip rate and volume follow the drain flow, so the class can hear the disturbance.</div>
-          </div>
-          <span class="activity-state" id="drainSoundState">READY</span>
-        </div>
-        <div class="activity-controls drain-sound-controls">
-          <label for="drainSoundVolume">Volume
-            <input id="drainSoundVolume" type="range" min="0" max="100" step="1" value="35">
-          </label>
-          <button id="drainSoundMute" type="button" aria-pressed="false">Mute</button>
-          <button id="drainSoundTest" type="button">Test drip</button>
-        </div>
-      </div>
     </section>
 
     <section class="panel" id="awardsView" aria-label="Results and awards" hidden>
@@ -2071,11 +2055,11 @@ function renderRoster() {
           <div class="rename-editor" hidden>
             <input data-act="rename-input" maxlength="24"
               aria-label="New student name">
-            <button data-act="rename-save">Save</button>
-            <button data-act="rename-cancel">Cancel</button>
+            <button type="button" data-act="rename-save">Save</button>
+            <button type="button" data-act="rename-cancel">Cancel</button>
           </div></div>
-        <button data-act="rename">Rename</button>
-        <button class="danger" data-act="delete">Delete</button>`;
+        <button type="button" data-act="rename">Rename</button>
+        <button type="button" class="danger" data-act="delete">Delete</button>`;
     }
     const live = isLive(students.get(r.uid));
     row.querySelector(".presence").classList.toggle("live", !!live);
@@ -2146,6 +2130,7 @@ function buildCard() {
   el.querySelector(".barplot").setAttribute("aria-hidden", "true");
   el.querySelector(".trace-legend").setAttribute("aria-hidden", "true");
   const detailBtn = document.createElement("button");
+  detailBtn.type = "button";
   detailBtn.type = "button";
   detailBtn.className = "card-detail";
   detailBtn.textContent = "Details";
@@ -3516,9 +3501,11 @@ function showAutoEndDeclinedBanner(id, detail) {
     "It will not ask again for this round — use End round when you " +
     "are ready to snapshot the results.";
   const endBtn = document.createElement("button");
+  endBtn.type = "button";
   endBtn.textContent = "End round now";
   endBtn.onclick = () => endHeat(id);
   const dismiss = document.createElement("button");
+  dismiss.type = "button";
   dismiss.textContent = "Dismiss";
   dismiss.onclick = () => { banner.hidden = true; };
   banner.append(endBtn, dismiss);
@@ -3627,6 +3614,7 @@ async function loadRegistry() {
     registryError = err?.message || String(err);
   }
   registryLoaded = true;
+  registry = registry.filter((a) => a.id !== "disturbance-rejection");
   // Exact late-entry charge for snapshot cross-field checks. The
   // core is the authority on the SP schedule; if it cannot load,
   // buildSnapshot falls back to a conservative final-segment floor.
@@ -3734,14 +3722,17 @@ function buildActivityRows() {
     const controls = document.createElement("div");
     controls.className = "activity-controls";
     const endBtn = document.createElement("button");
+    endBtn.type = "button";
     endBtn.className = "btn-end";
     endBtn.textContent = "End round (snapshot)";
     endBtn.onclick = () => config.activeActivity && endHeat(config.activeActivity);
     const abortBtn = document.createElement("button");
+    abortBtn.type = "button";
     abortBtn.className = "btn-abort";
     abortBtn.textContent = "Abort round (no snapshot)";
     abortBtn.onclick = () => abortHeat(config.activeActivity);
     const disarmBtn = document.createElement("button");
+    disarmBtn.type = "button";
     disarmBtn.className = "btn-disarm";
     disarmBtn.textContent = "Disarm";
     disarmBtn.onclick = () => disarmActivity(config.activeActivity,
@@ -3752,8 +3743,8 @@ function buildActivityRows() {
     activityRows.set("__fallback", { row, state, sub, heatBtns: new Map(),
       connected: document.createElement("span"),
       clock: document.createElement("span"),
-      armBtn: document.createElement("button"),
-      startBtn: document.createElement("button"),
+      armBtn: Object.assign(document.createElement("button"), { type: "button" }),
+      startBtn: Object.assign(document.createElement("button"), { type: "button" }),
       endBtn, abortBtn, disarmBtn,
       submitted: document.createElement("span"),
       missing: document.createElement("div") });
@@ -3795,6 +3786,7 @@ function buildActivityRows() {
     const heatBtns = new Map();
     for (const h of a.heats) {
       const b = document.createElement("button");
+      b.type = "button";
       b.className = "heat-btn";
       b.textContent = h.shortLabel || h.label;
       b.title = h.schedule ? `${h.label} — ${h.schedule}` : h.label;
@@ -3810,10 +3802,12 @@ function buildActivityRows() {
     const clock = document.createElement("span");
     clock.className = "heat-clock";
     const armBtn = document.createElement("button");
+    armBtn.type = "button";
     armBtn.className = "btn-arm";
     armBtn.textContent = "Arm";
     armBtn.onclick = () => armActivity(a.id);
     const startBtn = document.createElement("button");
+    startBtn.type = "button";
     startBtn.className = "primary btn-start";
     startBtn.textContent = "Start round";
     startBtn.onclick = () => {
@@ -3822,14 +3816,17 @@ function buildActivityRows() {
       startHeat(a.id);
     };
     const endBtn = document.createElement("button");
+    endBtn.type = "button";
     endBtn.className = "btn-end";
     endBtn.textContent = "End round";
     endBtn.onclick = () => endHeat(a.id);
     const abortBtn = document.createElement("button");
+    abortBtn.type = "button";
     abortBtn.className = "btn-abort";
     abortBtn.textContent = "Abort (no snapshot)";
     abortBtn.onclick = () => abortHeat(a.id);
     const disarmBtn = document.createElement("button");
+    disarmBtn.type = "button";
     disarmBtn.className = "btn-disarm";
     disarmBtn.textContent = "Disarm";
     disarmBtn.onclick = () => disarmActivity(a.id);
@@ -3875,7 +3872,7 @@ function buildActivityRows() {
       submitted, practiceToggle });
   }
   // 7-step sequence order top-to-bottom: U100 R1-R4, U110 R1-R2
-  // (+ teacher drain panel), U200 Stages 1-4 (+ Unleash), then
+  // (+ teacher drain panel), U200 Stages 1-4 (+ Enable), then
   // Units 210/300. The PI and drain panels are static HTML after
   // the list; move them into sequence position once rows exist.
   const piPanel = document.getElementById("piPanel");
@@ -4200,6 +4197,7 @@ function updateUnknownRecovery() {
   const controls = document.createElement("div");
   controls.className = "activity-controls";
   const abortBtn = document.createElement("button");
+  abortBtn.type = "button";
   abortBtn.className = "btn-abort";
   abortBtn.textContent = "Abort (no snapshot)";
   gateButton(abortBtn,
@@ -4210,6 +4208,7 @@ function updateUnknownRecovery() {
     : null, consoleBusy() ? "busy" : null);
   abortBtn.onclick = () => abortHeat(unknown.id);
   const disarmBtn = document.createElement("button");
+  disarmBtn.type = "button";
   disarmBtn.className = "btn-disarm";
   disarmBtn.textContent = "Disarm / clear config";
   gateButton(disarmBtn,
@@ -4234,29 +4233,19 @@ function updateUnknownRecovery() {
 // so it cannot be waved away and forgotten. Projector windows
 // hide .console-banner in CSS and never show it.
 function syncArmedBanner() {
-  const el = document.getElementById("armedBanner");
-  if (!el) return;
-  if (wallView() || roundState() !== "armed" || !config.activeActivity) {
-    el.hidden = true;
-    el.dataset.sig = "";
-    return;
-  }
-  const sig = `${config.activeActivity}|${config.heat ?? ""}|` +
-    `${config.armId || ""}`;
-  if (el.dataset.sig === sig && !el.hidden) return;
-  el.dataset.sig = sig;
-  el.textContent =
-    `⚠ ARMED — ${activityLabel(config.activeActivity)} ` +
-    `Round ${config.heat ?? "—"} is armed: students on the hub ` +
-    `are sent to its standby screen, including anyone who joins ` +
-    `now. If this is left over from an earlier class, disarm it ` +
-    `before opening joining; otherwise Start it when ready. ` +
-    `Both are on the Activities tab.`;
-  const go = document.createElement("button");
-  go.textContent = "Go to Activities";
-  go.onclick = () => { consoleView = "activities"; applyView(); };
-  el.appendChild(go);
-  el.hidden = false;
+  const badge = document.getElementById("phaseBadge");
+  if (!badge) return;
+  const rs = typeof roundState === "function" ? roundState() : (config ? config.roundState : null);
+  const label = config && config.activeActivity ? activityLabel(config.activeActivity) : "";
+  let phase = "IDLE";
+  if (config && config.paused) phase = "PAUSED";
+  else if (rs === "ended") phase = "ENDED";
+  else if (rs === "armed" || rs === "countdown") phase = label ? "ARMED: " + label : "ARMED";
+  else if (config && (config.disturbanceActive === true || (Array.isArray(config.disturbances) && config.disturbances.some((d) => d && d.active === true)))) phase = "DISTURBANCE";
+  else if (rs === "running" || rs === "submit" || rs === "reveal" || rs === "rematch") phase = "SYNCED";
+  if (badge.dataset.sig === phase) return;
+  badge.dataset.sig = phase;
+  badge.textContent = phase;
 }
 
 // Unit 110 drain drip (teacher computer only): follow the live
@@ -4631,10 +4620,12 @@ function updateActivityStates() {
         "re-arming is blocked so the results cannot be overwritten." +
         (pendingPersistError ? " " + pendingPersistError : "");
       const retry = document.createElement("button");
+      retry.type = "button";
       retry.textContent = "Retry snapshot";
       gateButton(retry, busy ? "busy" : null, busy ? "busy" : null);
       retry.onclick = () => retrySnapshot();
       const abort = document.createElement("button");
+      abort.type = "button";
       abort.textContent = "Void round (discard results)";
       gateButton(abort, busy ? "busy" : null, busy ? "busy" : null);
       abort.onclick = () => abortSnapshot();
@@ -4807,7 +4798,7 @@ function updatePiPanel() {
           `competition is not in a phase where this step is ` +
           `available (state: ${st}).`
       : null, consoleBusy() ? "busy" : null); };
-  // Stage arm buttons + Final Boss unleash: gated with a visible
+  // Stage arm buttons + MPC Benchmark enable: gated with a visible
   // reason (aria-disabled + title), never silently disabled.
   for (let n = 1; n <= 4; n++) {
     const btn = document.getElementById(`piStage${n}Btn`);
@@ -4824,10 +4815,10 @@ function updatePiPanel() {
   const unleashBtn = document.getElementById("piUnleashBtn");
   if (unleashBtn) {
     unleashBtn.textContent = config.finalBoss === true && stage === 4
-      ? "Final Boss MPC unleashed ✓" : "Unleash Final Boss: MPC";
+      ? "MPC Benchmark MPC enabled ✓" : "Enable MPC Benchmark: MPC";
     gateButton(unleashBtn,
       consoleBusy() ? "busy"
-      : busy ? "Unleash NOT applied: the console is not ready " +
+      : busy ? "Enable NOT applied: the console is not ready " +
           "(projector, pending snapshot, or clock)."
       : piUnleashGateReason(), consoleBusy() ? "busy" : null);
   }
@@ -4882,16 +4873,16 @@ function updatePiPanel() {
       document.getElementById("piCompTauI").value = config.competitorTauI;
     if (status) status.textContent = stage === 4
       ? (config.finalBoss === true
-          ? "Stage 4 Showdown · Act 2 — Final Boss MPC is unleashed: top student vs autotune vs MPC."
-          : "Stage 4 Showdown · Act 1 — top student vs Autotuned PI. Unleash the Final Boss when the class is ready.")
+          ? "Stage 4 Comparison Run · Act 2 — MPC Benchmark MPC is enabled: top student vs autotune vs MPC."
+          : "Stage 4 Comparison Run · Act 1 — top student vs Autotuned PI. Enable the MPC Benchmark when the class is ready.")
       : {
         experiment: `Stage ${stage ?? "—"} experiment open — unlimited trials. ` +
           (stage === 1
             ? "P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
             : "Close the experiment when the class is ready to submit."),
         submit: `Submissions open — ${ranked.length} valid submitted. Resubmission allowed until you close.`,
-        reveal: "Submissions closed and snapshotted. Arm Stage 4 Showdown to race the top student.",
-        rematch: `Rematch armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
+        reveal: "Submissions closed and snapshotted. Arm Stage 4 Comparison Run to race the top student.",
+        rematch: `Second Run armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
       }[st];
     if (compInfo) compInfo.textContent = stage !== 4
       ? (config.competitorName
@@ -4900,14 +4891,14 @@ function updatePiPanel() {
       : config.competitorName
         ? `Top student: ${config.competitorName} ` +
           `(K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s) ` +
-          `vs Autotuned PI${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
+          `vs Autotuned PI${config.finalBoss === true ? " vs MPC Benchmark MPC" : ""}.`
         : submittedX > 0
           ? `${submittedX} submitted — top student is set from the ` +
             `recorded submissions; autotune races them` +
-            `${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
-          : "No submitted tuning yet — competitor unset. The Showdown " +
+            `${config.finalBoss === true ? " vs MPC Benchmark MPC" : ""}.`
+          : "No submitted tuning yet — competitor unset. The Comparison Run " +
             "has no top student until a submission exists; autotune " +
-            "still races, and the Final Boss can still be unleashed.";
+            "still races, and the MPC Benchmark can still be enabled.";
   } else {
     if (counter) counter.textContent = "";
     if (compInfo) compInfo.textContent = "";
@@ -4938,9 +4929,9 @@ function updatePiPanel() {
       : stage === 2 ? "Stage 2 · Lagged Manual PI — tune K_c and τ_I, then submit."
       : stage === 3 ? "Stage 3 · IMC Starter — load model-based values, fine-tune."
       : stage === 4 && st === "rematch"
-        ? "Rematch — retuning locally against the competitor tuning."
+        ? "Second Run — retuning locally against the competitor tuning."
       : stage === 4 && config.finalBoss === true
-        ? "Stage 4 Act 2 — Watch MPC: Final Boss unleashed vs top student vs autotune."
+        ? "Stage 4 Act 2 — Watch MPC: MPC Benchmark enabled vs top student vs autotune."
       : stage === 4
         ? "Stage 4 Act 1 · Reveal — top student vs Autotuned PI."
       : `Unit 200 ${st}.`;
@@ -4948,7 +4939,7 @@ function updatePiPanel() {
   }
   // UX-016: subtitle never stale under the stage badge.
   if (status && mine && st === "rematch")
-    status.textContent = "Stage 4 · Rematch armed — competitor " +
+    status.textContent = "Stage 4 · Second Run armed — competitor " +
       `K_c ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
       "sent to student laptops.";
 }
@@ -4985,13 +4976,13 @@ function piStageGateReason(n) {
 function piUnleashGateReason() {
   const st = roundState();
   if (config.activeActivity !== "pi-tuning" || +config.heat !== 4)
-    return "Unleash NOT applied: arm Stage 4 · Showdown first — " +
-      "the Final Boss only enters in Stage 4.";
+    return "Enable NOT applied: arm Stage 4 · Comparison Run first — " +
+      "the MPC Benchmark only enters in Stage 4.";
   if (!["reveal", "rematch"].includes(st))
-    return `Unleash NOT applied: Stage 4 is in ${st}, not the ` +
-      `Showdown reveal.`;
+    return `Enable NOT applied: Stage 4 is in ${st}, not the ` +
+      `Comparison Run reveal.`;
   if (config.finalBoss === true)
-    return "Final Boss MPC is already unleashed.";
+    return "MPC Benchmark MPC is already enabled.";
   return null;
 }
 async function piTransition(to, patch = {}, opts = {}) {
@@ -5122,7 +5113,7 @@ async function piRevealInner() {
     return true;
   } catch (err) { showActionError(err); return false; }
 }
-const piRematch = () => withConsoleAction("Arm rematch", async () => {
+const piRematch = () => withConsoleAction("Arm second run", async () => {
   const kc = Number(document.getElementById("piCompKc").value);
   const tauI = Number(document.getElementById("piCompTauI").value);
   if (!validTuning(kc, tauI) || tauI < 3) { // rules: competitorTauI>=3
@@ -5138,8 +5129,8 @@ const piRematch = () => withConsoleAction("Arm rematch", async () => {
       competitorKc: kc, competitorTauI: tauI,
       competitorName: top && +top.kc === kc && +top.tauI === tauI
         ? top.name : null,
-      // Rematch follows the Showdown; it does not re-lock a boss
-      // the instructor already unleashed.
+      // Second Run follows the Comparison Run; it does not re-lock a boss
+      // the instructor already enabled.
       finalBoss: config.finalBoss === true });
   } catch (err) { showActionError(err); }
 });
@@ -5188,8 +5179,8 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
       +config.heat === 4 &&
       ["reveal", "rematch"].includes(roundState())) {
     showActionNotice(config.finalBoss === true
-      ? "Stage 4 Showdown already armed — Act 2 Final Boss stays unleashed."
-      : "Stage 4 Showdown already armed — nothing changed.");
+      ? "Stage 4 Comparison Run already armed — Act 2 MPC Benchmark stays enabled."
+      : "Stage 4 Comparison Run already armed — nothing changed.");
     return;
   }
   const a = registry.find((x) => x.id === "pi-tuning");
@@ -5249,34 +5240,34 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
       piCompetitorPrefillRound = config.roundId;
       document.getElementById("piCompKc").value = top.kc;
       document.getElementById("piCompTauI").value = top.tauI;
-      showActionNotice(`Stage 4 Showdown armed — top student ` +
+      showActionNotice(`Stage 4 Comparison Run armed — top student ` +
         `${top.name} (K_c ${top.kc}, τ_I ${top.tauI} s) vs ` +
-        `Autotuned PI. Unleash the Final Boss when ready.`);
+        `Autotuned PI. Enable the MPC Benchmark when ready.`);
     } else if (n === 4) {
-      showActionNotice("Stage 4 Showdown armed — no submitted " +
+      showActionNotice("Stage 4 Comparison Run armed — no submitted " +
         "tuning yet, so the competitor is unset (no top student " +
-        "in Act 1). Autotune still races; the Final Boss can " +
-        "still be unleashed.");
+        "in Act 1). Autotune still races; the MPC Benchmark can " +
+        "still be enabled.");
     }
   } catch (err) { showActionError(err); }
   updateActivityStates();
 });
-const piUnleash = () => withConsoleAction("Unleash Final Boss", async () => {
+const piUnleash = () => withConsoleAction("Enable MPC Benchmark", async () => {
   if (PROJECTOR || pendingSnapshot) return;
   const reason = piUnleashGateReason();
   if (reason) { showActionError(localRefusal(reason)); return; }
   clearActionError();
   try {
     const captured = captureConfigIdentity();
-    if (!await configStillMatches("Unleash Final Boss", (freshCfg) =>
+    if (!await configStillMatches("Enable MPC Benchmark", (freshCfg) =>
         freshCfg.activeActivity === "pi-tuning" &&
         +freshCfg.heat === 4 &&
         ["reveal", "rematch"].includes(freshState(freshCfg)) &&
         freshCfg.finalBoss !== true &&
         (freshCfg.roundId || null) === captured.roundId)) return;
     await writeConfig({ finalBoss: true });
-    showActionNotice("Final Boss unleashed — MPC joins the " +
-      "Showdown on every student screen.");
+    showActionNotice("MPC Benchmark enabled — MPC joins the " +
+      "Comparison Run on every student screen.");
   } catch (err) { showActionError(err); }
   updateActivityStates();
 });
@@ -7996,6 +7987,7 @@ function sortedResults() {
 // state hid it — exactly when loading an exported JSON is needed).
 function makeReplayImportBtn() {
   const importBtn = document.createElement("button");
+  importBtn.type = "button";
   importBtn.className = "awards-import-btn";
   importBtn.textContent = "Open replay file";
   importBtn.dataset.focusKey = "awards-replay-import";
@@ -8060,12 +8052,14 @@ function renderAwards() {
     if (!wallView()) tools.append(...makeReplayImportBtn());
     if (!wallView() && pendingSnapshot) {
       const exportBtn = document.createElement("button");
+      exportBtn.type = "button";
       exportBtn.className = "awards-export-btn";
       exportBtn.textContent = "Export Results (incl. pending)";
       exportBtn.dataset.focusKey = "awards-export";
       gateButton(exportBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       exportBtn.onclick = () => exportResults("json");
       const csvBtn = document.createElement("button");
+      csvBtn.type = "button";
       csvBtn.textContent = "Export CSV";
       csvBtn.dataset.focusKey = "awards-export-csv";
       gateButton(csvBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
@@ -8102,6 +8096,7 @@ function renderAwards() {
       { numeric: true }) || (+a.heat || 0) - (+b.heat || 0));
   for (const rec of chips) {
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "awards-chip";
     b.textContent = rec.activity === "pi-tuning"
       ? `${unitOf(rec)}\u00b7PI`
@@ -8120,6 +8115,7 @@ function renderAwards() {
   sep.className = "awards-sep"; sep.textContent = "|";
   sep.setAttribute("aria-hidden", "true");
   const standingsBtn = document.createElement("button");
+  standingsBtn.type = "button";
   standingsBtn.className = "awards-chip";
   standingsBtn.textContent = "Standings";
   standingsBtn.title = "Workshop Standings";
@@ -8174,6 +8170,7 @@ function renderAwards() {
     // view gates it with a reason instead of removing it and
     // shifting Export/CSV left.
     const replayRoundBtn = document.createElement("button");
+    replayRoundBtn.type = "button";
     replayRoundBtn.className = "awards-replay-btn";
     replayRoundBtn.textContent = "Replay round";
     replayRoundBtn.dataset.focusKey = "awards-replay-round";
@@ -8188,6 +8185,7 @@ function renderAwards() {
         : null);
     tools.appendChild(replayRoundBtn);
     const exportBtn = document.createElement("button");
+    exportBtn.type = "button";
     exportBtn.className = "awards-export-btn";
     exportBtn.textContent = pendingSnapshot
       ? "Export Results (incl. pending)" : "Export Results";
@@ -8195,6 +8193,7 @@ function renderAwards() {
     gateButton(exportBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     exportBtn.onclick = () => exportResults("json");
     const csvBtn = document.createElement("button");
+    csvBtn.type = "button";
     csvBtn.className = "awards-csv-btn";
     csvBtn.textContent = "Export CSV";
     csvBtn.dataset.focusKey = "awards-export-csv";
@@ -8247,6 +8246,7 @@ function makeClickable(el, label, open) {
   el.onclick = (e) => { e.stopPropagation(); open(); };
   const btn = document.createElement("button");
   btn.type = "button";
+  btn.type = "button";
   btn.className = "detail-btn";
   btn.textContent = "Details";
   btn.setAttribute("aria-label", label);
@@ -8283,11 +8283,11 @@ function showAwardDetail(row) {
     fields.appendChild(item);
   }
   const close = document.createElement("button");
+  close.type = "button";
   close.textContent = "Close";
   close.onclick = () => { box.hidden = true; };
   box.append(h, fields, close);
   box.hidden = false;
-  box.scrollIntoView({ block: "nearest" });
 }
 
 function awardCard(kicker, award, valueText, rows = []) {
@@ -8336,6 +8336,7 @@ function awardsEl(rec) {
     wrap.appendChild(flag);
   }
   const voidBtn = document.createElement("button");
+  voidBtn.type = "button";
   voidBtn.textContent = "Void this round";
   voidBtn.style.cssText =
     "background:var(--white);color:var(--ink);padding:.35rem .8rem;margin-bottom:1rem";
@@ -8613,6 +8614,7 @@ function awardsEl(rec) {
     if (isPi) { table.appendChild(tr); return; }
     const tdR = document.createElement("td");
     const rb = document.createElement("button");
+    rb.type = "button";
     rb.type = "button"; rb.className = "detail-btn";
     rb.textContent = "Replay";
     rb.dataset.focusKey = `awards-replay:${r.uid}`;
@@ -8914,7 +8916,6 @@ function showReplayMessage(title, msg) {
   document.getElementById("replayPreview").hidden = true;
   document.getElementById("replayPicker").hidden = true;
   document.getElementById("replayStage").hidden = true;
-  panel.scrollIntoView({ block: "nearest" });
 }
 function updateReplayPanel() {
   const avail = replayAvailable();
@@ -9306,7 +9307,6 @@ function openReplayRecord(rec, opts = {}) {
     b.setAttribute("aria-pressed", String(+b.dataset.speed === 1));
   buildReplayPicker();
   setReplaySelection(selected, notice ?? opts.notice ?? null);
-  panel.scrollIntoView({ block: "nearest" });
 }
 function closeReplay() {
   if (replay?.raf) cancelAnimationFrame(replay.raf);
@@ -9432,6 +9432,7 @@ function openReplayImport(payload, fileName) {
       (nTraces ? ` · traces: yes (${nTraces})` : " · traces: no");
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.type = "button";
     btn.textContent = "Replay";
     btn.dataset.roundId = rec.roundId;
     if (!nTraces) {
@@ -9445,7 +9446,6 @@ function openReplayImport(payload, fileName) {
     row.append(label, btn);
     prev.appendChild(row);
   }
-  panel.scrollIntoView({ block: "nearest" });
 }
 
 // CSV export: one row per student per recorded round, for
@@ -9763,6 +9763,7 @@ function showCardDetail(uid) {
     fields.appendChild(d);
   }
   const close = document.createElement("button");
+  close.type = "button";
   close.textContent = "Close";
   close.onclick = () => {
     box.hidden = true;
@@ -9775,7 +9776,6 @@ function showCardDetail(uid) {
   // The detail sits above the wall; opened from a card far down
   // the grid it was off-screen with focus left on the card, so a
   // keyboard/SR user got no sign anything happened (round 10).
-  box.scrollIntoView({ block: "nearest" });
   close.focus({ preventScroll: true });
 }
 
@@ -9784,7 +9784,6 @@ function revealActionLine(el) {
   // from Activities/Awards far down the page failed silently
   // off-screen. Scroll it into view and focus it (tabindex=-1)
   // so keyboard/SR users land on the message too.
-  el.scrollIntoView({ block: "nearest" });
   el.focus({ preventScroll: true });
 }
 function showListenerError(err) {
@@ -10266,10 +10265,12 @@ function checkLeftoverRound() {
       `until it is retried or voided — nothing will auto-snapshot ` +
       `or auto-end meanwhile.`;
     const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
     retryBtn.textContent = "Retry pending snapshot";
     gateButton(retryBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     retryBtn.onclick = () => { if (bannerStillCurrent()) retrySnapshot(); };
     const voidBtn = document.createElement("button");
+    voidBtn.type = "button";
     voidBtn.textContent = "Void pending snapshot";
     gateButton(voidBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     voidBtn.onclick = () => { if (bannerStillCurrent()) abortSnapshot(); };
@@ -10282,16 +10283,19 @@ function checkLeftoverRound() {
       `abort it without a record, or disarm/clear config from ` +
       `the Activities recovery row.`;
     const snapBtn = document.createElement("button");
+    snapBtn.type = "button";
     snapBtn.textContent = "Snapshot & end now";
     gateButton(snapBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     snapBtn.onclick = () => {
       if (bannerStillCurrent()) endHeat(id, { stagedApproved: false });
     };
     const abortBtn = document.createElement("button");
+    abortBtn.type = "button";
     abortBtn.textContent = "Abort (no snapshot)";
     gateButton(abortBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     abortBtn.onclick = () => { if (bannerStillCurrent()) abortHeat(id); };
     const disarmBtn = document.createElement("button");
+    disarmBtn.type = "button";
     disarmBtn.textContent = "Disarm / clear config";
     gateButton(disarmBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
     disarmBtn.onclick = () => {
@@ -10312,12 +10316,14 @@ function checkLeftoverRound() {
         `auto-end.`;
     if (overdue) {
       const snapBtn = document.createElement("button");
+      snapBtn.type = "button";
       snapBtn.textContent = "Snapshot & end now";
       gateButton(snapBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       snapBtn.onclick = () => {
       if (bannerStillCurrent()) endHeat(id, { stagedApproved: false });
     };
       const abortBtn = document.createElement("button");
+      abortBtn.type = "button";
       abortBtn.textContent = "Abort (no snapshot)";
       gateButton(abortBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       abortBtn.onclick = () => { if (bannerStillCurrent()) abortHeat(id); };
@@ -10327,6 +10333,7 @@ function checkLeftoverRound() {
       // snapshots it at once, so Undo also voids that record if
       // it already landed.
       const adoptBtn = document.createElement("button");
+      adoptBtn.type = "button";
       adoptBtn.textContent = "Adopt & auto-end";
       gateButton(adoptBtn, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
       adoptBtn.onclick = () => {
@@ -10368,6 +10375,7 @@ function checkLeftoverRound() {
     }
   }
   const dismiss = document.createElement("button");
+  dismiss.type = "button";
   dismiss.textContent = "Dismiss";
   gateButton(dismiss, consoleBusy() ? "busy" : null, consoleBusy() ? "busy" : null);
   dismiss.onclick = () => {
@@ -10634,9 +10642,11 @@ function listen() {
           "if you want to keep them, or Reset room (toolbar) to start " +
           "clean; otherwise they count in today's standings.";
         const exp = document.createElement("button");
+        exp.type = "button";
         exp.textContent = "Export Results";
         exp.onclick = exportResults;
         const dismiss = document.createElement("button");
+        dismiss.type = "button";
         dismiss.textContent = "Keep & dismiss";
         dismiss.onclick = () => { banner.hidden = true; };
         banner.append(exp, dismiss);

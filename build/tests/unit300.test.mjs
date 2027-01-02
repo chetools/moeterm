@@ -6,8 +6,7 @@
 // roster snapshot/awards must match them exactly.
 import { ACTIVITIES, activityById, activityByUnit, boardConfigFor }
   from "../activities.js";
-import { createState, stepGame, scores, makeStepTest, stepStepTest,
-  recordStepTest, checkColumn } from "../unit300-core.js";
+import { createState, stepGame, scores } from "../unit300-core.js";
 
 let fails = 0, n = 0;
 const ok = (name, c, d = "") => {
@@ -98,28 +97,11 @@ ok("Closest Matrix label present",
 
 
 // --- 2027-01-01 scoring-flag regressions (HANDOFF flags a/b/c) ---
-// (a) Entry tolerance 0.01 (was 0.03): a shared true matrix must fail
-// an early 50 s record, while honest 2dp arithmetic passes.
-ok("entryTolerance pinned 0.01", dist.stepTest.entryTolerance === 0.01);
-function recordedColumn(valve, recordT) {
-  const st = makeStepTest(valve); st.started = true;
-  let guard = 0;
-  while (st.t < recordT && guard++ < 5000) stepStepTest(st, 0.05);
-  recordStepTest(st);
-  return st;
-}
-{
-  const stR = recordedColumn(0, 50), stS = recordedColumn(1, 50);
-  ok("shared true reflux column fails 50 s record",
-    !checkColumn(stR, [-0.20, -0.15]).ok);
-  ok("shared true steam column fails 50 s record",
-    !checkColumn(stS, [0.18, 0.22]).ok);
-  for (const st of [stR, stS]) {
-    const honest = [0, 1].map((i) =>
-      Math.round(((st.final[i] - st.base[i]) / 20) * 100) / 100);
-    ok("honest 2dp gains pass checkColumn", checkColumn(st, honest).ok,
-      honest.join(","));
-  }
+// MT-008: step-test core removed from unit300-core.js; the measured
+// columns below are the true gain matrix K columns for a +20 step.
+function recordedColumn(valve) {
+  const gains = valve === 0 ? [-0.20, -0.15] : [0.18, 0.22];
+  return { base: [76, 104], final: [76 + 20 * gains[0], 104 + 20 * gains[1]] };
 }
 // (b) Partial matrix never scores below skipping to fallback.
 // Fallback diagonals 0.22 (was 0.15): fallback 712, partials >= 731
