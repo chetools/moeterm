@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, p), "utf8");
-const tank = read("../tank.html");
+const tank = read("../tank.html") + read("../tank/app.js") + read("../tank/early.js");
 const u110 = read("../unit110.html");
 const hub = read("../index.html");
 const root = read("../../index.html");

@@ -1,0 +1,1778 @@
+
+  /* Work screen: whole page is a flex column sized to the viewport so
+     a heat never scrolls on a 1366x768 Chromebook (spec §1). The
+     trend canvas absorbs whatever height remains. */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  .masthead { border-bottom-width: 5px; flex: 0 0 auto; }
+  .masthead-inner { padding: .45rem 1.2rem .4rem; max-width: none; }
+  .wordmark { font-size: 1.45rem; }
+  .tagline { font-size: .65rem; margin-top: .1rem; }
+  .identity-chip { color: #fff; background: #222; border: 1px solid #555;
+    border-radius: 4px; padding: .3rem .65rem; font-weight: 800; }
+  .identity-chip .code { color: #fff; background: var(--red); border-radius: 3px;
+    padding: .05rem .45rem; margin-left: .5rem; letter-spacing: .1em; }
+  .tank-footer { flex: 0 0 auto; text-align: right; padding: 0 .9rem .15rem; line-height: 1; }
+  main { max-width: none; width: 100%; padding: .55rem .9rem .45rem;
+    flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .unit-bar { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+    margin-bottom: .45rem; flex: 0 0 auto; }
+  .unit-bar h1 { font-size: 1.18rem; margin: 0; color: #111; }
+  .unit-bar .sub { color: #3d3d3d; font-weight: 700; font-size: .88rem; }
+  .pill { display: inline-block; padding: .22rem .65rem; border-radius: 3px;
+    font-weight: 900; letter-spacing: .06em; font-size: .85rem;
+    background: #e8e8e8; color: #2b2b2b; border: 1px solid #9a9a9a; }
+  .pill.running { background: #e6f4ea; color: #0f5a26; border-color: #7fa98c; }
+  .pill.alarm { background: #e00122; color: #fff; border-color: #b8011c; }
+  /* Layout stability (2026-12-28): fixed tabular slots for every
+     ticking value, so phase/clock/score text changes never shift
+     neighbouring controls. The phase banner appearing/hiding
+     still resizes the TREND (it absorbs the difference by
+     design); valve, readouts and score are anchored and do not
+     move — verify/layout_stability_check.py pins that. */
+  #phasePill { min-width: 24ch; text-align: center;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #clockPill { min-width: 19ch; text-align: center;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score-box { margin-left: auto; text-align: right; min-width: 6ch; }
+  .score-box .val { font-variant-numeric: tabular-nums; }
+  .readout .val, .valve-head .op, #iaeVal, #schemLevel {
+    font-variant-numeric: tabular-nums; }
+  .valve-head .op { min-width: 9ch; text-align: right; }
+  #rateVal { display: inline-block; min-width: 11ch;
+    font-variant-numeric: tabular-nums; }
+  .score-box .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .12em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .score-box .val { font-size: 1.55rem; font-weight: 900; color: #111; line-height: 1; }
+
+  /* Phase banner: normal flow above the work area. It never covers
+     the tank/trend preview (standby, countdown) or the final trend
+     (overflow, heat end). */
+  /* Banner stack is shrinkable with its own scroll: at 1366x768 the
+     phase banner + late note + how-to + offline banner + brake line
+     must never push/overlap trend, readouts or valve (round 8). */
+  .banner { flex: 0 1 auto; min-height: 0; overflow-y: auto;
+    background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-top: 5px solid #b8011c;
+    border-radius: 3px; padding: .55rem .9rem; margin-bottom: .55rem;
+    display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; }
+  .banner[hidden] { display: none; }
+  .banner h2 { margin: 0; font-size: 1.15rem; color: #111; }
+  .banner p { margin: .15rem 0 0; color: #333; font-weight: 600;
+    font-size: .92rem; max-width: 62ch; }
+  .banner .details { font-size: .85rem; color: #333; font-weight: 600;
+    border-left: 3px solid #d5d5d5; padding-left: .9rem;
+    flex: 1 1 520px; line-height: 1.45; }
+  .banner .details b { color: #111; }
+  .count-num { font-size: 3.2rem; font-weight: 900; color: #b8011c;
+    line-height: 1; min-width: 2.2rem; text-align: center; }
+  .hub-link { display: inline-block; padding: .55rem 1.1rem;
+    background: #e00122; color: #fff; border: 2px solid #b8011c; border-radius: 3px;
+    font-weight: 900; text-transform: uppercase; text-decoration: none; }
+  .hub-link:hover { background: #b8011c; color: #fff; }
+  .hub-link[hidden] { display: none; }
+  /* Return column: button + auto-return caption in normal flow
+     with a fixed 10px gap owned by the column (2026-12-28 user
+     screenshot: caption painted under the button — base rule had
+     NO gap, only some media queries added 4-4.8px, so at desktop/
+     phone sizes the caption touched the button and font metrics
+     overlapped it). Gap by construction, never margin overrides. */
+  .banner > div:last-child { display: flex; flex-direction: column;
+    align-items: flex-start; gap: 10px; }
+  .hub-link { flex: 0 0 auto; }
+  #returnNote { font-size: .85rem; font-weight: 800; color: #4d4d4d;
+    line-height: 1.35; margin: 0; }
+  #returnNote:empty { display: none; }
+
+  .work { flex: 1 1 auto; min-height: 0; display: grid;
+    grid-template-columns: 280px 1fr; grid-template-rows: minmax(0, 1fr) auto;
+    gap: .65rem; }
+  .schematic, .trend-card { background: #f7f7f7; border: 1px solid #b5b5b5;
+    border-radius: 3px; padding: .6rem .75rem; min-height: 0; }
+  .schematic { display: flex; flex-direction: column; overflow: hidden; }
+  .schematic svg { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .trend-card { display: flex; flex-direction: column; overflow: hidden; }
+  .card-title { font-size: .72rem; font-weight: 900; letter-spacing: .08em;
+    text-transform: uppercase; color: #4d4d4d; display: flex;
+    justify-content: space-between; gap: 1rem; margin-bottom: .35rem;
+    flex: 0 0 auto; }
+  /* Canvas absorbs leftover height; a large min-height here pushed
+     the readouts under the valve row in standby (banner shown). */
+  #trend { width: 100%; flex: 1 1 auto; min-height: 0; display: block;
+    background: #fff; border: 1px solid #c9c9c9; }
+  .readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem;
+    margin-top: .5rem; flex: 0 0 auto; }
+  .readout { background: #fff; border: 1px solid #b5b5b5; border-radius: 3px;
+    padding: .45rem .75rem; }
+  .readout .lbl { font-size: .65rem; font-weight: 900; letter-spacing: .1em;
+    color: #4d4d4d; text-transform: uppercase; }
+  .readout .lbl .rate { text-transform: none; letter-spacing: .02em;
+    margin-left: .35rem; }
+  .readout .val { font-size: 1.35rem; font-weight: 900; color: #111; }
+  .readout.sp .val { color: #b8011c; }
+
+  .valve-row { grid-column: 1 / -1; background: #f7f7f7;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .5rem .9rem .45rem; }
+  .valve-head { display: flex; justify-content: space-between; align-items: baseline;
+    flex-wrap: nowrap; gap: .5rem; }
+  .valve-head > * { min-width: 0; }
+  .valve-head .t, .valve-head .mode, .valve-head .op { white-space: nowrap; flex: 0 0 auto; }
+  .valve-head .t { font-weight: 900; text-transform: uppercase; color: #111; }
+  .valve-head .mode { font-size: .75rem; font-weight: 900; letter-spacing: .08em;
+    color: #4d4d4d; }
+  .valve-head .op { font-size: 1.45rem; font-weight: 900; color: #111; }
+  .valve-ctl { display: flex; align-items: center; gap: .7rem; margin-top: .25rem; }
+  .step-btn { width: 64px; height: 46px; font-size: 1.25rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    flex: 0 0 auto; padding: 0; }
+  .step-btn:hover:not(:disabled) { background: #111; color: #fff; border-color: #111; }
+  /* Disabled controls stay legible: explicit colours, no opacity wash
+     (text-bearing grey must hold 4.5:1). */
+  .step-btn:disabled { opacity: 1; background: #ececec; color: #4d4d4d;
+    border-color: #767676; }
+  /* Range/valve geometry: valve-slider.css (single source). */
+  .stem-legend .sw-stem { color: #e00122; }
+  .stem-legend .sw-gap { color: #d98e00; }
+  /* Scale labels align with the slider track, not the row edges:
+     inset by button width (64px) + control gap (.7rem). */
+  .valve-row { --scale-inset: calc(64px + .7rem); }
+  .valve-scale { position: relative; display: flex; justify-content: space-between; font-size: .72rem;
+    font-weight: 800; color: #4d4d4d; padding: .15rem var(--scale-inset) .35rem; }
+  /* SP step cue (round 11): the SP readout flashes when the target
+     steps, so the randomized instant is visible without watching
+     the trend line. Reduced motion: steady outline, no animation. */
+  .readout.sp.step-flash { background: #fde8ea; border-color: #b8011c;
+    outline: 3px solid #b8011c; outline-offset: -3px;
+    animation: spFlash .45s ease-in-out 3; }
+  @keyframes spFlash { 50% { background: #fff; } }
+  @media (prefers-reduced-motion: reduce) {
+    .readout.sp.step-flash { animation: none; }
+  }
+  #connStatus { flex: 0 0 auto; font-size: .8rem; font-weight: 700;
+    color: #4d4d4d; margin: .35rem 0 0; min-height: 1.45em;
+    font-variant-numeric: tabular-nums; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Proximity warning (round 3): amber >=95%, red pulse >=98%. */
+  .readout.warn { background: #fdf3e0; border-color: #b7791f; }
+  .readout.warn .val { color: #7a4d00; }
+  .readout.danger { background: #fde8ea; border-color: #b8011c;
+    animation: pvPulse .8s ease-in-out infinite; }
+  .readout.danger .val { color: #8f0116; }
+  /* Pulse the background only: text colour/opacity never move, so
+     contrast holds >=4.5:1 at the trough (#8f0116 on #fbd0d5 ~7:1). */
+  @keyframes pvPulse { 50% { background: #fbd0d5; } }
+  @media (prefers-reduced-motion: reduce) {
+    .readout.danger { animation: none; }
+  }
+  .rate { font-size: .78rem; font-weight: 900; color: #4d4d4d; }
+  .rate.rising { color: #b8011c; }
+  /* Brake/late/offline text never clips mid-line (round 17): these
+     rows keep natural height and the trend absorbs the difference.
+     Flex-shrinking them cut the second coaching line at 1366x768. */
+  /* Reserve 2 coaching lines: brake text length changes with
+     phase/rate, and the clock note appearing must not resize
+     the work area above the valve. */
+  #brakeLine { flex: 0 0 auto; min-height: 3.35rem; overflow: visible;
+    background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-left: 5px solid #b8011c;
+    border-radius: 3px; padding: .35rem .8rem; margin-bottom: .55rem;
+    font-weight: 800; font-size: .88rem; }
+  #brakeLine .clockNote { color: #4d4d4d; font-weight: 700; font-size: .8rem; }
+  #lateNote { flex: 0 0 auto; min-height: 0; overflow: visible;
+    background: #fdf3e0; color: #5c3d00;
+    border: 1px solid #b7791f; border-radius: 3px; padding: .4rem .8rem;
+    font-weight: 800; font-size: .88rem; margin-bottom: .55rem; }
+  #lateNote[hidden] { display: none; }
+  details.howto { flex: 0 0 auto; /* summary only in flow; body
+    overlays, so no overflow clipping here */
+    position: relative; z-index: 30;
+    background: #fff; color: #222;
+    border: 1px solid #b5b5b5; border-radius: 3px; padding: .4rem .9rem;
+    margin-bottom: .55rem; font-size: .9rem; font-weight: 600; }
+  /* Open how-to overlays the work area instead of pushing the valve
+     off a 1366x768 viewport; the panel itself scrolls if needed. */
+  details.howto[open] .howto-body { position: absolute; top: calc(100% + 4px);
+    left: 0; width: min(760px, 92vw); max-height: min(52dvh, 430px);
+    overflow-y: auto; background: #fff; color: #222;
+    border: 1px solid #8a8a8a; border-top: 5px solid #b8011c;
+    border-radius: 3px; box-shadow: 0 10px 28px rgba(0,0,0,.35);
+    padding: .55rem .95rem; }
+  #offlineBanner { flex: 0 0 auto; min-height: 0; overflow: visible;
+    background: #b8011c; color: #fff;
+    border: 2px solid #7a0113; border-radius: 3px;
+    padding: .5rem .9rem; margin-bottom: .55rem;
+    font-weight: 900; font-size: 1rem; }
+  #offlineBanner[hidden] { display: none; }
+  details.howto summary { font-weight: 900; text-transform: uppercase;
+    font-size: .8rem; letter-spacing: .06em; color: #111; cursor: pointer; }
+  details.howto p { margin: .35rem 0; max-width: 95ch; }
+  @media (max-height: 900px) and (min-height: 541px) {
+    /* Reserve trend+readouts+valve space; the banner stack above
+       caps and scrolls instead of squeezing the work area out. */
+    .work { min-height: 240px; }
+    /* Banner keeps its natural height (capped): flex-shrinking it
+       clipped the standby text at 1366x768 (148px content in a
+       91px box, round 14). The trend absorbs the difference. */
+    .banner { flex: 0 0 auto; max-height: 24dvh; }
+    /* No height cap on coaching/late/offline rows (round 17): a cap
+       clipped their second line mid-text at 1366x768 while running.
+       Natural height; the trend card absorbs it (work reserve above
+       still guarantees trend+readouts+valve stay on screen). */
+    #lateNote, #offlineBanner, #brakeLine { flex: 0 0 auto;
+      max-height: none; overflow: visible; }
+  }
+  @media (max-height: 900px) {
+    .masthead-inner { padding: .35rem 1.1rem .3rem; }
+    .wordmark { font-size: 1.25rem; }
+    .tagline { display: none; }
+    main { padding: .45rem .8rem .4rem; }
+    .unit-bar { margin-bottom: .4rem; }
+    .unit-bar h1 { font-size: 1.08rem; }
+    .score-box .val { font-size: 1.35rem; }
+    .banner { padding: .45rem .8rem; margin-bottom: .45rem; }
+    .banner h2 { font-size: 1.05rem; }
+    .banner p { font-size: .88rem; }
+    .banner .details { font-size: .82rem; }
+    details.howto { margin-bottom: .45rem; padding: .32rem .8rem; }
+    #brakeLine { margin-bottom: .45rem; padding: .3rem .75rem; font-size: .85rem; }
+    .readout .val { font-size: 1.2rem; }
+  }
+  /* Short viewport (<700px tall, e.g. small Chromebook window):
+     compact chrome so trend + valve fit without scrolling, standby
+     included. How-to starts collapsed here (JS, renderPhase). */
+  @media (max-height: 700px) {
+    .masthead-inner { padding: .3rem 1rem .25rem; }
+    .wordmark { font-size: 1.15rem; }
+    .tagline { display: none; }
+    main { padding: .4rem .7rem .35rem; }
+    .unit-bar { margin-bottom: .35rem; }
+    .unit-bar h1 { font-size: 1.05rem; }
+    .unit-bar .sub { display: none; }
+    .score-box .val { font-size: 1.25rem; }
+    .banner { padding: .4rem .75rem; margin-bottom: .4rem; }
+    .banner h2 { font-size: 1rem; }
+    .banner p { font-size: .85rem; }
+    .banner .details { font-size: .8rem; }
+    .count-num { font-size: 2.2rem; }
+    details.howto { margin-bottom: .4rem; padding: .3rem .75rem; }
+    .work { gap: .5rem; }
+    #trend { min-height: 0; } /* shrink trend, never overlap valve */
+    .readouts { margin-top: .35rem; }
+    .readout .val { font-size: 1.12rem; }
+    .valve-row { padding: .35rem .8rem .3rem; }
+    .step-btn { height: 40px; }
+    input[type="range"] { --slider-h: 40px; --valve-h: 40px; }
+    #connStatus { margin-top: .25rem; font-size: .75rem; }
+  }
+  /* Dead zone 541-700px tall (125% zoom on 1366x768, 1024x600,
+     round 18): compact chrome/banners/valve and reserve trend
+     height so the plot never collapses to a sliver when the
+     offline/late rows appear mid-heat. Banner text scrolls
+     internally here; coaching stays fully visible. */
+  @media (max-height: 700px) and (min-height: 541px) {
+    .masthead-inner { padding: .22rem .9rem .18rem; }
+    .wordmark { font-size: 1.05rem; }
+    main { padding: .32rem .65rem .28rem; }
+    .unit-bar { margin-bottom: .28rem; flex-wrap: nowrap; }
+    .unit-bar h1 { font-size: .98rem; white-space: nowrap; }
+    .pill { font-size: .78rem; padding: .14rem .5rem; white-space: nowrap; }
+    .score-box .val { font-size: 1.15rem; }
+    .banner { flex: 0 1 auto; max-height: 62px; overflow-y: auto;
+      padding: .32rem .65rem; margin-bottom: .3rem; }
+    .banner .details { display: none; }
+    details.howto { margin-bottom: .3rem; padding: .22rem .65rem; }
+    #brakeLine, #lateNote, #offlineBanner { flex: 0 0 auto;
+      max-height: none; overflow: visible; padding: .24rem .65rem;
+      margin-bottom: .3rem; font-size: .8rem; line-height: 1.3; }
+    .work { gap: .45rem; min-height: 196px; }
+    .schematic, .trend-card { padding: .4rem .55rem; }
+    .card-title { margin-bottom: .2rem; font-size: .62rem;
+      white-space: nowrap; overflow: hidden; }
+    #trend { min-height: 80px; }
+    .readouts { margin-top: .3rem; gap: .4rem; }
+    .readout { padding: .22rem .5rem; display: flex;
+      align-items: baseline; gap: .4rem; min-width: 0; }
+    .readout .lbl { font-size: .56rem; white-space: nowrap; }
+    .readout .val { font-size: 1.05rem; white-space: nowrap; }
+    .valve-row { padding: .3rem .7rem .25rem; }
+    .valve-head { flex-wrap: nowrap; }
+    .valve-head .mode { display: none; }
+    .valve-head .op { font-size: 1.2rem; }
+    .valve-ctl { margin-top: .12rem; }
+    .step-btn { height: 36px; }
+    input[type="range"] { --slider-h: 36px; --valve-h: 36px; }
+    .valve-scale { padding-top: .08rem; padding-bottom: 1.05rem; }
+    #connStatus { margin-top: .18rem; font-size: .72rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+  /* Short landscape (844x390 phone sideways): trend, readouts and
+     valve must be co-visible with no occlusion/scrolling. How-to is
+     hidden here (available in standby/portrait); the brake line and
+     connection status stays; coaching wraps in full (round 12). */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .masthead-inner { padding: .2rem .9rem .15rem; }
+    .wordmark { font-size: 1.05rem; }
+    .tagline { display: none; }
+    main { padding: .3rem .6rem .25rem; }
+    .unit-bar { margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap; }
+    .unit-bar h1 { font-size: 1rem; white-space: nowrap; }
+    .unit-bar .sub { display: none; }
+    .pill { font-size: .75rem; padding: .12rem .5rem; white-space: nowrap; }
+    .score-box .val { font-size: 1.1rem; }
+    .score-box .lbl { display: none; }
+    .banner { padding: .3rem .65rem; margin-bottom: .3rem; gap: .7rem; }
+    .banner h2 { font-size: .95rem; }
+    .banner p { font-size: .78rem; }
+    .banner .details { font-size: .72rem; }
+    .count-num { font-size: 1.8rem; }
+    details.howto { display: none; }
+    /* Coaching text wraps in full (round 12): an ellipsis hid the
+       braking instruction exactly when it mattered. The trend
+       flexes shorter to pay for the extra line(s). */
+    #brakeLine { margin-bottom: .3rem; padding: .22rem .65rem;
+      font-size: .78rem; line-height: 1.3; white-space: normal;
+      overflow: visible; overflow-wrap: break-word;
+      text-overflow: clip; }
+    #lateNote { flex: 0 0 auto; margin-bottom: .2rem; padding: .18rem .6rem;
+      font-size: .72rem; line-height: 1.3; }
+    .work { grid-template-columns: 132px 1fr; gap: .4rem; min-height: 0; }
+    .schematic, .trend-card { padding: .35rem .45rem; }
+    .card-title { font-size: .6rem; margin-bottom: .2rem; }
+    #trend { min-height: 40px; }
+    .readouts { margin-top: .2rem; gap: .3rem; }
+    .readout { padding: .12rem .45rem; display: flex;
+      align-items: baseline; gap: .4rem; }
+    .readout .lbl { font-size: .54rem; }
+    .readout .val { font-size: .95rem; }
+    .valve-row { padding: .25rem .65rem .2rem; }
+    .valve-head .t { font-size: .85rem; }
+    .valve-head .mode { display: none; }
+    .valve-head .op { font-size: 1.1rem; }
+    .valve-ctl { margin-top: .1rem; gap: .5rem; }
+    .step-btn { width: 52px; height: 34px; font-size: 1rem; }
+    input[type="range"] { --slider-h: 34px; --valve-h: 34px; }
+    .valve-row { --scale-inset: calc(52px + .5rem); }
+    .valve-scale { font-size: .62rem; padding: .1rem var(--scale-inset) 1.25rem; }
+    #connStatus { margin-top: .15rem; font-size: .68rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  /* Phone: trend first, valve immediately under it (operable without
+     scrolling between them), schematic below and smaller. */
+  @media (max-width: 760px) {
+    body { height: auto; min-height: 100dvh; }
+    main { padding: .45rem .55rem; }
+    .unit-bar h1 { font-size: 1.02rem; }
+    .unit-bar .sub { display: none; }
+    .work { grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto; }
+    .trend-card { order: 1; }
+    #trend { flex: none; height: 32dvh; min-height: 190px; }
+    .valve-row { order: 2; grid-column: auto; }
+    .schematic { order: 3; }
+    .schematic svg { flex: none; height: 290px; }
+    .readout .val { font-size: 1.1rem; }
+    /* Phone portrait: 2x2 readouts so PV/SP/error/OP never clip
+       or squeeze into four narrow columns (round 11). */
+    .readouts { grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .readout { min-width: 0; padding: .4rem .6rem; }
+    .readout .lbl { font-size: .6rem; }
+    .banner .details { border-left: none; padding-left: 0; }
+    .card-title { flex-wrap: wrap; gap: .15rem .8rem; font-size: .66rem; }
+    #brakeLine { font-size: .82rem; }
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    body { height: 100dvh; min-height: 0; }
+    main { padding: .3rem .6rem .25rem; }
+    /* Round 15: reserve a usable trend height; banners compact
+       and scroll internally instead of squeezing the trend out. */
+    .work { grid-template-columns: 132px 1fr;
+      grid-template-rows: minmax(0, 1fr) auto; min-height: 212px; }
+    .banner { flex: 0 0 auto; max-height: 38px; overflow-y: auto;
+      padding: .22rem .55rem; margin-bottom: .22rem; }
+    #brakeLine { flex: 0 0 auto; max-height: 36px; font-size: .72rem; overflow-y: auto;
+      padding: .18rem .55rem; margin-bottom: .22rem; line-height: 1.25; }
+    #lateNote, #offlineBanner { flex: 0 1 auto; max-height: 10dvh;
+      overflow-y: auto; padding: .16rem .55rem; margin-bottom: .2rem;
+      font-size: .72rem; line-height: 1.25; }
+    .trend-card { order: 0; }
+    .schematic { order: 0; }
+    .schematic svg { flex: 1 1 auto; height: auto; min-height: 0; }
+    #trend { flex: 1 1 auto; height: auto; min-height: 60px; }
+    .masthead-inner { padding: .12rem .8rem .1rem; }
+    .wordmark { font-size: .95rem; }
+    .unit-bar h1 { font-size: .92rem; }
+    .score-box .val { font-size: 1rem; }
+    .readouts { flex: 0 0 auto; margin-top: .15rem; }
+    .schematic, .trend-card { padding: .28rem .45rem; }
+    /* Compact banners: one-line phase text; full text returns in
+       portrait/Chromebook. Nothing clips mid-line. */
+    .banner .details { display: none; }
+    .banner p { white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis; max-width: 72vw; }
+    #brakeLine .clockNote { display: none; }
+    .valve-scale { padding-bottom: .75rem; }
+    .step-btn { height: 30px; }
+    input[type="range"] { --slider-h: 30px; --valve-h: 30px; }
+    .valve-row { order: 0; grid-column: 1 / -1; }
+    .readouts { grid-template-columns: repeat(4, 1fr); }
+    #brakeLine { font-size: .78rem; }
+  }
+
+  /* Round 19: standby/countdown/terminal banner compact at
+     Chromebook size. The hub-link column used to wrap under the
+     title/details row, making a ~170px banner that collapsed the
+     trend to ~80-100px and P&ID labels to ~5px in exactly the
+     preview students study. One nowrap row: title/text, details,
+     hub link + return note side by side; trend keeps >=140px. */
+  @media (min-width: 1000px) and (max-height: 900px) and (min-height: 701px) {
+    .banner { flex-wrap: nowrap; align-items: flex-start;
+      gap: .9rem; padding: .42rem .8rem; }
+    .banner > div:first-child { flex: 0 1 350px; min-width: 0; }
+    .banner h2 { font-size: 1rem; }
+    .banner p { font-size: .84rem; line-height: 1.35; }
+    /* Round 29: details basis 0, hub column unshrinkable. With
+       basis auto the details column's max-content (~940px) made
+       the nowrap row overflow and flex-shrink squeezed the
+       hub-link column below its nowrap link width: direct-URL
+       locked standby clipped RETURN TO ACTIVITIES off-screen
+       (right edge 1391 at 1366 wide, 1025 at 1024). Details now
+       takes exactly the leftover; the link column never shrinks. */
+    .banner .details { flex: 1 1 0; min-width: 0;
+      font-size: .8rem; line-height: 1.38; padding-left: .8rem; }
+    .banner > div:last-child { flex: 0 0 auto; max-width: 262px; min-width: 0; }
+    .hub-link { padding: .42rem .8rem; font-size: .85rem;
+      white-space: nowrap; }
+    #returnNote { font-size: .76rem; line-height: 1.3;
+      margin-top: 0; }
+    .count-num { font-size: 2.6rem; }
+  }
+
+  /* Round 19: phone-landscape alerts legible in full. The 10dvh
+     cap + shrinkable flex against .work's 212px reserve crushed
+     late/offline banners to 7-9px slivers (coloured bars, no
+     readable text) exactly when both fired mid-heat. Alerts and
+     coaching now keep natural height; the work area/trend yield
+     instead, staying co-visible with the valve. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    #lateNote, #offlineBanner, #brakeLine { flex: 0 0 auto;
+      max-height: none; overflow: visible;
+      padding: .12rem .55rem; margin-bottom: .18rem;
+      font-size: .7rem; line-height: 1.25; }
+    #brakeLine { font-size: .74rem; }
+    /* Reclaim chrome height so full-text alerts do not push the
+       readouts out of the trend card (round 19 render check). */
+    .masthead-inner { padding: .06rem .8rem .04rem; }
+    .wordmark { font-size: .88rem; }
+    main { padding: .22rem .6rem .18rem; }
+    .unit-bar { margin-bottom: .18rem; }
+    .unit-bar h1 { font-size: .88rem; }
+    .banner { margin-bottom: .18rem; }
+    .work { min-height: 0; gap: .35rem; }
+    .schematic, .trend-card { padding: .22rem .45rem; }
+    .card-title { font-size: .55rem; margin-bottom: .1rem; }
+    #trend { min-height: 44px; }
+    .readouts { margin-top: .12rem; }
+    .readout { padding: .06rem .4rem; }
+    .readout .lbl { font-size: .5rem; }
+    .readout .val { font-size: .88rem; }
+    .valve-row { padding: .18rem .65rem .14rem; }
+    .step-btn { height: 26px; }
+    input[type="range"] { --slider-h: 26px; --valve-h: 26px; }
+    #connStatus { margin-top: .1rem; font-size: .64rem; }
+    .identity-chip { padding: .1rem .45rem; font-size: .8rem; }
+    .room-chip { padding: .1rem .5rem; font-size: .78rem; }
+    .pill { padding: .08rem .45rem; }
+    .valve-scale { padding-bottom: .55rem; }
+  }
+
+  /* Round 19: 320px portrait (narrow phone / 400% zoom) must not
+     overflow horizontally. The 541-700px-height dead-zone band
+     set unit-bar/h1/pills nowrap, pushing pills and the score
+     box to x=400-500 at 320x568; the banner was also capped to
+     an internally scrolling 62px. Portrait page scrolls, so let
+     everything wrap at natural height instead. */
+  @media (max-width: 520px) and (orientation: portrait) {
+    .masthead-inner { padding: .3rem .6rem .25rem; gap: .45rem; }
+    .identity-chip { padding: .22rem .45rem; font-size: .82rem; }
+    .identity-chip .code { margin-left: .35rem; padding: .02rem .3rem; }
+    .room-chip { padding: .22rem .5rem; font-size: .78rem; }
+    main { padding: .4rem .5rem; }
+    .unit-bar { flex-wrap: wrap; gap: .4rem .55rem; }
+    .unit-bar h1 { font-size: .95rem; white-space: normal;
+      flex: 1 1 100%; }
+    .pill { white-space: normal; font-size: .75rem;
+      padding: .14rem .45rem; }
+    .score-box { margin-left: auto; }
+    .score-box .val { font-size: 1.15rem; }
+    .banner { flex: 0 0 auto; max-height: none; overflow: visible;
+      flex-wrap: wrap; gap: .55rem; padding: .45rem .6rem; }
+    .banner .details { display: block; flex: 1 1 100%; }
+    .count-num { font-size: 2.2rem; }
+    .hub-link { padding: .45rem .8rem; }
+    .card-title { white-space: normal; overflow: visible; }
+    .valve-head { flex-wrap: wrap; }
+    .valve-head .mode { display: none; }
+    .step-btn { width: 48px; }
+    .valve-row { --scale-inset: calc(48px + .7rem); }
+    .valve-scale { font-size: .64rem; }
+    details.howto[open] .howto-body { width: calc(100vw - 1rem); }
+  }
+
+  /* Round 20: worst banner stack at Chromebook size — phase banner
+     (overflow/syncing/terminal) + late note and/or offline banner
+     co-occurring collapsed the trend to 2px, half-clipped the
+     readouts under the valve row and scrolled the page (blocker).
+     .work's 240px reserve covered readouts+valve but nothing
+     reserved the canvas. When the stack is tall, compact chrome,
+     banner, alert rows, readouts and valve (all text stays fully
+     visible, nothing capped or ellipsised) and reserve the trend. */
+  @media (min-width: 1000px) and (max-height: 900px) and (min-height: 701px) {
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])),
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) {
+      padding-top: .3rem; padding-bottom: .25rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .unit-bar,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .25rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .banner,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .banner {
+      max-height: none; overflow: visible;
+      padding: .32rem .7rem; margin-bottom: .28rem; gap: .8rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .banner > div:first-child,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .banner > div:first-child {
+      flex: 0 1 560px;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .banner h2,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .banner h2 {
+      font-size: .95rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .banner p,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .banner p {
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .banner .details,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .banner .details {
+      font-size: .76rem; line-height: 1.32;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) #lateNote,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) #lateNote,
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) #offlineBanner,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) #offlineBanner,
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) #brakeLine,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) #brakeLine {
+      padding: .2rem .65rem; margin-bottom: .28rem;
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) details.howto,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) details.howto {
+      padding: .18rem .65rem; margin-bottom: .28rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .work,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .work {
+      gap: .45rem; min-height: 284px;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .schematic,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .schematic,
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .trend-card,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .trend-card {
+      padding: .4rem .6rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .card-title,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .card-title {
+      margin-bottom: .2rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) #trend,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) #trend {
+      min-height: 80px;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .readouts,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .readouts {
+      margin-top: .3rem; gap: .4rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .readout,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .readout {
+      padding: .22rem .55rem; display: flex;
+      align-items: baseline; gap: .45rem; min-width: 0;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .readout .val,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .readout .val {
+      font-size: 1.08rem; white-space: nowrap;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .valve-row,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .valve-row {
+      padding: .32rem .8rem .26rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .step-btn,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .step-btn {
+      height: 38px;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) input[type="range"],
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 38px; --valve-h: 38px; }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) .valve-scale,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) .valve-scale {
+      padding-top: .08rem; padding-bottom: 1.05rem;
+    }
+    main:has(.banner:not([hidden])):has(#lateNote:not([hidden])) #connStatus,
+    main:has(.banner:not([hidden])):has(#offlineBanner:not([hidden])) #connStatus {
+      margin-top: .18rem;
+    }
+  }
+
+  /* Round 21: phone landscape running + late + offline stack.
+     Full-text alerts (round 19) left the trend at 44px with the
+     PV rate wrapping and readouts overlapping the valve row.
+     When both alerts fire, compact chrome/alerts/valve (text
+     stays full), drop the redundant connection line (the offline
+     banner says it), keep readouts on one line, reserve trend. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) {
+      padding-top: .1rem; padding-bottom: 0;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .1rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #lateNote,
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #offlineBanner,
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #brakeLine {
+      padding: .06rem .5rem; margin-bottom: .12rem;
+      font-size: .66rem; line-height: 1.2;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #brakeLine {
+      font-size: .7rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .work {
+      flex: 0 1 auto; gap: .3rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #trend {
+      flex: none; height: 72px; min-height: 70px;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .schematic svg {
+      max-height: 118px;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout {
+      flex-wrap: nowrap; white-space: nowrap; overflow: hidden;
+      padding: .04rem .35rem; gap: .3rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout .val {
+      font-size: .82rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .valve-row {
+      padding: .1rem .6rem .06rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .valve-head .t {
+      font-size: .78rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .valve-head .op {
+      font-size: .95rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .step-btn {
+      height: 24px;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 24px; --valve-h: 24px; }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .valve-scale {
+      font-size: .58rem; padding-top: .04rem; padding-bottom: .3rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) #connStatus {
+      display: none;
+    }
+    body:has(main #lateNote:not([hidden])):has(main #offlineBanner:not([hidden])) .masthead-inner {
+      padding-top: 0; padding-bottom: 0;
+    }
+    body:has(main #lateNote:not([hidden])):has(main #offlineBanner:not([hidden])) .wordmark {
+      font-size: .8rem;
+    }
+    body:has(main #lateNote:not([hidden])):has(main #offlineBanner:not([hidden])) .identity-chip,
+    body:has(main #lateNote:not([hidden])):has(main #offlineBanner:not([hidden])) .room-chip {
+      padding-top: .02rem; padding-bottom: .02rem; font-size: .72rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .unit-bar h1 {
+      font-size: .82rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .valve-scale {
+      padding-bottom: .7rem;
+    }
+    /* Round 28: worst stack at 844x390 overflowed the valve row;
+       compact so readouts + valve fit with no scroll. */
+    body:has(main #lateNote:not([hidden])):has(main #offlineBanner:not([hidden])) .visually-hidden {
+      top: 0; left: 0;
+    }
+  }
+
+  /* Round 22: 761-999px width band (tablet / narrow window) with
+     late and/or offline alerts. Phone layout stops at 760px and
+     the round-20 alert-stack compaction starts at 1000px, so this
+     band got neither: at 999x768 the trend collapsed to 2px, the
+     terminal banner clipped internally, readouts were overlapped
+     by the valve row (its mode line wraps, inflating it) and the
+     page scrolled mid-heat; same at 768x1024 terminal. When an
+     alert row is up, compact chrome/banner/alerts/readouts/valve
+     (all text stays fully visible) and reserve the trend. The
+     280px schematic column (visual-clearance geometry) is kept. */
+  @media (min-width: 761px) and (max-width: 999px) and (min-height: 541px) {
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .masthead-inner {
+      padding: .18rem .8rem .14rem;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .wordmark {
+      font-size: 1.05rem;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .tagline {
+      display: none;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .identity-chip,
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .room-chip {
+      padding: .15rem .5rem; font-size: .8rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) {
+      padding: .3rem .65rem .25rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar h1 {
+      font-size: .98rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar .sub {
+      display: none;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .pill {
+      font-size: .78rem; padding: .14rem .5rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .score-box .val {
+      font-size: 1.15rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner {
+      flex: 0 0 auto; flex-wrap: nowrap; align-items: flex-start;
+      gap: .7rem; max-height: none; overflow: visible;
+      padding: .32rem .65rem; margin-bottom: .28rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner > div:first-child {
+      flex: 1 1 44%; min-width: 0;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner h2 {
+      font-size: .98rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner p {
+      font-size: .8rem; line-height: 1.32;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner .details {
+      flex: 1 1 36%; min-width: 0; max-height: 7rem; overflow-y: auto;
+      font-size: .74rem; line-height: 1.35; padding-left: .7rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .banner > div:last-child {
+      flex: 0 0 auto; max-width: 190px; min-width: 0;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .hub-link {
+      padding: .38rem .65rem; font-size: .8rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #returnNote {
+      font-size: .72rem; line-height: 1.3; margin-top: 0;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .count-num {
+      font-size: 2.2rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #lateNote,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #offlineBanner,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #brakeLine {
+      padding: .2rem .6rem; margin-bottom: .28rem;
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) details.howto {
+      padding: .18rem .6rem; margin-bottom: .28rem; font-size: .8rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .work {
+      gap: .45rem; min-height: 300px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .schematic,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .trend-card {
+      padding: .4rem .55rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .card-title {
+      font-size: .6rem; letter-spacing: .04em; line-height: 1.25;
+      margin-bottom: .15rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #trend {
+      min-height: 80px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readouts {
+      margin-top: .3rem; gap: .4rem;
+    }
+    /* Readouts stay stacked (label over value): inline label+rate+
+       value needs ~189px and overflowed the ~105-163px columns at
+       these widths, spilling PV into the SP box. */
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout {
+      padding: .25rem .5rem; min-width: 0;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout .lbl {
+      font-size: .56rem; line-height: 1.25;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout .val {
+      font-size: 1.05rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-row {
+      padding: .3rem .7rem .25rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head {
+      flex-wrap: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .t {
+      font-size: .88rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .mode {
+      display: none;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .op {
+      font-size: 1.2rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-ctl {
+      margin-top: .12rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .step-btn {
+      height: 36px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 36px; --valve-h: 36px; }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-scale {
+      font-size: .66rem; padding-top: .08rem; padding-bottom: 1rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #connStatus {
+      margin-top: .15rem; font-size: .72rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  }
+
+  /* Round 22: PV readout % clipped in the phone-landscape alert
+     stack (round-21 verifier minor). The PV box carries label +
+     rate + value on one nowrap line and overflowed its equal
+     grid column by ~5px. Give PV a wider column and tighten the
+     readout type in this stack; the other three still fit. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readouts {
+      grid-template-columns: 1.35fr 1fr 1fr 1fr;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout {
+      gap: .25rem; padding: .04rem .3rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout .lbl {
+      font-size: .5rem; letter-spacing: .05em;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout .rate {
+      font-size: .64rem; margin-left: .18rem;
+    }
+    main:has(#lateNote:not([hidden])):has(#offlineBanner:not([hidden])) .readout .val {
+      font-size: .8rem;
+    }
+  }
+
+  /* Round 23: phone landscape with exactly ONE alert row up.
+     The round-21 reserve only engaged when late AND offline
+     co-occurred, so late-only was worse than both: trend client
+     height ~65px crossed drawTrend's tiny threshold (H < 70),
+     suppressing axis/legend/band labels, and the PV rate wrapped
+     in a two-line readout. Apply the same compaction/reserve to
+     the single-alert stack (text stays full); the connection
+     line stays, it is not redundant without the offline banner. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) {
+      padding-top: .1rem; padding-bottom: 0;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .unit-bar {
+      margin-bottom: .1rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) #lateNote,
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) #offlineBanner,
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) #brakeLine {
+      padding: .06rem .5rem; margin-bottom: .12rem;
+      font-size: .66rem; line-height: 1.2;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) #brakeLine {
+      font-size: .7rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .work {
+      flex: 0 1 auto; gap: .3rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) #trend {
+      flex: none; height: 72px; min-height: 70px;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .schematic svg {
+      max-height: 118px;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .readouts {
+      grid-template-columns: 1.35fr 1fr 1fr 1fr;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .readout {
+      flex-wrap: nowrap; white-space: nowrap; overflow: hidden;
+      padding: .04rem .3rem; gap: .25rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .readout .lbl {
+      font-size: .5rem; letter-spacing: .05em;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .readout .rate {
+      font-size: .64rem; margin-left: .18rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .readout .val {
+      font-size: .8rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .valve-row {
+      padding: .1rem .6rem .06rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .valve-head .t {
+      font-size: .78rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .valve-head .op {
+      font-size: .95rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .step-btn {
+      height: 24px;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) input[type="range"] {
+      --slider-h: 24px; --valve-h: 24px; }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .valve-scale {
+      font-size: .58rem; padding-top: .04rem; padding-bottom: .85rem;
+    }
+    main:is(:has(> #lateNote:not([hidden])):has(> #offlineBanner[hidden]),
+            :has(> #offlineBanner:not([hidden])):has(> #lateNote[hidden])) .unit-bar h1 {
+      font-size: .82rem;
+    }
+    body:is(:has(main > #lateNote:not([hidden])):has(main > #offlineBanner[hidden]),
+            :has(main > #offlineBanner:not([hidden])):has(main > #lateNote[hidden])) .masthead-inner {
+      padding-top: 0; padding-bottom: 0;
+    }
+    body:is(:has(main > #lateNote:not([hidden])):has(main > #offlineBanner[hidden]),
+            :has(main > #offlineBanner:not([hidden])):has(main > #lateNote[hidden])) .wordmark {
+      font-size: .8rem;
+    }
+    body:is(:has(main > #lateNote:not([hidden])):has(main > #offlineBanner[hidden]),
+            :has(main > #offlineBanner:not([hidden])):has(main > #lateNote[hidden])) .identity-chip,
+    body:is(:has(main > #lateNote:not([hidden])):has(main > #offlineBanner[hidden]),
+            :has(main > #offlineBanner:not([hidden])):has(main > #lateNote[hidden])) .room-chip {
+      padding-top: .02rem; padding-bottom: .02rem; font-size: .72rem;
+    }
+    body:is(:has(main > #lateNote:not([hidden])):has(main > #offlineBanner[hidden]),
+            :has(main > #offlineBanner:not([hidden])):has(main > #lateNote[hidden])) .visually-hidden {
+      top: 0; left: 0;
+    }
+  }
+
+  /* Round 25: standby/countdown (any phase banner) at tablet
+     widths 761-1024px. Round-22 compaction only engaged with a
+     late/offline alert up, so plain standby/countdown at
+     999x768 and 1024x768 collapsed the trend to 2px, overlapped
+     readouts with the valve row (mode line wrapping inflated it
+     to ~202px) and internally scrolled the banner, clipping
+     Return to activities. Same compaction whenever the phase
+     banner is up in this band; trend reserved >=100px, banner
+     text fully visible. 280px schematic column kept. */
+  @media (min-width: 761px) and (max-width: 1024px) and (min-height: 541px) {
+    body:has(main > .banner:not([hidden])) .masthead-inner {
+      padding: .18rem .8rem .14rem;
+    }
+    body:has(main > .banner:not([hidden])) .wordmark { font-size: 1.05rem; }
+    body:has(main > .banner:not([hidden])) .tagline { display: none; }
+    body:has(main > .banner:not([hidden])) .identity-chip,
+    body:has(main > .banner:not([hidden])) .room-chip {
+      padding: .15rem .5rem; font-size: .8rem;
+    }
+    main:has(> .banner:not([hidden])) { padding: .3rem .65rem .25rem; }
+    main:has(> .banner:not([hidden])) .unit-bar {
+      margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap;
+    }
+    main:has(> .banner:not([hidden])) .unit-bar h1 {
+      font-size: .98rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])) .unit-bar .sub { display: none; }
+    main:has(> .banner:not([hidden])) .pill {
+      font-size: .78rem; padding: .14rem .5rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])) .score-box .val { font-size: 1.15rem; }
+    main:has(> .banner:not([hidden])) .banner {
+      flex: 0 0 auto; flex-wrap: nowrap; align-items: flex-start;
+      gap: .7rem; max-height: none; overflow: visible;
+      padding: .32rem .65rem; margin-bottom: .28rem;
+    }
+    main:has(> .banner:not([hidden])) .banner > div:first-child {
+      flex: 1 1 40%; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])) .banner h2 { font-size: .98rem; }
+    main:has(> .banner:not([hidden])) .banner p {
+      font-size: .8rem; line-height: 1.32;
+    }
+    main:has(> .banner:not([hidden])) .banner .details {
+      flex: 1 1 38%; min-width: 0; max-height: none; overflow: visible;
+      font-size: .74rem; line-height: 1.35; padding-left: .7rem;
+    }
+    main:has(> .banner:not([hidden])) .banner > div:last-child {
+      flex: 0 0 auto; max-width: 190px; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])) .hub-link {
+      padding: .38rem .65rem; font-size: .8rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])) #returnNote {
+      font-size: .72rem; line-height: 1.3; margin-top: 0;
+    }
+    main:has(> .banner:not([hidden])) .count-num { font-size: 2.2rem; }
+    main:has(> .banner:not([hidden])) #lateNote,
+    main:has(> .banner:not([hidden])) #offlineBanner,
+    main:has(> .banner:not([hidden])) #brakeLine {
+      padding: .2rem .6rem; margin-bottom: .28rem;
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(> .banner:not([hidden])) details.howto {
+      padding: .18rem .6rem; margin-bottom: .28rem; font-size: .8rem;
+    }
+    main:has(> .banner:not([hidden])) .work {
+      gap: .45rem; min-height: 320px;
+    }
+    main:has(> .banner:not([hidden])) .schematic,
+    main:has(> .banner:not([hidden])) .trend-card { padding: .4rem .55rem; }
+    main:has(> .banner:not([hidden])) .card-title {
+      font-size: .6rem; letter-spacing: .04em; line-height: 1.25;
+      margin-bottom: .15rem;
+    }
+    main:has(> .banner:not([hidden])) #trend { min-height: 100px; }
+    main:has(> .banner:not([hidden])) .readouts {
+      margin-top: .3rem; gap: .4rem;
+    }
+    main:has(> .banner:not([hidden])) .readout {
+      padding: .25rem .5rem; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])) .readout .lbl {
+      font-size: .56rem; line-height: 1.25;
+    }
+    main:has(> .banner:not([hidden])) .readout .val {
+      font-size: 1.05rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])) .valve-row {
+      padding: .3rem .7rem .25rem;
+    }
+    main:has(> .banner:not([hidden])) .valve-head { flex-wrap: nowrap; }
+    main:has(> .banner:not([hidden])) .valve-head .t {
+      font-size: .88rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])) .valve-head .mode { display: none; }
+    main:has(> .banner:not([hidden])) .valve-head .op { font-size: 1.2rem; }
+    main:has(> .banner:not([hidden])) .valve-ctl { margin-top: .12rem; }
+    main:has(> .banner:not([hidden])) .step-btn { height: 36px; }
+    main:has(> .banner:not([hidden])) input[type="range"] { --slider-h: 36px; --valve-h: 36px; }
+    main:has(> .banner:not([hidden])) .valve-scale {
+      font-size: .66rem; padding-top: .08rem; padding-bottom: 1rem;
+    }
+    main:has(> .banner:not([hidden])) #connStatus {
+      margin-top: .15rem; font-size: .72rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  }
+
+  /* Round 25: PV readout occlusion in the 541-700px-height band.
+     Inline label+rate+value on one nowrap line needs ~197px and
+     overflowed its column at 360x640 (value under the SP box)
+     and 1024x600 (% covered). Stack label over value in this
+     band; the trend reserve absorbs the taller readout row. */
+  @media (max-height: 700px) and (min-height: 541px) {
+    .readout { display: block; padding: .18rem .5rem; }
+    .readout .lbl { line-height: 1.15; }
+    .readout .val { font-size: 1rem; line-height: 1.15; }
+  }
+
+  /* Round 26: running alert stack (late and/or offline, phase
+     banner hidden) at 1000-1299px wide x 701-900px tall — iPad
+     landscape, windowed/split Chromebook. Round-22 alert
+     compaction stops at 999px and round-20 needs the phase
+     banner up, so this band got neither: at 1024x768 and
+     1100x768 with late + offline + longest coaching the trend
+     collapsed to 2px and the readout values were cut off under
+     the valve row (unit bar and valve-head mode line wrap,
+     inflating both). Same compaction as round 22 whenever an
+     alert row is up in this band; trend reserved >=100px, all
+     alert/coaching text fully visible. 280px schematic column
+     (visual-clearance geometry) kept; 1366x768 untouched. */
+  @media (min-width: 1000px) and (max-width: 1299px) and
+         (min-height: 701px) and (max-height: 900px) {
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .masthead-inner {
+      padding: .18rem .8rem .14rem;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .wordmark {
+      font-size: 1.05rem;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .tagline {
+      display: none;
+    }
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .identity-chip,
+    body:has(main > #lateNote:not([hidden]), main > #offlineBanner:not([hidden])) .room-chip {
+      padding: .15rem .5rem; font-size: .8rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) {
+      padding: .3rem .65rem .25rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .25rem; gap: .5rem; flex-wrap: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar h1 {
+      font-size: .98rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .unit-bar .sub {
+      display: none;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .pill {
+      font-size: .78rem; padding: .14rem .5rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .score-box .val {
+      font-size: 1.15rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #lateNote,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #offlineBanner,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #brakeLine {
+      padding: .2rem .6rem; margin-bottom: .28rem;
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) details.howto {
+      padding: .18rem .6rem; margin-bottom: .28rem; font-size: .8rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .work {
+      gap: .45rem; min-height: 320px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .schematic,
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .trend-card {
+      padding: .4rem .55rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .card-title {
+      font-size: .6rem; letter-spacing: .04em; line-height: 1.25;
+      margin-bottom: .15rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #trend {
+      min-height: 100px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readouts {
+      margin-top: .3rem; gap: .4rem;
+    }
+    /* Stacked label-over-value readouts, as round 22: inline
+       label+rate+value would overflow these columns. */
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout {
+      padding: .25rem .5rem; min-width: 0;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout .lbl {
+      font-size: .56rem; line-height: 1.25;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .readout .val {
+      font-size: 1.05rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-row {
+      padding: .3rem .7rem .25rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head {
+      flex-wrap: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .t {
+      font-size: .88rem; white-space: nowrap;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .mode {
+      display: none;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-head .op {
+      font-size: 1.2rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-ctl {
+      margin-top: .12rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .step-btn {
+      height: 36px;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 36px; --valve-h: 36px; }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) .valve-scale {
+      font-size: .66rem; padding-top: .08rem; padding-bottom: 1rem;
+    }
+    main:has(> #lateNote:not([hidden]), > #offlineBanner:not([hidden])) #connStatus {
+      margin-top: .15rem; font-size: .72rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  }
+
+  /* Round 27: PLAIN phase banner (overflow/finished/ended/
+     standby/countdown) with NO late/offline alert at Chromebook
+     size. Round-20 compaction requires an alert row, so plain
+     overflow got neither it nor any trend reserve: at 1366x768
+     the banner's 207px of content sat in the 24dvh-capped 178px
+     internally-scrolling box ("Do not reload or leave yet"
+     hidden below undiscoverable scroll) and the final trend
+     crushed to 86px. Same compaction as round 20 whenever the
+     banner is up without alerts; banner uncapped, all text
+     fully visible, trend reserved >=120px. Alert stacks keep
+     round 20/26 exactly (A18 worst-stack residual unchanged);
+     280px schematic column kept. */
+  @media (min-width: 1000px) and (min-height: 701px) and (max-height: 900px) {
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) {
+      padding-top: .3rem; padding-bottom: .25rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .unit-bar {
+      margin-bottom: .25rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner {
+      max-height: none; overflow: visible;
+      padding: .32rem .7rem; margin-bottom: .28rem; gap: .8rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner > div:first-child {
+      flex: 0 1 560px;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner h2 {
+      font-size: .95rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner p {
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .banner .details {
+      font-size: .76rem; line-height: 1.32;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #brakeLine {
+      padding: .2rem .65rem; margin-bottom: .28rem;
+      font-size: .8rem; line-height: 1.3;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) details.howto {
+      padding: .18rem .65rem; margin-bottom: .28rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .work {
+      gap: .45rem; min-height: 336px;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .schematic,
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .trend-card {
+      padding: .4rem .6rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .card-title {
+      margin-bottom: .2rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #trend {
+      min-height: 120px;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readouts {
+      margin-top: .3rem; gap: .4rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readout {
+      padding: .22rem .55rem; display: flex;
+      align-items: baseline; gap: .45rem; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readout .val {
+      font-size: 1.08rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-row {
+      padding: .32rem .8rem .26rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .step-btn {
+      height: 38px;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) input[type="range"] {
+      --slider-h: 38px; --valve-h: 38px; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-scale {
+      padding-top: .08rem; padding-bottom: 1.05rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #connStatus {
+      margin-top: .18rem;
+    }
+  }
+  /* Round 27, narrower half: 1000-1299px plain banner also gets
+     the round-26 chrome compaction (unit bar / valve head wrap
+     otherwise) and stacked readouts. */
+  @media (min-width: 1000px) and (max-width: 1299px) and
+         (min-height: 701px) and (max-height: 900px) {
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .masthead-inner {
+      padding: .18rem .8rem .14rem;
+    }
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .wordmark {
+      font-size: 1.05rem;
+    }
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .identity-chip,
+    body:has(main > .banner:not([hidden])):not(:has(main > #lateNote:not([hidden]))):not(:has(main > #offlineBanner:not([hidden]))) .room-chip {
+      padding: .15rem .5rem; font-size: .8rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) {
+      padding: .3rem .65rem .25rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .unit-bar {
+      gap: .5rem; flex-wrap: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .unit-bar h1 {
+      font-size: .98rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .unit-bar .sub {
+      display: none;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .pill {
+      font-size: .78rem; padding: .14rem .5rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .score-box .val {
+      font-size: 1.15rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .card-title {
+      font-size: .6rem; letter-spacing: .04em; line-height: 1.25;
+      margin-bottom: .15rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readout {
+      display: block; padding: .25rem .5rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readout .lbl {
+      font-size: .56rem; line-height: 1.25;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .readout .val {
+      font-size: 1.05rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-head {
+      flex-wrap: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-head .t {
+      font-size: .88rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-head .mode {
+      display: none;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-head .op {
+      font-size: 1.2rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-ctl {
+      margin-top: .12rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .step-btn {
+      height: 36px;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) input[type="range"] {
+      --slider-h: 36px; --valve-h: 36px; }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) .valve-scale {
+      font-size: .66rem; padding-bottom: 1rem;
+    }
+    main:has(> .banner:not([hidden])):not(:has(> #lateNote:not([hidden]))):not(:has(> #offlineBanner:not([hidden]))) #connStatus {
+      margin-top: .15rem; font-size: .72rem;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  }
+
+  /* Round 30: short-wide band 761-1024px x 541-700px (800x600,
+     1024x600). The trend-card title was nowrap/overflow-hidden
+     (dead-zone rule), so at 800px wide the error-area/score span
+     ran off the card ("SCORE = 100" at 900px; "(floored at 0)"
+     clipped at 1024px), and the PV label+rate overflowed its
+     equal readout column into the SP box. Title wraps instead
+     of clipping; PV gets a wider readout column so label+rate
+     fit inside its box. With late AND offline up at 800x600 the
+     page also scrolled mid-heat (doc 656px, valve bottom 637,
+     below the fold): compact the alert stack like the
+     phone-landscape both-alerts state (how-to summary hidden
+     while both alerts are up, as there; all alert/coaching text
+     stays fully visible) and reserve the trend. 280px schematic
+     column kept. */
+  @media (min-width: 761px) and (max-width: 1024px) and
+         (min-height: 541px) and (max-height: 700px) {
+    .trend-card .card-title { flex-wrap: wrap; white-space: normal;
+      overflow: visible; gap: .05rem .8rem; }
+    .trend-card .card-title span { min-width: 0; }
+    .readouts { grid-template-columns: 1.5fr 1fr 1fr 1fr; }
+    .readout .lbl { white-space: nowrap; }
+    .readout .rate { font-size: .68rem; margin-left: .2rem; }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .18rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #lateNote,
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #offlineBanner,
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #brakeLine {
+      padding: .16rem .55rem; margin-bottom: .2rem;
+      font-size: .72rem; line-height: 1.25;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) details.howto {
+      display: none;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .work {
+      gap: .4rem; min-height: 252px;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .schematic,
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .trend-card {
+      padding: .32rem .5rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #trend {
+      min-height: 72px;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readouts {
+      margin-top: .22rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout {
+      padding: .15rem .45rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-row {
+      padding: .24rem .65rem .18rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .step-btn {
+      height: 32px;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 32px; --valve-h: 32px; }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-scale {
+      padding-top: .05rem; padding-bottom: .85rem;
+    }
+    main:has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #connStatus {
+      margin-top: .12rem; font-size: .68rem;
+    }
+  }
+
+  /* Round 31: phase banner (overflow) + late + offline together
+     below Chromebook height. Round-20/26/27 compaction all stop
+     at 701px tall and round-30 at 1024px wide, so 1093x614
+     (125% zoom) got only the dead-zone rules: banner capped at
+     62px with 134px of content (title + first line only, details
+     display:none) and readouts 465-506px occluded by the valve
+     row at 475px. Compact the whole stack like round 20 (how-to
+     summary hidden while both alerts are up, as round 30; all
+     banner/alert/coaching text fully visible, details included)
+     and reserve trend+readouts. 280px schematic column kept. */
+  @media (min-width: 761px) and (min-height: 541px) and (max-height: 700px) {
+    body:has(main > .banner:not([hidden])):has(main > #lateNote:not([hidden])):has(main > #offlineBanner:not([hidden])) .masthead-inner {
+      padding: .16rem .8rem .12rem;
+    }
+    body:has(main > .banner:not([hidden])):has(main > #lateNote:not([hidden])):has(main > #offlineBanner:not([hidden])) .wordmark {
+      font-size: 1rem;
+    }
+    body:has(main > .banner:not([hidden])):has(main > #lateNote:not([hidden])):has(main > #offlineBanner:not([hidden])) .tagline {
+      display: none;
+    }
+    body:has(main > .banner:not([hidden])):has(main > #lateNote:not([hidden])):has(main > #offlineBanner:not([hidden])) .identity-chip,
+    body:has(main > .banner:not([hidden])):has(main > #lateNote:not([hidden])):has(main > #offlineBanner:not([hidden])) .room-chip {
+      padding: .12rem .5rem; font-size: .78rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) {
+      padding: .26rem .65rem .22rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .unit-bar {
+      margin-bottom: .2rem; gap: .5rem; flex-wrap: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .unit-bar h1 {
+      font-size: .96rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .unit-bar .sub {
+      display: none;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .pill {
+      font-size: .76rem; padding: .12rem .5rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .score-box .val {
+      font-size: 1.1rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner {
+      flex: 0 0 auto; flex-wrap: nowrap; align-items: flex-start;
+      gap: .7rem; max-height: none; overflow: visible;
+      padding: .28rem .6rem; margin-bottom: .22rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner > div:first-child {
+      flex: 1 1 46%; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner h2 {
+      font-size: .95rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner p {
+      font-size: .76rem; line-height: 1.3;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner .details {
+      display: block; flex: 1 1 40%; min-width: 0;
+      max-height: none; overflow: visible;
+      font-size: .7rem; line-height: 1.32; padding-left: .7rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner > div:last-child {
+      flex: 0 0 auto; max-width: 190px; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .hub-link {
+      padding: .36rem .6rem; font-size: .78rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #returnNote {
+      font-size: .7rem; line-height: 1.3; margin-top: .22rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .count-num {
+      font-size: 2rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #lateNote,
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #offlineBanner,
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #brakeLine {
+      padding: .16rem .55rem; margin-bottom: .2rem;
+      font-size: .72rem; line-height: 1.25;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #brakeLine {
+      font-size: .74rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) details.howto {
+      display: none;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .work {
+      gap: .4rem; min-height: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .schematic,
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .trend-card {
+      padding: .32rem .5rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .card-title {
+      font-size: .6rem; letter-spacing: .04em; line-height: 1.25;
+      margin-bottom: .14rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #trend {
+      min-height: 64px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readouts {
+      margin-top: .22rem; gap: .4rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout {
+      padding: .15rem .45rem; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout .val {
+      font-size: 1rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-row {
+      padding: .24rem .65rem .18rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-head {
+      flex-wrap: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-head .t {
+      font-size: .86rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-head .mode {
+      display: none;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-head .op {
+      font-size: 1.15rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-ctl {
+      margin-top: .1rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .step-btn {
+      height: 32px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 32px; --valve-h: 32px; }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-scale {
+      font-size: .64rem; padding-top: .05rem; padding-bottom: .8rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #connStatus {
+      margin-top: .12rem; font-size: .68rem;
+    }
+  }
+
+  /* Round 31: same stack in phone landscape (844x390). The
+     round-21 both-alerts compaction assumes no phase banner, so
+     overflow+late+offline added a 38px title-only banner (text
+     ellipsised away) on top of it and readouts 299-321px sat
+     under the valve row at 309px. Banner text wraps in full
+     (details stay hidden here, the landscape precedent), alerts
+     compact a step further, and the trend yields to 40px so
+     readouts + valve stay co-visible with no scroll. */
+  @media (orientation: landscape) and (max-height: 540px) {
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner {
+      flex: 0 0 auto; flex-wrap: nowrap; align-items: flex-start;
+      gap: .6rem; max-height: none; overflow: visible;
+      padding: .2rem .55rem; margin-bottom: .16rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner > div:first-child {
+      flex: 1 1 auto; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner h2 {
+      font-size: .88rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner p {
+      font-size: .7rem; line-height: 1.25; white-space: normal;
+      overflow: visible; text-overflow: clip; max-width: none;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner > div:last-child {
+      flex: 0 0 auto; max-width: 170px; min-width: 0;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .hub-link {
+      padding: .3rem .55rem; font-size: .74rem; white-space: nowrap;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #returnNote {
+      font-size: .66rem; line-height: 1.25; margin-top: .18rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .count-num {
+      font-size: 1.6rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #lateNote,
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #offlineBanner,
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #brakeLine {
+      padding: .05rem .5rem; margin-bottom: .1rem;
+      font-size: .64rem; line-height: 1.2;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #brakeLine {
+      font-size: .68rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .work {
+      gap: .3rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #trend {
+      flex: none; height: 40px; min-height: 38px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .schematic svg {
+      max-height: 76px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-scale {
+      padding-bottom: .4rem;
+    }
+  }
+
+  /* Round 31, narrower half of the 541-700px band (800x600):
+     banner columns wrap taller, so readouts still overlapped
+     the valve row by 29px. Inline label+value readouts (PV
+     column already widened by round 30), shorter trend reserve
+     and valve; banner/details text stays fully visible. */
+  @media (min-width: 761px) and (max-width: 1024px) and
+         (min-height: 541px) and (max-height: 700px) {
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner p {
+      font-size: .72rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .banner .details {
+      font-size: .66rem; line-height: 1.3;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) #trend {
+      min-height: 48px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout {
+      display: flex; align-items: baseline; gap: .35rem;
+      padding: .12rem .4rem; white-space: nowrap; overflow: hidden;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout .lbl {
+      font-size: .54rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout .rate {
+      font-size: .62rem; margin-left: .15rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .readout .val {
+      font-size: .95rem;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .step-btn {
+      height: 28px;
+    }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) input[type="range"] {
+      --slider-h: 28px; --valve-h: 28px; }
+    main:has(> .banner:not([hidden])):has(> #lateNote:not([hidden])):has(> #offlineBanner:not([hidden])) .valve-scale {
+      padding-bottom: .55rem;
+    }
+  }
+  /* Running readout reserve (layout stability): the PV rate
+     appearing/wrapping must not grow the readout row mid-round.
+     Scoped to banner-hidden so standby compaction (which
+     protects the trend) is untouched. */
+  @media (min-width: 1000px) and (min-height: 701px) and
+         (max-height: 900px) {
+    main:not(:has(> .banner:not([hidden]))) .readout {
+      min-height: 3.95rem; }
+  }
+
+  /* === Trend-first running layout (2026-12-28 user: trend squished,
+     space wasted above). Checker: verify/visual_geometry_check.py
+     pins trend >=38%vh and overhead <=18%vh at 1366x768 running.
+     How-to is standby reading; hidden while running/finished.
+     Late note is one short line; coaching reserve one line. === */
+  body:has(#phasePill.running) details.howto { margin-bottom: .35rem; padding: .18rem .7rem; }
+  body:has(#phasePill.running) #lateNote {
+    flex: 0 0 auto; margin: 0 0 .35rem; padding: .3rem .7rem;
+    font-size: .82rem; line-height: 1.3; }
+  body:has(#phasePill.running) #brakeLine {
+    min-height: 2.1rem; margin-bottom: .35rem; padding: .25rem .7rem;
+    font-size: .85rem; }
+  body:has(#phasePill.running) .unit-bar { margin-bottom: .3rem; }
+  body:has(#phasePill.running) .readouts { margin-top: .35rem; }
+  body:has(#phasePill.running) .readout { padding: .28rem .65rem; }
+  body:has(#phasePill.running) .readout .val { font-size: 1.12rem; }
+  body:has(#phasePill.running) .valve-row { padding: .35rem .9rem .25rem; }
+  body:has(#phasePill.running) input[type="range"] { --slider-h: 40px; --valve-h: 40px; }
+  body:has(#phasePill.running) .step-btn { height: 40px; }
+  body:has(#phasePill.running) .schematic,
+  body:has(#phasePill.running) .trend-card { padding: .4rem .6rem; }
+  body:has(#phasePill.running) .work { grid-template-columns: 240px 1fr; gap: .5rem; }
+  body:has(#phasePill.running) .masthead-inner { padding: .28rem 1.2rem .25rem; }
+  body:has(#phasePill.running) .wordmark { font-size: 1.2rem; }
+  body:has(#phasePill.running) #connStatus { margin-top: .15rem; font-size: .75rem; }
+  body:has(#phasePill.running) .tank-footer { display: none; }
+
+  /* Math panel (7-step): slim collapsible right-side column
+     (~272px) so the trend still dominates at 1366x768; below
+     1100px it stacks under the valve row. Stage-focused: only
+     the current round's equations + intuition, earlier ones in
+     the 'Equations so far' drawer. Panel scrolls inside itself
+     — it must never squeeze tank/trend or scroll the page. */
+  .math-bridge { background: #f7f7f7; border: 1px solid #b5b5b5;
+    border-radius: 3px; padding: .6rem .75rem; min-height: 0;
+    overflow-y: auto; display: flex; flex-direction: column; gap: .35rem; }
+  .math-bridge h2 { font-size: .8rem; font-weight: 900; margin: 0;
+    letter-spacing: .06em; text-transform: uppercase; color: #111; }
+  .math-bridge p { margin: 0; font-size: .82rem; line-height: 1.35; color: #222; }
+  .mb-eq { background: #fff; border: 1px solid #b5b5b5; border-left: 5px solid #1455a5;
+    border-radius: 3px; padding: .45rem .6rem; font-size: 1.02rem;
+    font-weight: 900; color: #111; text-align: center; }
+  .mb-eq .in { color: #1455a5; } .mb-eq .out { color: #b8011c; }
+  .mb-ctl { display: grid; grid-template-columns: 86px 1fr 52px;
+    align-items: center; gap: .45rem; font-size: .8rem; font-weight: 800; }
+  .mb-ctl output { text-align: right; font-variant-numeric: tabular-nums; }
+  .mb-ctl input[type="range"] { --slider-h: 30px; --thumb-w: 24px; width: 100%; }
+  .mb-note { background: #fdf3e0; border: 1px solid #b7791f; border-radius: 3px;
+    padding: .4rem .55rem; font-size: .82rem; font-weight: 700; color: #5c3d00; }
+  .math-bridge [hidden] { display: none !important; }
+  .mb-head { display: flex; align-items: center; justify-content: space-between;
+    gap: .5rem; flex: 0 0 auto; }
+  .mb-collapse { padding: .18rem .55rem; font-size: .78rem; font-weight: 900;
+    background: #fff; color: #111; border: 2px solid #111; border-radius: 3px;
+    cursor: pointer; }
+  .mb-body { display: flex; flex-direction: column; gap: .35rem; min-height: 0; }
+  .mb-stage h3 { font-size: .82rem; font-weight: 900; margin: 0 0 .3rem; color: #111; }
+  .mb-stage .mb-eq { margin: .3rem 0; font-size: .95rem; }
+  .mb-drawer { border: 1px solid #b5b5b5; border-radius: 3px; background: #fff;
+    padding: .35rem .55rem; font-size: .8rem; }
+  .mb-drawer summary { font-weight: 900; cursor: pointer; color: #111; }
+  .mb-drawer .mb-eq { font-size: .85rem; margin: .3rem 0; }
+  .practice-bar { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap;
+    font-size: .78rem; font-weight: 800; }
+  .practice-bar button { padding: .2rem .5rem; font-weight: 900; background: #fff;
+    color: #111; border: 2px solid #111; border-radius: 3px; cursor: pointer; }
+  .practice-bar button[aria-pressed="true"] { background: #111; color: #fff; }
+  /* Set-and-run controls (Rounds 2-3) live in the valve row. */
+  .auto-ctl { display: grid; grid-template-columns: 1fr 1fr auto auto;
+    gap: .45rem .8rem; align-items: center; }
+  .auto-ctl[hidden], .auto-ctl [hidden] { display: none !important; }
+  .auto-ctl .mb-ctl { grid-template-columns: 74px 1fr 46px; }
+  .auto-btn { padding: .5rem .9rem; font-weight: 900; background: #111;
+    color: #fff; border: 2px solid #111; border-radius: 3px; cursor: pointer; }
+  .auto-btn:disabled { opacity: .45; cursor: default; }
+  .auto-btn.locked { background: #555; border-color: #555; color: #fff;
+    cursor: not-allowed; }
+  .auto-btn.submit { background: #0f5a26; border-color: #0f5a26; }
+  .auto-read { grid-column: 1 / -1; font-size: .85rem; font-weight: 700;
+    color: #222; font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) { .auto-ctl { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) {
+    .work, body:has(#phasePill.running) .work {
+      grid-template-columns: 240px minmax(0, 1fr) 272px; }
+    /* Panel spans both rows; valve row stops at column 3 so the
+       panel gets full work height and never scrolls at 768 tall. */
+    .math-bridge { grid-column: 3; grid-row: 1 / 3; }
+    .valve-row { grid-column: 1 / 3; }
+  }
+  @media (max-width: 1099px) {
+    .math-bridge { grid-column: 1 / -1; max-height: 420px; }
+  }
+  @media (max-width: 760px) {
+    body:has(#phasePill.running) .work { grid-template-columns: 1fr; }
+    #lateNote { font-size: .8rem; line-height: 1.3; }
+  }

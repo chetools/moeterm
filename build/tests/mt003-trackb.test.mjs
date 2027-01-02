@@ -12,7 +12,7 @@ const check = (name, ok, extra = "") => {
 };
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const piHtml = read("pi-tuning.html");
-const tankHtml = read("tank.html");
+const tankHtml = read("tank.html") + read("tank/app.js") + read("tank/early.js");
 const u110Html = read("unit110.html");
 
 // FORK-2: same LIC-101 plant in U100/U110/U200.
