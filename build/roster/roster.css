@@ -1,0 +1,793 @@
+
+  /* Reserve the scrollbar gutter always: projector auto-fit reads
+     the wall width, and a scrollbar appearing/disappearing as the
+     fit crosses the viewport height must not change that width
+     and flip the fitted zoom back and forth. */
+  html { scrollbar-gutter: stable; }
+  main { max-width: 1600px; }
+  /* MT-004: tall-screen (1080p board) chrome compaction — the
+     masthead/main/footer padding was eating ~40px of wall
+     height and holding auto-fit at 55-60% for 30 students. */
+  @media (min-height: 1000px) {
+    .masthead-inner { padding: .55rem 1.5rem .5rem; }
+    main { padding-top: .6rem; }
+    footer { padding-bottom: .6rem; }
+    #boardHeader { margin-bottom: .3rem; }
+    #boardLegend { margin-bottom: .35rem; }
+  }
+  .masthead-inner, footer { max-width: 1600px; }
+  /* Layout stability (2026-12-28): the toolbar is TWO rows by
+     construction, never by accidental wrap. Pills + joining on
+     row 1, projector/export/sign-out/reset on row 2 (the break
+     element). Pill text changes (loading/open/admit-one/offline
+     seconds) used to widen a pill, shove every button right and
+     drop Reset to a second line mid-round — flicker the teacher
+     reads as the page reformatting. Fixed ch slots + tabular
+     numerals make every state the same geometry; verified by
+     verify/layout_stability_check.py. */
+  /* One aligned grid row (2026-12-28 user: two offset rows clumsy).
+     Shared columns/baseline, right edge flush; checker pins it. */
+  .toolbar {
+    display: grid; gap: .5rem .45rem; align-items: stretch;
+    grid-template-columns: auto auto auto auto auto 1fr auto auto auto auto;
+    margin-bottom: .6rem;
+  }
+  .toolbar .toolbar-break { display: none; }
+  .toolbar button { font-size: .88rem; padding: .55rem .55rem; white-space: nowrap; }
+  .toolbar .status-pill { font-size: .8rem; display: flex; align-items: center; justify-content: center; }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .toolbar-break { flex-basis: 100%; height: 0; }
+  #joinStatus, #connStatus {
+    display: inline-block; text-align: center; white-space: nowrap;
+    font-variant-numeric: tabular-nums; overflow: hidden;
+  }
+  /* Longest texts: "Admitting one (1 slot)" / offline with seconds. */
+  #joinStatus { width: 150px; flex: none; }
+  #connStatus { width: 262px; flex: none; }
+  /* The action/notice line reserves one line always: a notice
+     appearing (Reset clicked, joining changed) must not push the
+     tabs and panels down. Longer errors wrap past the reserve —
+     an alert growing is intentional (see PREMORTEM). */
+  #actionError { min-height: 1.5em; }
+  @media (max-width: 1100px) {
+    .toolbar { display: flex; flex-wrap: wrap; }
+    #joinStatus, #connStatus { width: auto; white-space: normal; }
+  }
+  #testBar {
+    display: flex; gap: .8rem; align-items: center; flex-wrap: wrap;
+    border: 2px dashed var(--red); border-radius: 6px;
+    padding: .6rem .9rem; margin-bottom: 1rem; background: #fff5f6;
+  }
+  #testBar[hidden] { display: none; }
+  #testBar .test-tag {
+    background: var(--red); color: var(--white); font-weight: 900;
+    padding: .15rem .55rem; border-radius: 4px; letter-spacing: .06em;
+  }
+  #testBar button { padding: .3rem .7rem; }
+  #testBar button[aria-pressed="true"] {
+    background: var(--ink); border-color: var(--ink); color: var(--white);
+  }
+  .viewbar {
+    display: flex; gap: .5rem; align-items: center; flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .viewtab { font-weight: 700; }
+  .viewtab[aria-selected="true"],
+  .viewtab[aria-selected="true"]:hover:not(:disabled) {
+    background: var(--red); border-color: var(--red); color: var(--white);
+  }
+  .viewbar .board-tools { margin-left: auto; }
+  @media (max-width: 560px) {
+    main { padding: 1rem .75rem; }
+    .panel { padding: 1rem; }
+    .toolbar button { flex: 1 1 42%; }
+  }
+  /* The roll call is a wall too: up to ~40 names must fit
+     the projector at the start of class. */
+  /* 340px floor (the board's floor is the same): the row's dot + two
+     buttons consume ~224px, and below a ~116px name column the meta
+     clamp would cut the reporting state itself, not just the joined
+     time. A grid, like the board: names read left to right in order. */
+  .roster-list {
+    display: grid; gap: .8rem;
+    /* min(340px, 100%): the floor can never exceed the wall itself.
+       At 150% wall zoom the layout space inside the wall shrinks by
+       the zoom factor, and a bare 340px floor would force the single
+       track wider than the wall and spill it. */
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    grid-auto-rows: 88px;
+  }
+  @media (max-width: 420px) { .roster-list { grid-template-columns: 1fr; } }
+  .roster-list .empty { grid-column: 1 / -1; }
+  /* The empty message is the list's only item when it shows, and it
+     is taller than a row at phone widths: its track sizes to it
+     instead of pinning it to 88px and spilling the text. */
+  .roster-list:has(> .empty) { grid-auto-rows: auto; }
+  .roster-row {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .65rem .8rem;
+    background: var(--white); border: 1px solid var(--line);
+    border-radius: 6px;
+    /* Fixed size (with .card below): every wall component is the
+       same height at every column width, so a value change can
+       never resize a card and shove the wall around. The height is
+       the measured worst case (24-character name, longest meta) at
+       the narrowest column; longer content ellipsises inside the
+       box instead of growing it. */
+    height: 88px; overflow: hidden;
+  }
+  .roster-row .who { flex: 1; min-width: 0; }
+  .roster-row .name {
+    font-size: 1.25rem; font-weight: 900; color: var(--ink);
+    line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .roster-row .meta {
+    color: var(--muted); font-size: .88rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 2.5em;
+  }
+  .roster-row button { padding: .35rem .65rem; font-size: .88rem; }
+  /* Inline rename editor (round 14): replaces the native blocking prompt,
+     which blocked the page (and the auto-end timer) for as long as
+     it sat open. The editor is ordinary DOM, so timers keep
+     running while it is open. */
+  .roster-row .rename-editor { display: flex; gap: .35rem; align-items: center;
+    margin-top: .35rem; }
+  .roster-row .rename-editor[hidden] { display: none; }
+  .roster-row .rename-editor input {
+    flex: 1 1 auto; min-width: 8rem; width: 100%;
+    padding: .35rem .5rem; font-size: .95rem;
+    color: var(--ink); background: var(--white);
+    border: 2px solid var(--ink); border-radius: 4px; }
+  .roster-row .rename-editor button { flex: 0 0 auto; white-space: nowrap; }
+  /* Editing row (round 16): name + meta + editor cannot fit the
+     fixed 88px row — the editor was clipped by overflow:hidden and
+     the input squeezed by both row buttons. The editing row spans
+     two grid tracks, grows to its content, and hides the (disabled)
+     Rename button so the input gets a usable width. Console only:
+     projector rows never show buttons or the editor. */
+  .roster-row.editing {
+    grid-row: span 2; height: auto; min-height: 88px; overflow: visible; }
+  .roster-row.editing [data-act="rename"] { display: none; }
+  .presence { width: .8rem; height: .8rem; border-radius: 50%; background: #c9c9c9; flex: 0 0 auto; }
+  .presence.live { background: var(--ok); }
+  /* Row-major order (1, 2, 3 run left to right, then the next row):
+     a grid in DOM order, which multi-column layout cannot do — it
+     fills down each column, scattering the front runners down the
+     left edge and off the bottom of the screen. With every card the
+     same fixed height, the grid loses nothing the columns gave.
+     grid-auto-rows pins the track to the card height. */
+  #grid {
+    display: grid; gap: .8rem;
+    /* 340px floor, not 300: auto-fill otherwise packs an extra,
+       narrower column in at projector widths and the name column
+       shrinks until ordinary names ellipsize. 340 restores the
+       ~378px columns the multi-column layout produced at 1920px.
+       min(340px, 100%) caps the floor at the wall's own width, as
+       on the roll call: under wall zoom the layout space shrinks
+       and a bare floor would spill the track past the wall. */
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    grid-auto-rows: 168px;
+  }
+  @media (max-width: 420px) { #grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--white); border: 1px solid var(--line);
+    border-left: 6px solid var(--line); border-radius: 6px;
+    padding: .7rem .9rem; display: flex; gap: .7rem; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+    /* Fixed size: see .roster-row. 168px fits a 2-line name + tiny
+       code + 30px trace + 2-line detail clamp at the narrowest
+       column (2026-12-28 card hierarchy). */
+    height: 168px; overflow: hidden;
+  }
+  .board-tools {
+    display: flex; gap: .5rem; align-items: center;
+  }
+  .board-tools .lbl { color: var(--muted); font-weight: 700; }
+  .board-tools button { padding: .35rem .7rem; font-size: .95rem; }
+  .board-tools .zoom-level { font-weight: 700; min-width: 3.4rem; text-align: center; }
+  /* Stale = explicit muted colours, never opacity: opacity washed
+     text below readable contrast on the projector. */
+  .card.stale { background: #f0f0f0; border-left-color: #999; }
+  /* Red discipline: cards/ranks are neutral; OVERFLOW alone is red,
+     as a status pill, so it is salient without colouring the wall. */
+  .card.overflow { border-left-color: var(--red); }
+  .status-overflow { display: inline-block; background: var(--red);
+    color: var(--white); font-weight: 900; letter-spacing: .05em;
+    padding: .05rem .45rem; border-radius: 3px; }
+  .card.stale .name, .card.stale .score { color: #555; }
+  .card.stale .meta, .card.stale .code, .card.stale .score small { color: #666; }
+  .card.stale .rank { color: #888; }
+  .card .card-detail { flex: 0 0 auto; font-size: .72rem; font-weight: 700;
+    padding: .1rem .45rem; background: var(--white); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .card .card-detail:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #boardHeader { font-weight: 900; color: var(--ink); font-size: 1.05rem;
+    margin-bottom: .5rem; font-variant-numeric: tabular-nums;
+    min-height: 1.45em; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  /* Reserved, not removed: arming a round must not push the wall
+     down by the header+legend height (layout stability). */
+  #boardHeader[hidden] { display: block; visibility: hidden; }
+  .missing-names { color: var(--maroon); font-weight: 700; font-size: .88rem;
+    flex-basis: 100%; min-height: 1.45em; }
+  .results-table { width: 100%; border-collapse: collapse; margin-top: 1rem;
+    background: var(--white); color: var(--ink-soft); font-size: .92rem; }
+  .results-table th, .results-table td { border: 1px solid var(--line);
+    padding: .35rem .5rem; text-align: right; white-space: nowrap; }
+  .results-table th { background: var(--grey); color: var(--ink); }
+  .results-table td.who, .results-table th.who { text-align: left; }
+  .results-scroll { overflow-x: auto; }
+  .record-flag { font-weight: 900; color: var(--maroon); }
+  .rank { font-size: 1.9rem; font-weight: 900; width: 2.1rem; text-align: center; color: var(--ink-soft); }
+  /* The 120px floor keeps the name/code/meta column viable: without
+     it an extreme score value squeezes the column to zero and the
+     name vanishes instead of the score tail ellipsising. */
+  .card .who { flex: 1; min-width: 120px; }
+  /* Card hierarchy (user, 2026-12-28, from the live Heat 1 board):
+     name and score are the card; the identity code is tiny under
+     the name; the trace is a narrow labelled strip, not a chart. */
+  .card .name {
+    font-size: 1.4rem; font-weight: 900; color: var(--ink); line-height: 1.12;
+  }
+  /* The name wraps (up to 2 lines) instead of ellipsising: an
+     ordinary name is always fully visible; only an extreme name
+     clamps, and then at 2 lines, not "Ba…". line-clamp is
+     supported in Firefox and Chromium (with the -webkit- prefix
+     both engines still accept). */
+  .card .name .nm {
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+    overflow-wrap: anywhere; min-width: 0;
+  }
+  /* Long names shrink a step before they clamp, so a full
+     first+last name still fits 2 lines at the narrowest column. */
+  .card .name.long { font-size: 1.12rem; }
+  .card .name.xlong { font-size: .98rem; }
+  .card .code { color: var(--muted); font-weight: 700; font-size: .63rem;
+    letter-spacing: .08em; line-height: 1.25; min-height: .8rem; }
+  .card .meta {
+    color: #444; font-size: .92rem; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden; min-height: 2.6em;
+    /* A long field name wraps inside the clamp instead of being
+       hard-clipped mid-word at the box edge. */
+    overflow-wrap: anywhere;
+  }
+  /* Narrow trace strip (~190x30) with its legend beside it; the
+     legend wraps under only at the narrowest column. Fixed size:
+     height:auto scaled the sparkline with the column width, which
+     was the largest single source of card-height drift. */
+  .card .trace { display: flex; align-items: center; gap: .45rem;
+    flex-wrap: wrap; margin: .1rem 0; }
+  .card canvas { width: min(190px, 100%); height: 30px; flex: 0 1 auto; }
+  .card .trace-legend { font-size: .63rem; font-weight: 800;
+    color: var(--muted); white-space: nowrap; }
+  .card .trace-legend .pv { color: #333; }
+  .card .trace-legend .sp { color: #e00122; }
+  .card .scorewrap { display: flex; flex-direction: column;
+    align-items: flex-end; gap: .35rem; }
+  /* The bar plot (config.plot "bar") occupies the trend's slot:
+     a value bar over the configured range, ends labelled. */
+  .barplot { width: min(190px, 100%); height: 30px; display: none;
+    flex-direction: column; justify-content: center; gap: 4px; }
+  .barplot .track { height: 14px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .barplot .fill { height: 100%; background: var(--red); }
+  .barplot .ends { display: flex; justify-content: space-between; font-size: .68rem; color: var(--muted); font-weight: 700; }
+  .score {
+    font-size: 1.7rem; font-weight: 900; color: var(--ink); text-align: right;
+    /* Fixed slot: 1000 -> 87 must not widen/narrow the name column
+       and rewrap every card on each report tick. */
+    min-width: 3.9ch; font-variant-numeric: tabular-nums;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .score small { display: block; font-size: .8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  /* Activities tab + Awards view (contract v2). Every foreground /
+     background pair is explicit: a button or pill that renders with
+     an invisible label fails acceptance (TANK-SPEC §1). */
+  .activity-list { display: grid; gap: .8rem; }
+  .activity-row {
+    background: var(--white); color: var(--ink-soft);
+    border: 1px solid var(--line); border-left: 6px solid var(--line);
+    border-radius: 6px; padding: .9rem 1rem;
+  }
+  .activity-row.armed { border-left-color: var(--ok); }
+  .activity-row.running { border-left-color: var(--red); }
+  .activity-head {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) auto;
+    gap: .8rem; align-items: center;
+  }
+  .activity-head > * { min-width: 0; }
+  .activity-unit { font-weight: 900; color: var(--ink); }
+  .activity-title {
+    font-size: 1.1rem; font-weight: 900; color: var(--ink);
+    text-transform: uppercase; line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .activity-sub { color: var(--muted); font-size: .9rem;
+    overflow-wrap: anywhere; }
+  /* Phone width (round 34): the fixed 92px unit column + nowrap
+     state pill + title min-content forced the row to 444px at a
+     390px viewport, pushing Arm off-edge. Stack instead: unit and
+     state pill share the first row, title/subtitle take the full
+     width below, controls wrap beneath — no horizontal scroll. */
+  @media (max-width: 560px) {
+    .activity-row { padding: .8rem; }
+    .activity-head {
+      grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .6rem;
+    }
+    .activity-head > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    .activity-head > .activity-state { grid-column: 2; grid-row: 1; }
+    .activity-controls .spacer { display: none; }
+  }
+  .activity-state {
+    display: inline-block; padding: .25rem .65rem; border-radius: 3px;
+    min-width: 18ch; text-align: center; box-sizing: border-box;
+    font-size: .8rem; font-weight: 900; letter-spacing: .06em;
+    text-transform: uppercase; background: var(--grey); color: var(--muted);
+    border: 1px solid var(--line); white-space: nowrap;
+  }
+  .activity-state.armed { background: #e6f4ea; color: var(--ok); border-color: #b7dfc2; }
+  .activity-state.running { background: #fde8ec; color: var(--maroon); border-color: #f3b8c4; }
+  /* Two rows BY CONSTRUCTION (layout stability, 2026-12-28):
+     row 1 = Round label + round buttons + clock/connected slots,
+     row 2 = Arm/Start/End/Abort/Disarm, row 3 = missing-names
+     reserve. Before, one wrapping flex row: Abort appearing at
+     Start + "Cancel countdown" widening + clock text appearing
+     dropped Disarm to a second line and shifted Arm/Start/End
+     ~120px when the clock text shortened. Every slot below is
+     fixed-width with tabular numerals, Abort is always present
+     (gated, not hidden), and the missing-names line is reserved,
+     so locked/armed/countdown/running/overtime/ended are the
+     same geometry. verify/layout_stability_check.py pins this. */
+  .activity-controls {
+    display: flex; gap: .5rem; flex-wrap: wrap; align-items: center;
+    margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line);
+  }
+  .activity-controls .controls-break { flex-basis: 100%; height: 0; }
+  .activity-controls .heat-btn { flex: 0 0 11.7rem; white-space: nowrap; }
+  .activity-controls .btn-arm { flex: 0 0 5.9rem; }
+  .activity-controls .btn-start { flex: 0 0 10.3rem; }
+  .activity-controls .btn-end { flex: 0 0 12rem; white-space: nowrap; }
+  .activity-controls .btn-abort { flex: 0 0 12.4rem; white-space: nowrap; }
+  .activity-controls .btn-disarm { flex: 0 0 6.1rem; white-space: nowrap; }
+  /* Recovery row (F16): its Disarm label is the long form
+     ("Disarm / clear config"); the 6.1rem ordinary-Disarm slot
+     wrapped it to 3 lines beside the wide Abort button. */
+  #unknownRecovery .btn-disarm {
+    flex: 0 0 min(13.5rem, 100%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .activity-controls .heat-btn, .activity-controls .btn-arm,
+    .activity-controls .btn-start, .activity-controls .btn-end,
+    .activity-controls .btn-abort, .activity-controls .btn-disarm {
+      flex: 1 1 42%;
+    }
+    .activity-controls .controls-break { display: none; }
+  }
+  .activity-controls .lbl {
+    font-size: .8rem; font-weight: 900; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .activity-controls button { padding: .45rem .8rem; background: var(--white); color: var(--ink); }
+  .activity-controls button[aria-pressed="true"] {
+    background: var(--ink); border-color: var(--ink); color: var(--white);
+  }
+  .activity-controls button.primary { background: var(--red); border-color: var(--red); color: var(--white); }
+  .activity-controls .spacer { flex: 1; }
+  /* Unit 110 teacher-only drain drip controls. */
+  .drain-sound-controls label { display: inline-flex; gap: .45rem;
+    align-items: center; font-weight: 700; }
+  /* Slider geometry: valve-slider.css (single source); variables only. */
+  #drainSoundVolume { flex: 0 1 11rem; --thumb-w: 22px;
+    --track-h: 6px; --slider-h: 28px; }
+  /* Live submission counter (U100 R2/R3 tuning rounds, U200
+     stages): fixed slot in the action row so the count appearing
+     never shifts Arm/Start/End (layout stability). */
+  .submitted-count { font-weight: 800; color: var(--ink-soft);
+    display: inline-block; width: 19ch; min-height: 1.45em;
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .activity-controls .stage-btn { flex: 0 1 17rem; white-space: nowrap; }
+  .activity-controls .btn-enable { flex: 0 1 15rem; white-space: nowrap;
+    background: linear-gradient(90deg, #b97d00, #5b4a8a); color: #fff;
+    border: 2px solid #5b4a8a; font-weight: 900; }
+  #piUnleashBtn { background: linear-gradient(90deg, #b97d00, #5b4a8a);
+    border-color: #5b4a8a; color: #fff; }
+  #piEndBtn { background: #e00122; color: #fff; border: 2px solid #8f0016;
+    font-weight: 900; }
+  .connected-count { font-weight: 800; color: var(--ink-soft);
+    display: inline-block; width: 20ch; min-height: 1.45em; text-align: right;
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .connected-count { width: auto; } }
+  #snapshotError {
+    border: 2px solid var(--red); background: #fff5f6; color: var(--maroon);
+    border-radius: 6px; padding: .8rem 1rem; margin-bottom: 1rem; font-weight: 800;
+  }
+  #snapshotError[hidden] { display: none; }
+  #snapshotError button { margin-left: .8rem; background: var(--white); color: var(--ink); }
+  .card { cursor: pointer; }
+  #cardDetail {
+    background: var(--white); color: var(--ink-soft);
+    border: 1px solid var(--line); border-left: 6px solid var(--ink);
+    border-radius: 6px; padding: .9rem 1rem; margin-bottom: 1rem;
+  }
+  #cardDetail[hidden] { display: none; }
+  #cardDetail h3 { margin: 0 0 .4rem; color: var(--ink); }
+  /* Plain-language detail (2026-12-28): every field labelled and
+     explained for high-school readers; score box first. */
+  #cardDetail .scorebox { background: var(--grey); border: 1px solid var(--line);
+    border-radius: 6px; padding: .7rem .9rem; margin-bottom: .8rem;
+    color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+  #cardDetail .scorebox h4 { margin: 0 0 .35rem; color: var(--ink); font-size: 1.05rem; }
+  #cardDetail .scorebox p { margin: .25rem 0; }
+  #cardDetail .scorebox .worked { font-weight: 900; color: var(--ink); }
+  #cardDetail .fields { display: grid; gap: .55rem 1.4rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    margin-bottom: .8rem; }
+  #cardDetail .field .flabel { font-weight: 800; color: var(--ink); }
+  #cardDetail .field .fvalue { font-weight: 900; color: var(--ink);
+    font-variant-numeric: tabular-nums; }
+  #cardDetail .field .fexplain { display: block; color: var(--muted);
+    font-size: .88rem; line-height: 1.35; }
+  #cardDetail button { background: var(--white); color: var(--ink); padding: .3rem .7rem; }
+  /* Awards selector (2026-12-28 redesign): ONE slim toolbar row —
+     latest-per-round chips + History dropdown left, replay/export
+     right — plus one caption line. Never one giant button per
+     record (11 records = 11 full-width rows was the bug). */
+  .awards-tools { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
+  .awards-tools button { background: var(--white); color: var(--ink); padding: .32rem .65rem; white-space: nowrap; }
+  .awards-tools button[aria-pressed="true"] {
+    background: var(--ink); border-color: var(--ink); color: var(--white);
+  }
+  .awards-tools .awards-chip { border-radius: 999px; font-weight: 800; }
+  .awards-tools .awards-sep { color: var(--muted); font-weight: 800; }
+  .awards-tools .awards-history {
+    padding: .32rem .4rem; max-width: 11rem; background: var(--white);
+    color: var(--ink); border: 1px solid var(--line); border-radius: 4px;
+    font: inherit; font-weight: 700;
+  }
+  .awards-tools .spacer { flex: 1; }
+  .awards-tools .awards-caption {
+    flex-basis: 100%; color: var(--muted); font-weight: 700;
+    font-size: .92rem; line-height: 1.3;
+  }
+  /* Fixed slots: pending-export label / gated Replay must not
+     shove neighbours sideways (layout stability). */
+  .awards-tools .awards-export-btn { flex: 0 0 15.5rem; }
+  .awards-tools .awards-csv-btn { flex: 0 0 7.5rem; }
+  .awards-tools .awards-replay-btn { flex: 0 0 8.5rem; }
+  .awards-tools .awards-import-btn { flex: 0 0 10rem; }
+  @media (max-width: 760px) {
+    .awards-tools .awards-export-btn { flex: 1 1 100%; }
+  }
+  /* MT-003/MT-005 zero-blocking-dialog Undo strip: in-flow slot
+     under the toolbar; non-blocking (timers/Firebase keep
+     running), no backdrop, no inert background, no focus steal.
+     Actions execute immediately and offer in-place Undo here;
+     pending/staged actions offer Cancel here instead. */
+  /* MT-005: Undo is a slim inline strip docked in the toolbar flow
+     (its DOM slot sits directly under .toolbar, above the viewbar):
+     in-flow, <= 40 px tall, no fixed positioning, no centering, no
+     backdrop, zero overlap with the Live Board grid or controls. */
+  #undoBar { position: static; width: 100%; box-sizing: border-box;
+    max-height: 40px; margin: .35rem 0 0;
+    background: var(--white); color: var(--ink);
+    border: 1px solid var(--ink); border-top: 3px solid var(--red);
+    border-radius: 4px; padding: .3rem .6rem;
+    display: flex; gap: .6rem; align-items: center; flex-wrap: nowrap;
+    overflow: hidden; }
+  #undoBar[hidden] { display: none; }
+  #undoBarMsg { flex: 1 1 auto; min-width: 0; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+    font-size: .88rem; }
+  #undoBar .undo-actions { display: flex; gap: .45rem; flex: 0 0 auto; }
+  #undoBar .undo-actions button { padding: .22rem .65rem; font-size: .85rem; }
+  /* Persistent active unit/stage header chip (P2-4): always in
+     the viewbar, so the active unit is named on every tab. */
+  .active-unit-chip { font-weight: 900; color: var(--ink);
+    background: var(--grey); border: 1px solid var(--line);
+    border-radius: 999px; padding: .3rem .8rem; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  .active-unit-chip.live { background: #fde8ec; color: var(--maroon);
+    border-color: #f3b8c4; }
+  #replayPlay { flex: 0 0 6.5rem; }
+  #replayClock { display: inline-block; width: 9ch; text-align: right;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .replay-speed { flex: 0 0 4.2rem; }
+  .awards-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1rem; }
+  @media (max-width: 760px) { .awards-grid { grid-template-columns: 1fr; } }
+  .winner-card {
+    background: var(--white); color: var(--ink-soft);
+    border: 1px solid var(--line); border-top: 6px solid var(--red-dark);
+    border-radius: 6px; padding: 1.1rem;
+  }
+  .winner-card .kicker, .award-card .kicker {
+    font-size: .78rem; font-weight: 900; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .winner-card .kicker { color: var(--maroon); }
+  .winner-name {
+    font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 900; color: var(--ink);
+    text-transform: uppercase; line-height: 1.05; margin: .3rem 0;
+    overflow-wrap: anywhere;
+  }
+  .winner-meta { font-weight: 800; color: var(--muted); }
+  .top-list { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .7rem; display: grid; gap: .45rem; }
+  .top-list .row { display: flex; justify-content: space-between; gap: 1rem; color: var(--ink-soft); }
+  .top-list .row .who { overflow-wrap: anywhere; }
+  .award-cards { display: grid; gap: .7rem; align-content: start; }
+  .award-card {
+    background: var(--white); color: var(--ink-soft);
+    border: 1px solid var(--line); border-radius: 6px; padding: .8rem 1rem;
+  }
+  .award-name {
+    font-size: 1.45rem; font-weight: 900; color: var(--ink);
+    text-transform: uppercase; line-height: 1.1; margin: .15rem 0;
+    overflow-wrap: anywhere;
+  }
+  .award-value { font-weight: 700; color: var(--muted); }
+  /* Separate banner elements: leftover-round and pre-existing-results
+     warnings must never overwrite each other. */
+  .console-banner {
+    border: 2px solid var(--ink); background: #fff8e6; color: var(--ink-soft);
+    border-radius: 6px; padding: .8rem 1rem; margin-bottom: 1rem; font-weight: 800;
+  }
+  .console-banner[hidden] { display: none; }
+  .console-banner button { margin-left: .8rem; background: var(--white); color: var(--ink); }
+  #pendingBanner, #pendingBannerAwards {
+    border: 2px solid var(--red); background: #fff5f6; color: var(--maroon);
+    border-radius: 6px; padding: .6rem 1rem; margin-bottom: .8rem; font-weight: 900;
+  }
+  /* Overtime/pending is routine round state, not a surprise alert:
+     reserve its one-line box so the wall/awards do not jump when
+     the clock runs out. */
+  #pendingBanner[hidden], #pendingBannerAwards[hidden] {
+    display: block; visibility: hidden; height: 2.85rem;
+    box-sizing: border-box; overflow: hidden; }
+  /* MT-004: on the Live Board the hidden pending reserve was a
+     ~59px blank band above the grid that also shrank the
+     auto-fit zoom. Collapse it there; when a pending notice
+     appears the board refits (autoFitZoom on render). Awards
+     keeps its reserve (results table scrolls by design). */
+  #pendingBanner[hidden] { display: none; }
+  .clickable { cursor: pointer; }
+  .clickable:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .detail-btn { font-size: .8rem; font-weight: 700; padding: .15rem .5rem;
+    margin-left: .5rem; background: var(--white); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .detail-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #awardDetail {
+    background: var(--white); color: var(--ink-soft);
+    border: 1px solid var(--line); border-left: 6px solid var(--ink);
+    border-radius: 6px; padding: .9rem 1rem; margin-bottom: 1rem;
+  }
+  #awardDetail[hidden] { display: none; }
+  #awardDetail h3 { margin: 0 0 .4rem; color: var(--ink); }
+  #awardDetail .fields { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+  #awardDetail button { background: var(--white); color: var(--ink); padding: .3rem .7rem; }
+  #replayPanel { background: var(--white); color: var(--ink);
+    border: 1px solid var(--line); border-left: 6px solid #e00122;
+    border-radius: 6px; padding: .9rem 1rem; margin-bottom: 1rem; }
+  #replayPanel[hidden] { display: none; }
+  .replay-head { display: flex; gap: 1rem; align-items: start;
+    justify-content: space-between; }
+  #replayPanel h3 { margin: 0 0 .5rem; }
+  #replayClose { background: var(--white); color: var(--ink);
+    padding: .35rem .8rem; font-weight: 800; flex: none; }
+  #replayMsg { margin-bottom: .6rem; }
+  #replayPreview { display: grid; gap: .35rem; margin-bottom: .6rem; }
+  #replayPreview[hidden] { display: none; }
+  .replay-preview-row { display: flex; gap: .8rem; align-items: center;
+    flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px;
+    padding: .45rem .7rem; font-weight: 700; }
+  .replay-preview-row .grow { flex: 1 1 auto; min-width: 0; }
+  .replay-preview-row button { background: var(--white); color: var(--ink);
+    padding: .3rem .8rem; font-weight: 800; flex: none; }
+  .replay-preview-row button[disabled] { color: var(--muted);
+    cursor: not-allowed; }
+  #replayMsg:empty { display: none; }
+  .replay-round-row { display: flex; gap: .5rem; align-items: center;
+    flex-wrap: wrap; margin-bottom: .6rem; font-weight: 800; }
+  .replay-round-row[hidden], #replayPicker[hidden],
+  #replayStage[hidden] { display: none; }
+  #replayPicker { border: 1px solid var(--line); border-radius: 6px;
+    padding: .6rem .8rem; margin-bottom: .7rem; }
+  .replay-quick { display: flex; gap: .5rem; align-items: center;
+    flex-wrap: wrap; margin-bottom: .5rem; }
+  .replay-quick button { background: var(--white); color: var(--ink);
+    padding: .3rem .7rem; font-weight: 800; }
+  .replay-quick .replay-cap-note { color: var(--muted); font-weight: 700; }
+  #replayStudentList { display: grid; gap: .25rem .9rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+    max-height: 126px; overflow-y: auto; padding-right: .3rem; }
+  .replay-student { display: flex; gap: .45rem; align-items: center;
+    padding: .22rem .35rem; border-radius: 4px; cursor: pointer;
+    font-size: .92rem; font-variant-numeric: tabular-nums; }
+  .replay-student:hover { background: #f2f2f2; }
+  .replay-student input { width: 18px; height: 18px; flex: none;
+    accent-color: var(--ink); }
+  .replay-student input:focus-visible,
+  #replayPanel button:focus-visible, #replayRound:focus-visible,
+  #replayScrub:focus-visible { outline: 3px solid var(--ink);
+    outline-offset: 2px; }
+  .replay-student .dot { width: 12px; height: 12px; border-radius: 50%;
+    flex: none; border: 2px solid #fff; box-shadow: 0 0 0 1px #999;
+    visibility: hidden; }
+  .replay-student.selected .dot { visibility: visible; }
+  .replay-student .who { font-weight: 800; white-space: nowrap; flex: 1;
+    overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .replay-student .meta { color: var(--muted); font-weight: 700;
+    font-size: .86rem; white-space: nowrap; margin-left: auto; flex: none; }
+  .replay-student.no-trace { color: var(--muted); cursor: not-allowed; }
+  .replay-student.no-trace .who { font-weight: 700; }
+  #replayCanvas { width: 100%; height: 260px; display: block;
+    background: #fff; border: 1px solid var(--line); }
+  #replayLegend { display: flex; gap: .5rem; flex-wrap: wrap;
+    margin-top: .55rem; }
+  .replay-chip { display: flex; gap: .45rem; align-items: center;
+    border: 1px solid var(--line); border-left: 7px solid #333;
+    border-radius: 4px; padding: .28rem .6rem; font-weight: 800;
+    font-variant-numeric: tabular-nums; background: #fff; }
+  .replay-chip .chip-state { color: var(--muted); font-weight: 700; }
+  .replay-controls { display: flex; gap: .6rem; align-items: center;
+    flex-wrap: wrap; margin-top: .6rem; }
+  .replay-controls button { background: var(--white); color: var(--ink);
+    padding: .35rem .8rem; font-weight: 800; }
+  .replay-controls button[aria-pressed="true"] {
+    background: var(--ink); color: var(--white); }
+  .replay-readouts { display: flex; gap: 1.2rem; flex-wrap: wrap;
+    font-weight: 800; margin-top: .5rem; font-variant-numeric: tabular-nums; }
+  #replayValves { display: grid; gap: .35rem; margin-top: .6rem; }
+  .replay-valve-row { display: grid; gap: .6rem; align-items: center;
+    grid-template-columns: minmax(90px, 150px) 1fr minmax(150px, auto);
+    font-variant-numeric: tabular-nums; }
+  .replay-valve-row .vname { font-weight: 800; overflow-wrap: anywhere; }
+  .replay-valve-row .vnums { color: var(--muted); font-weight: 700;
+    white-space: nowrap; }
+  /* Replay bars + scrub slider geometry: valve-slider.css. */
+  .replay-valve-row .mt-bar { --bar-h: 18px; }
+  #replayScrub { flex: 1 1 260px; --thumb-w: 22px; --track-h: 6px; --slider-h: 28px;
+    --fill: #333; --fill-dark: #333; --thumb-border: 2px;
+    --track-bg: #bbb; --track-line: #bbb; }
+
+  .heat-clock { font-weight: 900; color: var(--ink);
+    font-variant-numeric: tabular-nums; display: inline-block;
+    /* "Starting in 0:05" is the longest form; empty and
+       "0:02 / 1:15" occupy the same slot. */
+    width: 17ch; min-height: 1.45em; text-align: right; white-space: nowrap; }
+  @media (max-width: 760px) { .heat-clock { width: auto; } }
+  #boardLegend { font-weight: 800; color: var(--muted); margin-bottom: .6rem;
+    min-height: 1.45em; }
+  #boardLegend[hidden] { display: block; visibility: hidden; }
+  #boardLegend .pv { color: #333; }
+  #boardLegend .sp { color: #e00122; }
+  /* Projector mode (?projector=1, confined wall machine) and
+     Projector view (body.wall, in-session toggle on the teacher's
+     own laptop): the wall only. No toolbar (hence
+     no Reset/danger controls) and no Activities tab; Roll Call,
+     Live Board, and Awards show (round 7: roll call on the wall at
+     class start). Read-only: no rename/delete on roll call, no
+     auto-end, snapshot, void, or export from this window (enforced
+     in JS, not just hidden). */
+  /* F09: confined projector is wall framing only — no Teacher
+     console / Sign out buttons on the wall. In-session wall view
+     keeps its Teacher console return button. */
+  body.wall #teacherConsoleBtn { display: inline-block; }
+  body.projector #projectorSignOut,
+  body.projector #teacherConsoleBtn { display: none; }
+  body.projector .toolbar, body.projector #testBar, body.projector .console-banner,
+  body.projector #tabActivities, body.projector footer,
+  body.wall .toolbar, body.wall #testBar, body.wall .console-banner,
+  body.wall #tabActivities, body.wall footer { display: none; }
+  body.projector #actionError, body.wall #actionError { display: none; }
+  body.projector .roster-row button,
+  body.wall .roster-row button { display: none; }
+  /* Identity codes are re-admission verification (round 35):
+     never on the wall, where anyone could read another
+     student's code and present it as their own. */
+  body.projector .card .code,
+  body.wall .card .code { display: none; }
+  /* Code row hidden on the wall must not collapse the name/trace
+     gap: a flat-at-max sparkline then sits on the name baseline. */
+  body.projector .card .trace,
+  body.wall .card .trace { margin-top: .55rem; }
+  #login { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; }
+  #login label { display: flex; flex: 1 1 220px; flex-direction: column;
+    gap: .3rem; font-weight: 800; color: var(--ink); }
+  #login input { width: 100%; box-sizing: border-box; }
+  /* Projector names get wider tracks and may wrap: roll-call and
+     board names are the wall's primary content, so truncation is
+     the last resort there, not the default at 340px columns. */
+  body.projector .roster-list, body.projector #grid,
+  body.wall .roster-list, body.wall #grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  }
+  body.projector .roster-row .name,
+  body.wall .roster-row .name {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  body.projector .card .who,
+  body.wall .card .who { min-width: 190px; }
+  body.projector .card .name,
+  body.wall .card .name { font-size: 1.3rem; }
+  body.projector .card .name .nm,
+  body.wall .card .name .nm {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow-wrap: anywhere;
+  }
+  body.projector .score,
+  body.wall .score { font-size: 1.45rem; }
+  /* Projector Awards fit (round 50): a 30-student standings list
+     in one column is ~1270px tall — even the 40% zoom floor left
+     the tail below a 768px wall. Two columns halve it so the
+     measured auto-fit (below) can land the whole card on screen
+     at a legible zoom. Heat-awards top-5 stays one column. */
+  body.projector .standings-card .top-list,
+  body.wall .standings-card .top-list {
+    grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+  body.projector .standings-card .top-list .row,
+  body.wall .standings-card .top-list .row {
+    font-size: 1.02rem; align-items: baseline; }
+  body.projector .standings-card .detail-btn,
+  body.wall .standings-card .detail-btn {
+    font-size: .72rem; padding: .05rem .4rem; }
+  /* Console load watchdog reload (round 23): explicit fg/bg pair
+     and a real target, like the hub's join reload button. */
+  .console-reload {
+    margin-top: .8rem; min-height: 44px; padding: .5rem 1rem;
+    background: var(--white); color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 4px; font-weight: 800;
+  }
+  .console-reload[hidden] { display: none; }
+  #status { color: var(--muted); margin-top: .8rem; font-weight: 700; }
+  .empty { color: var(--muted); padding: .8rem 0; }
+  /* Disabled buttons must LOOK disabled (round 12): the local
+     button styles above (.activity-controls button, aria-pressed,
+     .primary, selected viewtab, test bar) outrank moeterm.css's
+     button:disabled, so a disabled Start/Arm/heat button rendered
+     identical to an enabled one. Restated here at matching
+     specificity, last in the sheet: flat grey ground, muted but
+     readable label (#3d3d3d on #e8e8e8 = 8.9:1, never an opacity
+     wash toward invisible), dashed border, not-allowed cursor. */
+  button:disabled, button.gate-disabled,
+  button.primary:disabled, button.primary.gate-disabled,
+  button.danger:disabled, button.danger.gate-disabled,
+  .viewtab:disabled, .viewtab.gate-disabled,
+  .viewtab[aria-selected="true"]:disabled,
+  #testBar button:disabled, #testBar button.gate-disabled,
+  #testBar button[aria-pressed="true"]:disabled,
+  .activity-controls button:disabled,
+  .activity-controls button.gate-disabled,
+  .activity-controls button[aria-pressed="true"]:disabled,
+  .activity-controls button[aria-pressed="true"].gate-disabled,
+  .activity-controls button.primary:disabled,
+  .activity-controls button.primary.gate-disabled,
+  .awards-tools button:disabled, .awards-tools button.gate-disabled,
+  .awards-tools button[aria-pressed="true"]:disabled,
+  .board-tools button:disabled, .board-tools button.gate-disabled,
+  .roster-row button:disabled, .roster-row button.gate-disabled,
+  #snapshotError button:disabled, #snapshotError button.gate-disabled,
+  .console-banner button:disabled, .console-banner button.gate-disabled,
+  #cardDetail button:disabled, #awardDetail button:disabled {
+    background: #e8e8e8; color: #3d3d3d;
+    border: 2px dashed #9a9a9a; cursor: not-allowed; opacity: 1;
+  }
+  button:disabled:hover, button.gate-disabled:hover,
+  .activity-controls button:disabled:hover,
+  .activity-controls button.gate-disabled:hover,
+  .awards-tools button:disabled:hover,
+  .awards-tools button.gate-disabled:hover {
+    background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
+  }
+  #piPanel .activity-controls{flex-wrap:wrap;align-items:center;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .submitted-count{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .stage-btn{flex:0 1 auto;white-space:nowrap;font-size:.78rem;padding:.3rem .45rem;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
+  #piPanel .submitted-count{width:auto;flex:0 0 auto;}
+  @media (max-width:1320px){#piPanel .stage-btn{font-size:.7rem;padding:.25rem .3rem;}
+   #piPanel .btn-enable{font-size:.74rem;padding:.25rem .4rem;}
+   #piPanel .submitted-count{font-size:.8rem;}}
+.phase-badge { display: inline-flex; align-items: center; height: 24px; min-width: 92px; justify-content: center; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
