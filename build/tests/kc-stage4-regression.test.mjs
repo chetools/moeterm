@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 
 const tank = readFileSync(new URL("../tank.html", import.meta.url), "utf8");
-const roster = readFileSync(new URL("../roster.html", import.meta.url), "utf8");
+const roster = readFileSync(new URL("../roster.html", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster-app.js", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster-early.js", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster.css", import.meta.url), "utf8"); // MT-011 split
 
 let pass = 0, fail = 0;
 const check = (name, cond, evidence = "") => {

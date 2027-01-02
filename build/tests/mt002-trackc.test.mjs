@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const roster = readFileSync(join(here, "..", "roster.html"), "utf8");
+const roster = readFileSync(join(here, "..", "roster.html"), "utf8") + readFileSync(join(here, "..", "roster", "roster-app.js"), "utf8") + readFileSync(join(here, "..", "roster", "roster-early.js"), "utf8") + readFileSync(join(here, "..", "roster", "roster.css"), "utf8"); // MT-011 split: roster code moved to build/roster/*
 const hub = readFileSync(join(here, "..", "index.html"), "utf8");
 const projector = readFileSync(join(here, "..", "..", "projector.html"), "utf8");
 

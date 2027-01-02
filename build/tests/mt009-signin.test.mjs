@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
-const roster = readFileSync(join(here, "..", "roster.html"), "utf8");
+const roster = readFileSync(join(here, "..", "roster.html"), "utf8") + readFileSync(join(here, "..", "roster", "roster-app.js"), "utf8") + readFileSync(join(here, "..", "roster", "roster-early.js"), "utf8") + readFileSync(join(here, "..", "roster", "roster.css"), "utf8"); // MT-011 split: roster code moved to build/roster/*
 let fails = 0;
 const ok = (name, cond) => { console.log((cond ? "PASS " : "FAIL ") + name); if (!cond) fails++; };
 ok("loginBtn is type=submit", /<button[^>]*type="submit"[^>]*id="loginBtn"/.test(roster) || /<button[^>]*id="loginBtn"[^>]*type="submit"/.test(roster));

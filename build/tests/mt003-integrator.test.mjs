@@ -37,7 +37,7 @@ ok("step-test record/auto plant+wall labels",
   st.tests.every((x) => x.recordFromS === 75 && x.timeoutS === 90 &&
     x.recordFromWallS === 25 && x.timeoutWallS === 30));
 
-const roster = readFileSync(new URL("../roster.html", import.meta.url), "utf8");
+const roster = readFileSync(new URL("../roster.html", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster-app.js", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster-early.js", import.meta.url), "utf8") + readFileSync(new URL("../roster/roster.css", import.meta.url), "utf8"); // MT-011 split
 ok("roster helpers heatTimeScale/heatWallDuration/plant elapsed",
   /function heatTimeScale\(/.test(roster) &&
   /function heatWallDuration\(/.test(roster) &&
