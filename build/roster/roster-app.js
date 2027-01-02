@@ -5,13 +5,13 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
 import { getDatabase, ref, onChildAdded, onChildChanged, onChildRemoved,
          onValue, get, update }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-import { firebaseApp, projectorApp, normalizeName, validName, cleanName } from "./firebase-reporter.js";
-import { DEFAULT_ROOM } from "./firebase-config.js";
+import { firebaseApp, projectorApp, normalizeName, validName, cleanName } from "../firebase-reporter.js";
+import { DEFAULT_ROOM } from "../firebase-config.js";
 // PI core loaded defensively (audit M3): a partial deploy must not
 // kill the whole console; the PI panel disables itself on failure.
 const PI_PHASES = ["experiment", "submit", "reveal", "rematch"];
 let piCore = null;
-try { piCore = await import("./pi-tuning-core.js"); } catch { piCore = null; }
+try { piCore = await import("../pi-tuning-core.js"); } catch { piCore = null; }
 const piTransitionLegal = piCore?.piTransitionLegal ?? (() => false);
 const evaluateTuning = piCore?.evaluateTuning ?? (() => null);
 const rankSubmissions = piCore?.rankSubmissions ??
@@ -2493,7 +2493,7 @@ const isLiveRound = (id) =>
 // that says so, never to a dead console.
 async function loadRegistry() {
   try {
-    const mod = await import("./activities.js");
+    const mod = await import("../activities.js");
     const list = Array.isArray(mod.ACTIVITIES) ? mod.ACTIVITIES : [];
     if (typeof mod.boardConfigFor === "function") boardConfigForFn = mod.boardConfigFor;
     registry = list.filter((a) => a && typeof a.id === "string" && a.id)
@@ -2552,22 +2552,22 @@ async function loadRegistry() {
   // core is the authority on the SP schedule; if it cannot load,
   // buildSnapshot falls back to a conservative final-segment floor.
   try {
-    const core = await import("./tank-core.js");
+    const core = await import("../tank-core.js");
     if (typeof core.lateEntryCharge === "function") {
       lateChargeFn = core.lateEntryCharge;
     }
     if (typeof core.uSteady === "function") uSteadyFn = core.uSteady;
   } catch { lateChargeFn = null; uSteadyFn = null; }
   try {
-    const core110 = await import("./unit110-core.js");
+    const core110 = await import("../unit110-core.js");
     if (typeof core110.lateEntryCharge === "function")
       lateCharge110Fn = core110.lateEntryCharge;
     if (typeof core110.validEvents === "function")
       validEvents110Fn = core110.validEvents;
   } catch { lateCharge110Fn = null; }
-  try { blendCore = await import("./unit210-core.js"); }
+  try { blendCore = await import("../unit210-core.js"); }
   catch { blendCore = null; }
-  try { distCore = await import("./unit300-core.js"); }
+  try { distCore = await import("../unit300-core.js"); }
   catch { distCore = null; }
   buildActivityRows();
   scanMetricLatch();  // recovery-window timing needs registry targets
@@ -3249,7 +3249,7 @@ async function initDrainSoundControls() {
   }
   const statusEl = document.getElementById("drainSoundStatus");
   try {
-    const mod = await import("./drain-sound.js");
+    const mod = await import("../drain-sound.js");
     drainPlayer = mod.createDrainSoundPlayer({
       storage: localStorage,
       onStatus: (msg) => {
