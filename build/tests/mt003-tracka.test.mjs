@@ -14,7 +14,7 @@ import * as U210 from "../unit210-core.js";
 import * as U300 from "../unit300-core.js";
 
 const html210 = readFileSync(new URL("../unit210.html", import.meta.url), "utf8");
-const html300 = readFileSync(new URL("../unit300.html", import.meta.url), "utf8");
+const html300 = readFileSync(new URL("../unit300.html", import.meta.url), "utf8") + readFileSync(new URL("../unit300/app.js", import.meta.url), "utf8") + readFileSync(new URL("../unit300/unit300.css", import.meta.url), "utf8");
 const core300 = readFileSync(new URL("../unit300-core.js", import.meta.url), "utf8");
 
 test("U210 wall duration <= 45 s from exported constants", () => {
