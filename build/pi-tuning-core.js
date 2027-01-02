@@ -16,7 +16,7 @@ export const AUTOTUNE = Object.freeze({ kc: 1.9, tauI: 9 });
 // submittable floor, pump scale 3.0): Kc 1.9 / tauI 9, ~1911.
 export const TAU_I_FLOOR = 3;
 export function submitGate(best, phase) {
-  if (!["experiment", "submit", "reveal", "rematch"].includes(phase))
+  if (!["experiment", "submit", "reveal", "Retry Round"].includes(phase))
     return { ok: false, reason: "not_live" };
   if (!best) return { ok: false, reason: "no_best" };
   if (best.ti < TAU_I_FLOOR) return { ok: false, reason: "taui_floor" };
@@ -38,14 +38,14 @@ export const ACTUATOR_LAG_TAU = 0.55;  // s each
 // Legal roundState transitions for the experiment competition.
 // Existing heat states (armed/countdown/running) are NOT part of this
 // table and keep their v2 transitions; pi-tuning never enters them.
-export const PI_PHASES = ["experiment", "submit", "reveal", "rematch"];
+export const PI_PHASES = ["experiment", "submit", "reveal", "Retry Round"];
 export const PI_TRANSITIONS = Object.freeze({
   locked:     ["experiment"],
   ended:      ["experiment", "locked"],
   experiment: ["submit", "locked"],   // close window / abort
   submit:     ["reveal", "experiment", "locked"], // close / reopen (teacher mistake) / abort
-  reveal:     ["rematch", "locked", "ended"],
-  rematch:    ["ended", "locked"],
+  reveal:     ["Retry Round", "locked", "ended"],
+  Retry Round:    ["ended", "locked"],
 });
 export const piTransitionLegal = (from, to) =>
   Array.isArray(PI_TRANSITIONS[from]) && PI_TRANSITIONS[from].includes(to);
@@ -53,12 +53,12 @@ export const piTransitionLegal = (from, to) =>
 // ---- Instructor-armable stages (7-step interactive, Track C) ----
 // Room contract (Wave 0, frozen): rooms/<room>/config flat scalars
 // activeActivity="pi-tuning", heat = stage 1-4, roundState =
-// experiment/submit/reveal/rematch, competitorKc/competitorTauI =
+// experiment/submit/reveal/Retry Round, competitorKc/competitorTauI =
 // room #1 student's submitted tuning, competitorName = that
 // student's display name, finalBoss = boolean instructor trigger
 // for Act 2. No D1/rules change. A config without a valid heat is
 // NOT an armed room stage: the page falls back to solo practice
-// (local stage selection + local Final Boss button), so the
+// (local stage selection + local Final Round button), so the
 // console must always write heat 1-4 when arming a room.
 export const U200_STAGES = Object.freeze([
   Object.freeze({ stage: 1, id: "p-only", mode: "p",
@@ -73,8 +73,8 @@ export const U200_STAGES = Object.freeze([
     label: "Stage 3 · IMC Starter + Fine-Tune",
     knobs: Object.freeze(["kc", "tauI"]), simHorizonS: 90,
     softWindowS: 90, submittable: true }),
-  Object.freeze({ stage: 4, id: "showdown", mode: "showdown",
-    label: "Stage 4 · Showdown",
+  Object.freeze({ stage: 4, id: "Final Round", mode: "Final Round",
+    label: "Stage 4 · Final Round",
     knobs: Object.freeze([]), simHorizonS: 90,
     softWindowS: 90, submittable: false }),
 ]);
@@ -82,9 +82,9 @@ export const U200_STAGES = Object.freeze([
 // Pure stage-lock decision from a room config (or null/garbage).
 // locked=true only for an armed room stage; then the student is
 // pinned to exactly that stage (no skip to IMC/MPC, no local
-// Final Boss). Act 2 / MPC is visible only when the instructor
+// Final Round). Act 2 / MPC is visible only when the instructor
 // has written finalBoss === true (strict boolean, never truthy
-// strings). Solo callers pass their local stage/unleash instead.
+// strings). Solo callers pass their local stage/start instead.
 export function u200StageGate(cfg, local = {}) {
   const heat = cfg && cfg.activeActivity === "pi-tuning"
     ? Number(cfg.heat) : NaN;
@@ -102,7 +102,7 @@ export function u200StageGate(cfg, local = {}) {
     mpcVisible: act === 2,
     canSelectStage: !locked,
     canUnleashLocally: !locked && stage === 4 && !finalBoss,
-    view: stage === 4 ? "showdown" : "experiment",
+    view: stage === 4 ? "Final Round" : "experiment",
   });
 }
 
@@ -166,12 +166,12 @@ export const PI_TESTS = Object.freeze([
     spSchedule: Object.freeze([[0, 60]]),
     distSchedule: Object.freeze([[0, 1], [14, 0.62], [48, 1], [68, 1.25]]) }),
 ]);
-// Rematch (unseen, teacher-armed): same two-move shape as the
+// Retry Round (unseen, teacher-armed): same two-move shape as the
 // practised tests — SP up then down, drain moves after — so the
-// rematch is not easier than what students practised on. The
+// Retry Round is not easier than what students practised on. The
 // autotune benchmark on it is recomputed, never hard-coded stale.
-export const PI_REMATCH = Object.freeze({ id: "rematch",
-  label: "Rematch: SP 55% → 75% at 10 s, down to 63% at 52 s; " +
+export const PI_REMATCH = Object.freeze({ id: "Retry Round",
+  label: "Retry Round: SP 55% → 75% at 10 s, down to 63% at 52 s; " +
     "drain ×0.8 at 30 s, back to normal at 62 s, ×1.15 at 76 s",
   sp0: 55, sp1: 75, stepAt: 10, distAt: 30, dist: 0.8, duration: 90,
   spSchedule: Object.freeze([[0, 55], [10, 75], [52, 63]]),
@@ -300,7 +300,7 @@ function simulatePiInternal(test, kc, tauI) {
   return { rows, iae, score: scoreFromIae(iae, overflowAt), peak, overflowAt };
 }
 
-// ---- Fair S-curve MPC (Reveal "Watch MPC" + Rematch benchmark) ----
+// ---- Fair S-curve MPC (Reveal "Watch MPC" + Retry Round benchmark) ----
 // 100% fair, zero peeking, same plant as PI:
 //  * The controller sees only the CURRENT setpoint (held flat over
 //    the prediction horizon) and the measured level/stem. It never
@@ -519,7 +519,7 @@ export function findUltimateGain() {
   return { ku: null, tailAmp: 0, offset: null };
 }
 
-// 3-Act Final Boss showdown on the identical lagged plant/tests:
+// 3-Act Final Round Final Round on the identical lagged plant/tests:
 // best student tuning vs Autotuned PI vs fair MPC, combined over
 // both PI_TESTS. Same simulatePiTest/simulateMpcTest, same
 // scoring — parity is by construction, pinned by tests.

@@ -2575,7 +2575,6 @@ let blendCore = null;         // unit210-core module, if loadable
 let distCore = null;          // unit300-core module, if loadable
 const practiceRerun = new Map(); // activity id -> bool (teacher choice)
 let lateCharge110Fn = null;
-let validEvents110Fn = null;  // unit110-core validEvents, if loadable
 let drainPlayer = null;       // Unit 110 teacher-only drip player
 let drainSyncKey = null;      // round the drip scheduler serves
 let uSteadyFn = null;         // tank-core uSteady, if loadable (r14)
@@ -3638,7 +3637,6 @@ async function loadRegistry() {
     if (typeof core.uSteady === "function") uSteadyFn = core.uSteady;
   } catch { lateChargeFn = null; uSteadyFn = null; }
   try {
-    const core110 = await import("./unit110-core.js");
     if (typeof core110.lateEntryCharge === "function")
       lateCharge110Fn = core110.lateEntryCharge;
     if (typeof core110.validEvents === "function")

@@ -3,7 +3,6 @@
 // late-entry consistency + single recovery metric (P2-7),
 // why+what run-end feedback in U100/U110/U200.
 import { readFileSync } from "node:fs";
-import * as u110 from "../unit110-core.js";
 import * as tank from "../tank-core.js";
 import * as pi from "../pi-tuning-core.js";
 let pass = 0, fail = 0;
@@ -13,7 +12,6 @@ const check = (name, ok, extra = "") => {
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const piHtml = read("pi-tuning.html") + read("pi-tuning/app.js") + read("pi-tuning/early.js") + read("pi-tuning/test.js") + read("pi-tuning/pi-tuning.css") + read("pi-tuning/work.css");
 const tankHtml = read("tank.html") + read("tank/app.js") + read("tank/early.js");
-const u110Html = read("unit110.html");
 
 // FORK-2: same LIC-101 plant in U100/U110/U200.
 check("plant coefficients identical 30/5.86",

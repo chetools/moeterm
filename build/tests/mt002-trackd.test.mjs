@@ -1,11 +1,9 @@
 // MT-002 Track D ratchet pins (U100 tank / U110 / U200 pi-tuning).
 // Each check fails on the pre-fix base and passes after the fix.
 import { readFileSync } from "node:fs";
-import { SCORE_CHARGE, TRAVEL_CHARGE } from "../unit110-core.js";
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : (fail++, console.log("FAIL", name)); };
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
-const tank = read("tank.html"), u110 = read("unit110.html"), pi = read("pi-tuning.html");
 
 // 1. U110 score formula text interpolates the core constants
 //    (was hardcoded 3.5 in rulesText and 1.7 in standby vs 4.5).

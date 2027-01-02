@@ -1,4 +1,4 @@
-// MoeTerm Unit 110 — teacher-only drain drip sound.
+// MoeTerm Unit 100 R3 — teacher-only drain drip sound.
 //
 // One timbre only: qubodup "Slow Single Water Drop Splash"
 // (Freesound 792932, CC0), trimmed to impact and normalised as
@@ -12,7 +12,7 @@
 //
 // Drips are phase-anchored: impact times are the deterministic
 // schedule from round t=0 (impact, then +60/rate(k at that
-// impact), exactly unit110-core nextDrainImpact), never
+// impact), exactly unit100-core nextDrainImpact), never
 // "wake time + interval", so timer jitter cannot accumulate
 // phase drift and a mid-round join lands on the same phase as
 // everyone else with no catch-up burst. The scheduler wakes a
@@ -48,7 +48,7 @@ export function drainKAt(events, elapsedSec) {
   return k;
 }
 
-// Reference drain flow q_ref(t), mirroring unit110-core qRefAt:
+// Reference drain flow q_ref(t), mirroring unit100-core qRefAt:
 // drain outflow at the 60% reference level, proportional to
 // k(t). Drip rate/volume are driven from q_ref (k recovered as
 // q_ref / Q_REF_BASE) so the teacher audio and the student
@@ -62,7 +62,7 @@ export const drainSoundParamsForQRef = (qRef) =>
 
 // Next drip impact (round-elapsed seconds) strictly after
 // afterElapsedSec, on the deterministic phase schedule anchored
-// at t=0 — identical arithmetic to unit110-core nextDrainImpact
+// at t=0 — identical arithmetic to unit100-core nextDrainImpact
 // (rates are pinned equal by test), duplicated so this module
 // stays loadable without the core. Recomputing from t=0 on
 // every call is what makes the phase immune to wake jitter.

@@ -9,7 +9,7 @@ import { firebaseApp, projectorApp, normalizeName, validName, cleanName } from "
 import { DEFAULT_ROOM } from "../firebase-config.js";
 // PI core loaded defensively (audit M3): a partial deploy must not
 // kill the whole console; the PI panel disables itself on failure.
-const PI_PHASES = ["experiment", "submit", "reveal", "rematch"];
+const PI_PHASES = ["experiment", "submit", "reveal", "Retry Round"];
 let piCore = null;
 try { piCore = await import("../pi-tuning-core.js"); } catch { piCore = null; }
 const piTransitionLegal = piCore?.piTransitionLegal ?? (() => false);
@@ -1493,7 +1493,6 @@ let blendCore = null;         // unit210-core module, if loadable
 let distCore = null;          // unit300-core module, if loadable
 const practiceRerun = new Map(); // activity id -> bool (teacher choice)
 let lateCharge110Fn = null;
-let validEvents110Fn = null;  // unit110-core validEvents, if loadable
 let drainPlayer = null;       // Unit 110 teacher-only drip player
 let drainSyncKey = null;      // round the drip scheduler serves
 let uSteadyFn = null;         // tank-core uSteady, if loadable (r14)
@@ -2559,7 +2558,6 @@ async function loadRegistry() {
     if (typeof core.uSteady === "function") uSteadyFn = core.uSteady;
   } catch { lateChargeFn = null; uSteadyFn = null; }
   try {
-    const core110 = await import("../unit110-core.js");
     if (typeof core110.lateEntryCharge === "function")
       lateCharge110Fn = core110.lateEntryCharge;
     if (typeof core110.validEvents === "function")
@@ -3074,7 +3072,7 @@ function unknownRoundIn(cfg, st) {
   if (!a) return { id, heat: cfg.heat, why: "unknown activity" };
   // F02: PI Tuning has heats[] empty by design; config.heat is
   // the instructor stage 1-4 (legacy competitions ran heat 0).
-  // Its ENDED config (End/abort from reveal/rematch) is a known,
+  // Its ENDED config (End/abort from reveal/Retry Round) is a known,
   // cleanly-finished state, not an unknown round — otherwise the
   // RECOVERY row blocked arming the next unit (200 -> 210) until a
   // manual Disarm. A pi-tuning config in any other non-PI state
@@ -3175,7 +3173,7 @@ function syncArmedBanner() {
   else if (rs === "ended") phase = "ENDED";
   else if (rs === "armed" || rs === "countdown") phase = label ? "ARMED: " + label : "ARMED";
   else if (config && (config.disturbanceActive === true || (Array.isArray(config.disturbances) && config.disturbances.some((d) => d && d.active === true)))) phase = "DISTURBANCE";
-  else if (rs === "running" || rs === "submit" || rs === "reveal" || rs === "rematch") phase = "SYNCED";
+  else if (rs === "running" || rs === "submit" || rs === "reveal" || rs === "Retry Round") phase = "SYNCED";
   if (badge.dataset.sig === phase) return;
   badge.dataset.sig = phase;
   badge.textContent = phase;
@@ -3677,7 +3675,7 @@ async function freshConfigAfterDialog(action, captured) {
 
 
 // ---- Unit 200 experiment competition (contract §14) ----
-// Phases experiment -> submit -> reveal -> rematch -> ended, with
+// Phases experiment -> submit -> reveal -> Retry Round -> ended, with
 // abort to locked from any phase. Every transition is guarded by a
 // config re-read (configStillMatches) and the core transition table;
 // illegal transitions write nothing. Ranking/reveal scores are
@@ -3767,7 +3765,7 @@ function updatePiPanel() {
   // Reveal reconstruction after reload: from the recorded snapshot,
   // never live rows (audit B1/M2).
   const revealEl = document.getElementById("piReveal");
-  if (revealEl && mine && ["reveal", "rematch"].includes(st) &&
+  if (revealEl && mine && ["reveal", "Retry Round"].includes(st) &&
       !revealEl.textContent && config.roundId &&
       resultsRecords.has(config.roundId)) {
     const rec = resultsRecords.get(config.roundId);
@@ -3815,7 +3813,7 @@ function updatePiPanel() {
             : "Close the experiment when the class is ready to submit."),
         submit: `Submissions open — ${ranked.length} valid submitted. Resubmission allowed until you close.`,
         reveal: "Submissions closed and snapshotted. Arm Stage 4 Comparison Run to race the top student.",
-        rematch: `Second Run armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
+        Retry Round: `Second Run armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
       }[st];
     if (compInfo) compInfo.textContent = stage !== 4
       ? (config.competitorName
@@ -3861,7 +3859,7 @@ function updatePiPanel() {
       : stage === 1 ? "Stage 1 · Lagged P-Only — find Ku, record it, no score race."
       : stage === 2 ? "Stage 2 · Lagged Manual PI — tune K_c and τ_I, then submit."
       : stage === 3 ? "Stage 3 · IMC Starter — load model-based values, fine-tune."
-      : stage === 4 && st === "rematch"
+      : stage === 4 && st === "Retry Round"
         ? "Second Run — retuning locally against the competitor tuning."
       : stage === 4 && config.finalBoss === true
         ? "Stage 4 Act 2 — Watch MPC: MPC Benchmark enabled vs top student vs autotune."
@@ -3871,7 +3869,7 @@ function updatePiPanel() {
     see.textContent = "Students currently see: " + label;
   }
   // UX-016: subtitle never stale under the stage badge.
-  if (status && mine && st === "rematch")
+  if (status && mine && st === "Retry Round")
     status.textContent = "Stage 4 · Second Run armed — competitor " +
       `K_c ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
       "sent to student laptops.";
@@ -3894,7 +3892,7 @@ function piStageGateReason(n) {
       `${config.activeActivity || "another activity"} is ${st} — ` +
       `end, abort, or disarm it first.`;
   if (mine && PI_PHASES.includes(st)) {
-    if (n < 4 && ["reveal", "rematch"].includes(st))
+    if (n < 4 && ["reveal", "Retry Round"].includes(st))
       return `Arm Stage ${n} NOT applied: this competition is ` +
         `already revealed — End it, then arm Stage ${n} fresh.`;
     if (n === 4 && st === "experiment" &&
@@ -3911,7 +3909,7 @@ function piUnleashGateReason() {
   if (config.activeActivity !== "pi-tuning" || +config.heat !== 4)
     return "Enable NOT applied: arm Stage 4 · Comparison Run first — " +
       "the MPC Benchmark only enters in Stage 4.";
-  if (!["reveal", "rematch"].includes(st))
+  if (!["reveal", "Retry Round"].includes(st))
     return `Enable NOT applied: Stage 4 is in ${st}, not the ` +
       `Comparison Run reveal.`;
   if (config.finalBoss === true)
@@ -4058,7 +4056,7 @@ const piRematch = () => withConsoleAction("Arm second run", async () => {
   try {
     const { ranked } = rankSubmissions(piSubmissionRows());
     const top = ranked[0];
-    await piTransition("rematch", { heat: 4,
+    await piTransition("Retry Round", { heat: 4,
       competitorKc: kc, competitorTauI: tauI,
       competitorName: top && +top.kc === kc && +top.tauI === tauI
         ? top.name : null,
@@ -4070,7 +4068,7 @@ const piRematch = () => withConsoleAction("Arm second run", async () => {
 const piEnd = () => withConsoleAction("End PI competition", async () => {
   const st = roundState();
   if (!PI_PHASES.includes(st)) return;
-  const to = ["reveal", "rematch"].includes(st) ? "ended" : "locked";
+  const to = ["reveal", "Retry Round"].includes(st) ? "ended" : "locked";
   if (to === "locked" && config.roundId &&
       resultsRecords.has(config.roundId)) {
     showActionError(localRefusal(
@@ -4110,7 +4108,7 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
   if (PROJECTOR || pendingSnapshot) return;
   if (n === 4 && config.activeActivity === "pi-tuning" &&
       +config.heat === 4 &&
-      ["reveal", "rematch"].includes(roundState())) {
+      ["reveal", "Retry Round"].includes(roundState())) {
     showActionNotice(config.finalBoss === true
       ? "Stage 4 Comparison Run already armed — Act 2 MPC Benchmark stays enabled."
       : "Stage 4 Comparison Run already armed — nothing changed.");
@@ -4195,7 +4193,7 @@ const piUnleash = () => withConsoleAction("Enable MPC Benchmark", async () => {
     if (!await configStillMatches("Enable MPC Benchmark", (freshCfg) =>
         freshCfg.activeActivity === "pi-tuning" &&
         +freshCfg.heat === 4 &&
-        ["reveal", "rematch"].includes(freshState(freshCfg)) &&
+        ["reveal", "Retry Round"].includes(freshState(freshCfg)) &&
         freshCfg.finalBoss !== true &&
         (freshCfg.roundId || null) === captured.roundId)) return;
     await writeConfig({ finalBoss: true });
@@ -4217,7 +4215,7 @@ document.getElementById("piEndBtn").onclick = piEnd;
 // production and in ?test=N preview counts other than 1): lets
 // Playwright arm teacher stages 0-5 deterministically against the
 // local fake room, with no Firebase login or database write.
-// Stage 0 = locked/standby, 1-4 = piArmStage, 5 = rematch config.
+// Stage 0 = locked/standby, 1-4 = piArmStage, 5 = Retry Round config.
 if (params.get("test") === "1") {
   window.__piArmStage = async (n) => {
     n = +n;
@@ -4230,8 +4228,8 @@ if (params.get("test") === "1") {
       await piArmStage(n);
     } else if (n === 5) {
       await writeConfig({ activeActivity: "pi-tuning", heat: 4,
-        roundState: "rematch",
-        roundId: config.roundId || "test-u200-rematch",
+        roundState: "Retry Round",
+        roundId: config.roundId || "test-u200-Retry Round",
         competitorKc: Number(document.getElementById("piCompKc").value) || 3,
         competitorTauI: Number(document.getElementById("piCompTauI").value) || 8,
         competitorName: config.competitorName || null,
@@ -9534,19 +9532,19 @@ function listen() {
       if (newest) {
         awardsSelection = newest.roundId;
         const piPending = newest.activity === "pi-tuning" &&
-          !["reveal", "rematch", "ended"].includes(roundState());
+          !["reveal", "Retry Round", "ended"].includes(roundState());
         // Round 35: a late results delivery (projector offline at
         // Heat 1's end, reconnecting after Heat 2 armed/started)
         // must not pull the wall off the live heat onto last
         // heat's Awards. The config listener already returns the
         // wall to the Live Board on Arm/Start; this guard stops
-        // the results listener undoing that. PI reveal/rematch
+        // the results listener undoing that. PI reveal/Retry Round
         // results still switch (piPending above).
         const st = roundState();
         const heatLive = ["armed", "countdown", "running"].includes(st) ||
           (PI_PHASES.includes(st) &&
             !(newest.activity === "pi-tuning" &&
-              ["reveal", "rematch"].includes(st)));
+              ["reveal", "Retry Round"].includes(st)));
         if (wallView() && !piPending && !heatLive) {
           projectorAwardsPending = null;
           consoleView = "awards"; applyView();
@@ -10466,7 +10464,7 @@ function syncTestRound() {
       // experiment window), so the counter/Stage 4 rehearsal
       // shows a realistic X/N before submissions close.
       const sub = i % 7 !== 6 &&
-        (["submit","reveal","rematch"].includes(config.roundState) ||
+        (["submit","reveal","Retry Round"].includes(config.roundState) ||
          (config.roundState === "experiment" && +config.heat >= 2));
       s.data = { ...s.data, heat: 0, kc, tauI,
         submitted: sub,

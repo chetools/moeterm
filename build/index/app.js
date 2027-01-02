@@ -196,7 +196,7 @@ function activityState(activity) {
   if (active && (state === "armed" || state === "countdown")) return "ready";
   if (active && state === "running") return "running";
   // PI experiment phases (contract §14): live activity, openable.
-  if (active && ["experiment","submit","reveal","rematch"].includes(state))
+  if (active && ["experiment","submit","reveal","Retry Round"].includes(state))
     return "running";
   if (active && state === "ended" &&
       (roundConfig.endKind === "voided" ||
@@ -978,7 +978,7 @@ function maybeNavigate() {
   if (!identity) return;
   const state = roundConfig.roundState;
   // PI experiment phases pull the class in once per arm, same guard.
-  if (!["armed","countdown","running","experiment","submit","reveal","rematch"]
+  if (!["armed","countdown","running","experiment","submit","reveal","Retry Round"]
       .includes(state)) return;
   const activity = ACTIVITIES.find((a) => a && a.id === roundConfig.activeActivity);
   if (!activity || !activity.page) return;

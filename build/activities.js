@@ -91,62 +91,12 @@ export const ACTIVITIES = [
     },
     awardMetrics: ["settleTime", "overshoot", "valveTravel", "peakLevel", "recoveryPeak", "finalError"],
   },
-  {
-    id: "disturbance-rejection",
-    unit: 110,
-    title: "Disturbance Rejection",
-    subtitle: "Hold 60% while the drain changes · R1 Measured Drain 45s → R2 Unmeasured Drain 45s · Overflow ends that student's round",
-    page: "unit110.html",
-    available: true,
-    // SP fixed 60; target = closing SP. finalStepT = nominal last
-    // disturbance (actual +-2 s jittered instant travels in
-    // config); finalK drives the Smoothest holding gate. Score:
-    // 1000 - 4.5*softIAE - 0.20*travel (45 s 3-plateau rounds,
-    // 2026-12-30; must match unit110-core SCORE/TRAVEL_CHARGE —
-    // unit110.test.mjs pins heats/events/charges to the core).
-    // settleSlack stays 6 s of recovery-window slack after the
-    // nominal final disturbance.
-    scoreCharge: 4.5, travelCharge: 0.20, settleSlack: 6,
-    heats: [
-      { heat: 1, label: "Round 1 · Measured Drain 45s (amber HV-102)",
-        shortLabel: "R1 · Measured Drain 45s",
-        target: 60, peakTarget: 60, finalStepT: 28, peakStepT: 28,
-        duration: 45, h0: 60, finalK: 0.72, measured: true,
-        events: [[12, 1.30], [28, 0.72]],
-        schedule: "hold 60% · drain surge ~12 s, then low drain ~28 s (amber HV-102 names it)" },
-      { heat: 2, label: "Round 2 · Unmeasured Drain 45s — listen to the drips",
-        shortLabel: "R2 · Unmeasured Drain 45s",
-        target: 60, peakTarget: 60, finalStepT: 28, peakStepT: 28,
-        duration: 45, h0: 60, finalK: 0.68, measured: false,
-        events: [[12, 1.32], [28, 0.68]],
-        schedule: "hold 60% · drain surge ~12 s, then low drain ~28 s (listen to the drips, watch them fall)" },
-    ],
-    board: {
-      sortBy: "rank", sortDir: "desc", plot: "dual",
-      sparkKey: "pv", sparkKey2: "sp",
-      fields: ["status", "level", "sp", "softIae"],
-      labels: {
-        rank: "Rank", status: "Status", level: "Level", sp: "SP",
-        softIae: "Error area", iae: "Raw error area",
-        score: "Score", valve: "Valve (actual)", valveCmd: "Valve (commanded)",
-        overshoot: "Overshoot", settleTime: "Recovery time",
-        valveTravel: "Valve travel", peakLevel: "Peak level",
-        finalError: "Final error (PV-SP)", survived: "Survived",
-      },
-      units: { level: "%", sp: "%", iae: "%·s", softIae: "%·s", valve: "%", valveCmd: "%",
-        overshoot: "%", settleTime: "s", finalError: "%",
-        valveTravel: "%", peakLevel: "%", survived: "s" },
-      precisions: { rank: "0", level: "2", sp: "0", iae: "2", softIae: "2",
-        score: "2", valve: "1", valveCmd: "1", settleTime: "2", overshoot: "2",
-        valveTravel: "2", peakLevel: "2", finalError: "2", survived: "2" },
-    },
-    awardMetrics: ["settleTime", "overshoot", "valveTravel", "peakLevel", "finalError"],
-  },
+  
   {
     id: "pi-tuning",
     unit: 200,
     title: "PI Controller Tuning",
-    subtitle: "Stage 1 Lagged P-Only → Stage 2 Manual PI → Stage 3 IMC Fine-Tune → Stage 4 Showdown · submit your best K_c + \u03c4_I, then the instructor unleashes the Final Boss: MPC",
+    subtitle: "Stage 1 Lagged P-Only → Stage 2 Manual PI → Stage 3 IMC Fine-Tune → Stage 4 Final Round · submit your best K_c + \u03c4_I, then the instructor unleashes the Final Round: MPC",
     // Student page built (pi-tuning.html); heats[] empty: the two
     // EVALUATION tests live under experiment.tests, not timed heats.
     // UNLOCKED 2026-12-28 (v3.3.0, user go after finish+audit;
@@ -160,20 +110,20 @@ export const ACTIVITIES = [
       tests: PI_TESTS.map((t, i) => ({
         id: t.id, label: `Test ${i + 1} · ${t.label}`,
         duration: t.duration })),
-      phases: ["experiment", "submit", "reveal", "rematch"],
+      phases: ["experiment", "submit", "reveal", "Retry Round"],
       // 4 instructor-armable stages (7-step interactive,
       // 2026-12-30): ids/labels mirror pi-tuning-core U200_STAGES
       // exactly. Console arms a stage by writing heat = stage
       // 1-4 + roundState (experiment/submit Stages 1-3, reveal
       // Stage 4) + finalBoss=false; MPC stays locked until the
-      // instructor's explicit "Unleash Final Boss: MPC" button
+      // instructor's explicit "Start Final Round: MPC" button
       // in Stage 4 writes finalBoss=true.
-      stages: ["p-only", "manual-pi", "imc-fine-tune", "showdown"],
+      stages: ["p-only", "manual-pi", "imc-fine-tune", "Final Round"],
       stageLabels: ["Stage 1 · Lagged P-Only (find Ku)",
         "Stage 2 · Lagged Manual PI",
         "Stage 3 · IMC Starter + Fine-Tune",
-        "Stage 4 · Showdown"],
-      finalBoss: "instructor-unleash-stage4",
+        "Stage 4 · Final Round"],
+      finalBoss: "instructor-start-stage4",
       kcRange: [0, KC_MAX], tauIRange: [TAUI_MIN, TAUI_MAX],
       autotune: { kc: AUTOTUNE.kc, tauI: AUTOTUNE.tauI },
       combinedScoreMax: 2000,

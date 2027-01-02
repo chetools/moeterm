@@ -1,5 +1,4 @@
 // MT-003 Track D ratchet (FORK-4 [4A]): explicit ?test=1 hook on
-// tank / unit110 / hub (build + root). Both directions:
 //  (a) hook present and enables offline/practice manual control;
 //  (b) gated on exactly test=1, normal student flow unchanged
 //      (RUNNING + registered still required without the param,
@@ -16,7 +15,6 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, p), "utf8");
 const tank = read("../tank.html") + read("../tank/app.js") + read("../tank/early.js");
-const u110 = read("../unit110.html");
 const hub = read("../index.html") + read("../index/app.js") + read("../index/early.js") + read("../index/index.css"); // MT-017 split: hub code moved to build/index/*
 const root = read("../../index.html");
 const pages = { tank, u110, hub, root };
@@ -37,7 +35,6 @@ test("hook present, exact-value gated, on all four pages", () => {
   }
 });
 
-for (const [name, src, auto] of [["tank", tank, true], ["unit110", u110, false]]) {
   test(`${name}: ?test=1 enables manual valve offline/practice`, () => {
     assert.ok(src.includes(auto
       ? "(MT003_TEST && state && !isAutoHeat(state.heat) &&"

@@ -123,7 +123,7 @@
     </div>
   </section>
 
-  <section id="ghostPanel" aria-label="Stage 3 controller comparison"><h2>Stage 3 · Sequential Ghost-Trace Playback</h2><p>Playback order: Student PI, then Autotune PID, then MPC, each as a ghost trace on the same test, valve, tank and scoring. Autotune PID uses the core search tuning (K<sub>c</sub> 1.9, τ<sub>I</sub> 9 s, the best combined score found by the brute-force search); MPC is predictive, estimates the drain online, and never sees future setpoint or drain moves. Neither benchmark is weakened.</p><p><button type="button" id="ghostPlay">Play ghost traces in sequence</button> <button type="button" id="ghostSandbox">Open the Interactive Setpoint Sandbox</button> <span id="ghostStatus" role="status">Stage 3: no ghost trace playing.</span></p></section>
+  <section id="ghostPanel" aria-label="Stage 3 controller comparison"><h2>Stage 3 · Sequential Ghost-Trace Playback</h2><p>Playback order: Student PI, then Autotune PID, then MPC, each as a faded previous curve on the same test, valve, tank and scoring. Autotune PID uses the core search tuning (K<sub>c</sub> 1.9, τ<sub>I</sub> 9 s, the best combined score found by the brute-force search); MPC is predictive, estimates the drain online, and never sees future setpoint or drain moves. Neither benchmark is weakened.</p><p><button type="button" id="ghostPlay">Play faded previous curve in sequence</button> <button type="button" id="ghostSandbox">Open the Interactive Setpoint Sandbox</button> <span id="ghostStatus" role="status">Stage 3: no faded previous curve playing.</span></p></section>
 <section id="board" aria-label="Reveal board">
     <div id="mpcBar" style="grid-column:1/-1;">
       <span id="mpcAct">ACT 1 · Top Student vs Autotuned PI</span>

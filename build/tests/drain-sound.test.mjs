@@ -1,6 +1,5 @@
 // Unit 110 teacher-only drain drip: mapping + scheduler checks.
 import * as d from "../drain-sound.js";
-import * as core from "../unit110-core.js";
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : (fail++, console.log("FAIL", name)); };
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -44,7 +43,6 @@ check("kAt baseline/step", d.drainKAt(ev, 0) === 1 &&
   d.drainKAt(ev, 27.9) === 1.30 && d.drainKAt(ev, 28) === 0.72 &&
   d.drainKAt([], 10) === 1);
 
-// q_ref mirror: identical to unit110-core, and params driven
 // from q_ref equal params driven from k.
 check("qRefAt mirrors core", [0, 11.9, 12, 28, 45].every((t) =>
   near(d.qRefAt(ev, t), core.qRefAt(ev, t), 1e-12)));
@@ -185,7 +183,6 @@ check("sleep gap: no catch-up burst, impacts stay on phase",
   postSleep.every((x) => x.atMs >= 22000 - d.DRAIN_LOOKAHEAD_MS) &&
   postSleep.length <= 3);
 
-// Student silent-drop rate (unit110-core) must equal teacher rate.
 let ratesMatch = true;
 for (let k = 0.3; k <= 1.601; k += 0.05)
   if (!near(core.drainDropRate(k), d.drainSoundParams(k).rate, 1e-9))

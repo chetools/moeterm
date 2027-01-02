@@ -379,7 +379,6 @@
   border:2px solid #d5d5d5;cursor:default;font-weight:700;}
   #phaseNav button[aria-current="true"]{background:#e00122;color:#fff;
   border:2px solid #b8011c;font-weight:900;}
-/* Version stamp footer: same placement/style as tank.html/unit110.html,
    hidden while a timed heat is running so the trend keeps its height. */
   .tank-footer{flex:0 0 auto;text-align:right;padding:0 .9rem .15rem;line-height:1;}
   body:has(#phasePill.running) .tank-footer{display:none;}
