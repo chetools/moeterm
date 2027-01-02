@@ -650,9 +650,6 @@ canvas.trend{height:12dvh;min-height:96px}
    award-late line = ~3.3 wall-s). */
 var DUR=130, DT=0.05, STEP_T=10, REV_T=68, EXTRA_T=98, SCORE_A=3.2, BAND=0.5;
 var TIME_SCALE=3, WALL_DUR=DUR/TIME_SCALE;
-var STEP_RECORD_T=75, STEP_AUTO_T=90;
-var STEP_RECORD_WALL=STEP_RECORD_T/TIME_SCALE;
-var STEP_AUTO_WALL=STEP_AUTO_T/TIME_SCALE;
 var R0=35, S0=38, TT0=76, TB0=104;
 var K=[[-0.20,0.18],[-0.15,0.22]];
 var TAU=[[12,18],[22,14]], THETA=[[2,5],[7,3]];
@@ -894,68 +891,6 @@ function recoveryMetric(g){
   var r=Math.max((g.purPeakLoad-95)/5,(35-g.purMinLoad)/5,
     (g.purPeakTop-79)/3,(101-g.purMinBot)/3,(g.purPeakBot-109)/3);
   return Math.min(1,Math.max(0,r));
-}
-/* ---- Step-test activity core (spec S3) ---- */
-function makeStepTest(valve){ /* valve 0 reflux, 1 steam */
-  var p=makePlant();
-  return{valve:valve,plant:p,t:0,started:false,recorded:false,
-    base:[TT0,TB0],final:null,hist:[{t:0,top:TT0,bot:TB0}],
-    deltaU:20,settled:false};
-}
-function stepStepTest(st,dt){
-  dt=dt||DT;
-  if(st.recorded)return st;
-  var dem=[R0,S0];
-  if(st.started)dem[st.valve]+=20;
-  st.plant.dem=dem;
-  stepPlant(st.plant,dt);
-  st.t+=dt;
-  st.hist.push({t:st.t,top:st.plant.top,bot:st.plant.bot});
-  if(st.hist.length>4000)st.hist.splice(0,1000);
-  st.settled=stepTestSettled(st);
-  if(st.started&&st.t>=STEP_AUTO_T-1e-9)recordStepTest(st);
-  return st;
-}
-function avgWindow(st,seconds){
-  var t1=st.t,t0=t1-seconds,top=0,bot=0,n=0;
-  for(var i=st.hist.length-1;i>=0;i--){
-    var h=st.hist[i];
-    if(h.t<t0-1e-9)break;
-    top+=h.top;bot+=h.bot;n++;
-  }
-  if(!n)return[st.plant.top,st.plant.bot];
-  return[top/n,bot/n];
-}
-function stepTestSettled(st){
-  if(!st.started||st.t<10)return false;
-  var past=null;
-  for(var i=st.hist.length-1;i>=0;i--){
-    if(st.hist[i].t<=st.t-10+1e-9){past=st.hist[i];break;}
-  }
-  if(!past)return false;
-  var dtv=st.t-past.t;
-  return Math.abs((st.plant.top-past.top)/dtv)<0.008&&
-         Math.abs((st.plant.bot-past.bot)/dtv)<0.008;
-}
-function recordStepTest(st){
-  if(st.recorded)return st;
-  st.final=avgWindow(st,5);
-  st.recorded=true;st.recordT=st.t;
-  return st;
-}
-/* Validate entered gains for one test column against captured data.
-   Returns {ok, errors:[...], expected:[gTop,gBot]}. */
-function checkColumn(st,entered){
-  var expected=[(st.final[0]-st.base[0])/20,(st.final[1]-st.base[1])/20];
-  var signs=st.valve===0?[-1,-1]:[1,1];
-  var errors=[];
-  for(var i=0;i<2;i++){
-    var v=entered[i];
-    if(v===null||v===undefined||isNaN(v)){errors.push({row:i,kind:"blank"});continue;}
-    if(v*signs[i]<=0){errors.push({row:i,kind:"sign"});continue;}
-    if(Math.abs(v-expected[i])>0.01)errors.push({row:i,kind:"mismatch"}); /* 2027-01-01: 0.03->0.01 so a shared true matrix fails an early (50 s) record; honest 2dp arithmetic from 2dp captured temps errs <=0.006 */
-  }
-  return{ok:errors.length===0,errors:errors,expected:expected};
 }
 function matrixError(m){ /* relative Frobenius vs true (Closest Matrix) */
   var num=0,den=0;
@@ -1227,208 +1162,6 @@ function bindTuning(){
   });
 }
 
-/* ---- Step-test UI ---- */
-function newStepState(){
-  return{test:0,st:makeStepTest(0),phase:"ready",
-    columns:[null,null],captured:[null,null],retests:[0,0],entered:[null,null]};
-}
-function buildStepControls(){
-  var ss=stepState||(stepState=newStepState());
-  $("ctlTitle").textContent="Step test — valves and worksheet";
-  $("ctlMode").textContent=ss.phase==="complete"?"MATRIX COMPLETE":
-    "TEST "+(ss.test+1)+" OF 2 · "+(ss.test===0?"REFLUX":"STEAM")+" +20";
-  var grid=$("ctlGrid");
-  grid.innerHTML="<div class='ws-grid' style='grid-column:1/-1'>"+
-    "<div class='ws-block' id='stepValves'></div>"+
-    "<div class='ws-block' id='worksheetBlock'></div></div>";
-  renderStepValves();renderWorksheet();applyStepControlState();
-  $("ctlNote").innerHTML="<span class='eq'>Gain = ΔT ÷ 20.</span>"+
-   "<span>Baseline and final temperatures are captured by the system (5 plant-second averages). Sliders lock during each test; the other valve is held.</span>";
-}
-function recordReady(st){
-  /* MT-002 gate, MT-003 compressed: at 45 plant-s the temperatures
-     are still moving enough that the measured gain cannot pass the
-     0.01 check against the settled gain; unlock only once settled
-     or at STEP_RECORD_T=75 plant-s = 25 wall-s (auto-record at
-     STEP_AUTO_T=90 plant-s = 30 wall-s). Same plant-time gate as
-     before compression, so gate gains are unchanged. */
-  return !!st&&(st.settled||st.t>=STEP_RECORD_T);
-}
-function applyStepControlState(){
-  /* Worksheet rebuilds lose disabled state; re-apply after every render.
-     Step buttons live only while the activity is running for this tab. */
-  var live=controlsLive();
-  document.querySelectorAll("#worksheetBlock button,#worksheetBlock input")
-    .forEach(function(el){el.disabled=!live;});
-  var rec=$("recordBtn");
-  if(rec&&live&&!recordReady(stepState.st))rec.disabled=true;
-}
-function renderStepValves(){
-  var ss=stepState,st=ss.st,p=st.plant;
-  var names=[["Reflux FV-301","cold",0],["Steam FV-302","hot",1]];
-  var h="<div class='ws-title'>Valves — "+(ss.phase==="running"?"locked during test":"thumb demand · solid stem · hatched gap")+"</div>";
-  names.forEach(function(n){
-    var dem=p.dem[n[2]],stem=p.stem[n[2]];
-    h+="<div class='ctl-head'><span class='name "+n[1]+"'>"+n[0]+"</span>"+
-      "<span class='cval "+n[1]+"'>OP "+fmt(stem,0)+"%</span></div>"+
-      "<div class='ctl-row'><button class='step-btn' disabled aria-label='"+n[0]+" down (locked)'>−</button>"+
-      stemWrap(n[1],"<input type='range' class='"+n[1]+" valve' min='0' max='100' step='0.1' value='"+clamp(dem,0,100)+"' disabled aria-label='"+n[0]+" demand (locked)' aria-valuetext='demand "+fmt(dem,0)+" percent, stem "+fmt(stem,0)+" percent'>",
-        "--cmd:"+clamp(dem,0,100)+";--stem:"+clamp(stem,0,100))+
-      "<button class='step-btn' disabled aria-label='"+n[0]+" up (locked)'>+</button></div>";
-  });
-  $("stepValves").innerHTML=h;
-}
-function gainInput(id,label,val){
-  return "<input id='"+id+"' inputmode='decimal' autocomplete='off' "+
-   "aria-label='"+label+"' value='"+(val===null||val===undefined?"":val)+"' placeholder='gain'>";
-}
-function renderWorksheet(){
-  var ss=stepState,st=ss.st,el=$("worksheetBlock");if(!el)return;
-  var valveName=ss.test===0?"reflux":"steam";
-  var h="<div class='ws-title'>Your worksheet — 2×2 gain table (°C per valve %)</div>";
-  if(ss.phase==="ready"){
-    h+="<table class='ws'><tr><th></th><th>Reflux</th><th>Steam</th></tr>"+
-     "<tr><th>Top</th><td>"+(ss.columns[0]?fmt(ss.columns[0][0],2):"—")+"</td><td>—</td></tr>"+
-     "<tr><th>Bottom</th><td>"+(ss.columns[0]?fmt(ss.columns[0][1],2):"—")+"</td><td>—</td></tr></table>"+
-     "<p style='font-weight:700;margin:.4rem 0'>Baseline captured: top <b>"+fmt(st.base[0],2)+" °C</b> · bottom <b>"+fmt(st.base[1],2)+" °C</b> at reflux 35% / steam 38%.</p>"+
-     "<div class='ws-actions'><button class='primary' id='stepBtn'>Step "+valveName+" +20 ("+(ss.test===0?"35 → 55%":"38 → 58%")+")</button></div>";
-  }else if(ss.phase==="running"){
-    var rec=recordReady(st);
-    h+="<p style='font-weight:700;margin:.2rem 0'>Test running: <b>"+fmt(st.t,0)+" plant-s</b> ("+fmt(st.t/TIME_SCALE,0)+" real s) · "+
-     (st.settled?"<span class='chip ok'>Settled</span>":"<span class='chip wait'>Not settled yet</span>")+
-     " <span class='chip lock'>Sliders locked</span></p>"+
-     "<p style='font-weight:700;margin:.2rem 0'>Baseline top "+fmt(st.base[0],2)+" · bottom "+fmt(st.base[1],2)+" °C → now top <b>"+fmt(st.plant.top,2)+"</b> · bottom <b>"+fmt(st.plant.bot,2)+"</b> °C.</p>"+
-     "<div class='ws-actions'><button class='primary' id='recordBtn' "+(rec?"":"disabled")+">Record temperatures</button>"+
-     "<span>"+(rec?(st.settled?"Settled — record when ready. Waiting gave a gain accurate enough to pass the check.":
-       "Record unlocked at 75 plant-seconds (25 real seconds) — the gain is now accurate enough to pass the check. Auto-record at 90 plant-seconds (30 real seconds)."):
-       "Record unlocks when settled or at 75 plant-seconds ("+Math.ceil((STEP_RECORD_T-st.t)/TIME_SCALE-1e-6)+" real seconds to go) — waiting lets both temperatures settle so the measured gain is accurate enough to pass the check. Auto-record at 90 plant-seconds (30 real seconds).")+"</span></div>";
-  }else if(ss.phase==="entry"){
-    var cap=ss.captured[ss.test];
-    h+="<table class='ws'><tr><th></th><th>Baseline</th><th>Final (captured)</th><th>ΔT</th><th>Gain = ΔT ÷ 20</th></tr>"+
-     "<tr><th>Top</th><td>"+fmt(st.base[0],2)+"</td><td>"+fmt(cap[0],2)+"</td><td>"+signed(cap[0]-st.base[0],2)+"</td><td>"+gainInput("gainTop","Top gain from "+valveName,ss.entered[ss.test]?ss.entered[ss.test][0]:null)+"</td></tr>"+
-     "<tr><th>Bottom</th><td>"+fmt(st.base[1],2)+"</td><td>"+fmt(cap[1],2)+"</td><td>"+signed(cap[1]-st.base[1],2)+"</td><td>"+gainInput("gainBot","Bottom gain from "+valveName,ss.entered[ss.test]?ss.entered[ss.test][1]:null)+"</td></tr></table>"+
-     "<div class='prompt' id='gainPrompt' hidden></div>"+
-     "<div class='ws-actions'><button class='primary' id='checkBtn'>Check my gains</button>"+
-     (ss.retests[ss.test]<1?"<button id='retestBtn'>Retest this valve (once)</button>":"")+
-     "<button id='skipBtn'>Use fallback column instead</button></div>";
-  }else{ /* complete */
-    var ms=matrixState;
-    h+="<div class='matrix-pair'>"+matrixTable(ms.entered,"You entered")+
-      matrixTable(ms.used,"Used for Round 3")+"</div>"+
-      "<p style='font-weight:700;margin:.4rem 0'>"+
-      (ms.source==="MEASURED"?"Measured matrix. Closest Matrix error is judged against the true matrix at the awards. ":
-       ms.source==="PARTIAL"?"Partial matrix — fallback column labelled, not eligible for Closest Matrix. ":
-       "Fallback matrix — you did not measure; not eligible for Closest Matrix. ")+
-      (ms.intervened?"Guardrails tempered/clamped your matrix so the decoupler stays stable (entered vs used above).":"Guardrail check passed — entered = used.")+"</p>"+
-      "<div class='ws-actions'><span>Matrix saved. Wait for your instructor to arm Round 3.</span></div>";
-  }
-  el.innerHTML=h;
-  var b;
-  if(b=$("stepBtn"))b.addEventListener("click",startStepTest);
-  if(b=$("recordBtn"))b.addEventListener("click",function(){recordStepTest(stepState.st);enterEntry();});
-  if(b=$("checkBtn"))b.addEventListener("click",checkGains);
-  ["gainTop","gainBot"].forEach(function(id){var inp=$(id);
-    if(inp)inp.addEventListener("keydown",function(ev){
-      if(ev.key==="Enter"){ev.preventDefault();checkGains();}});});
-  ["gainTop","gainBot"].forEach(function(id){var inp=$(id);
-    if(inp)inp.addEventListener("keydown",function(ev){
-      if(ev.key==="Enter"){ev.preventDefault();checkGains();}});});
-  if(b=$("retestBtn"))b.addEventListener("click",function(){
-    stepState.retests[stepState.test]++;
-    stepState.st=makeStepTest(stepState.test);
-    stepState.phase="ready";buildStepControls();renderAll();});
-  if(b=$("skipBtn"))b.addEventListener("click",function(){
-    stepState.columns[stepState.test]=null;advanceStepTest();});
-  applyStepControlState();
-}
-function startStepTest(){
-  if(!controlsLive()||stepState.phase!=="ready")return;
-  var ss=stepState;ss.st.started=true;ss.phase="running";
-  series=[{t:0,top:TT0,bot:TB0,spTop:TT0,spBot:TB0}];lastSample=0;
-  stepStamp=performance.now()-ss.st.t*1000/TIME_SCALE;
-  hideBanner();
-  $("brakeLine").innerHTML="Test "+(ss.test+1)+" running — sliders locked, other valve held. Watch both temperatures settle; Record unlocks when settled or at 75 plant-seconds (25 real seconds), so the gain is accurate enough to pass.";
-  buildStepControls();renderAll();saveLocal();
-  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
-}
-function enterEntry(){
-  var ss=stepState;ss.captured[ss.test]=ss.st.final.slice();
-  ss.phase="entry";
-  $("brakeLine").innerHTML="Recorded at "+fmt(ss.st.recordT,0)+" plant-seconds. Enter each gain to 2 decimal places: gain = ΔT ÷ 20, sign included.";
-  buildStepControls();renderAll();saveLocal();
-  var inp=$("gainTop");if(inp&&controlsLive())inp.focus();
-}
-function checkGains(){
-  if(!controlsLive())return;
-  var ss=stepState;
-  function parseGain(v){v=String(v).trim().replace(/\u2212/g,"-");
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(v)?parseFloat(v):NaN;}
-  var entered=[parseGain($("gainTop").value),parseGain($("gainBot").value)];
-  ss.entered[ss.test]=entered;
-  var chk=checkColumn(ss.st,entered);
-  var prompt=$("gainPrompt");
-  ["gainTop","gainBot"].forEach(function(id,i){
-    var bad=chk.errors.some(function(e){return e.row===i;});
-    $(id).className=bad?"bad":"good";
-  });
-  if(!chk.ok){
-    var msgs=chk.errors.map(function(e){
-      var end=e.row===0?"Top":"Bottom";
-      if(e.kind==="blank")return end+": enter a gain (ΔT ÷ 20).";
-      if(e.kind==="sign")return end+": check the sign — which way did the temperature move?";
-      return end+": that does not match the temperatures you recorded — check your arithmetic/sign.";
-    });
-    prompt.hidden=false;prompt.className="prompt";
-    prompt.textContent=msgs.join(" ");
-    announce(prompt.textContent);
-    return;
-  }
-  prompt.hidden=false;prompt.className="prompt ok";
-  prompt.textContent="Matches your recorded temperatures.";
-  ss.columns[ss.test]=entered;
-  document.querySelectorAll("#worksheetBlock button").forEach(function(b){b.disabled=true;});
-  saveLocal();
-  var tok=++advanceToken;
-  setTimeout(function(){if(tok===advanceToken&&stage==="step"&&phase==="running")advanceStepTest();},450);
-}
-function advanceStepTest(){
-  var ss=stepState;
-  if(ss.test===0){
-    ss.test=1;ss.st=makeStepTest(1);ss.phase="ready";
-    showBanner("Test 1 done — now the steam valve",
-      "Plant reset to 35/38%, 76/104 °C. Baseline captured. Step steam +20 (38 → 58%) and watch both ends settle.",
-      STANDBY["step"].details,false);
-    $("brakeLine").innerHTML="Test 2 ready — press <b>Step steam +20</b> in the worksheet.";
-    buildStepControls();renderAll();saveLocal();
-  }else{
-    finishStepTest();
-  }
-}
-function finishStepTest(){
-  var ss=stepState;
-  var c0=ss.columns[0],c1=ss.columns[1];
-  var entered=[[c0?c0[0]:FALLBACK[0][0],c1?c1[0]:FALLBACK[0][1]],
-               [c0?c0[1]:FALLBACK[1][0],c1?c1[1]:FALLBACK[1][1]]];
-  var source=c0&&c1?"MEASURED":(c0||c1)?"PARTIAL":"FALLBACK";
-  var gr=guardrail(entered);
-  matrixState={entered:entered,used:gr.matrix,source:source,
-    intervened:gr.intervened,clamped:gr.clamped,
-    error:source==="MEASURED"?matrixError(entered):null};
-  ss.phase="complete";
-  saveMatrix();
-  showBanner(source==="MEASURED"?"Your measured matrix":
-      source==="PARTIAL"?"Partial matrix — fallback column":"Fallback matrix",
-    "Round 3's decoupler will be built from the <b>used</b> matrix in the worksheet. "+
-    (gr.intervened?"Your matrix was near-singular or out of range; cross-terms were tempered / magnitudes clamped so the decoupler stays stable. Entered vs used are shown side by side.":
-     "No guardrail changes were needed."),
-    "<b>Source</b> "+source+
-    "<br>Closest Matrix is judged at the awards. Next: Round 3, identical targets.",false);
-  $("brakeLine").innerHTML="Matrix in. Wait for your instructor to arm Round 3.";
-  $("hubLink").hidden=false;
-  buildStepControls();renderAll();saveLocal();
-  announce("Step test complete. "+source+" matrix.");
-}
-
 /* ---- Classroom lifecycle (Unit 210 pattern) ----
    Activity "distillation", unit 300. Heats: 1 MANUAL, 2 AUTO PAIRED,
    2.5 step-test stage (unscored, 360 s), 3 AUTO DECOUPLED; scored
@@ -1591,40 +1324,6 @@ function restoreGame(saved){
   if(g.heat===3&&g.matrixUsed)g.kinv=kinv(g.matrixUsed).inv;
   return g;
 }
-function serializeStep(ss){
-  return{test:ss.test,phase:ss.phase,columns:ss.columns,
-    captured:ss.captured,retests:ss.retests,entered:ss.entered,
-    st:{valve:ss.st.valve,t:ss.st.t,started:ss.st.started,
-      recorded:ss.st.recorded,base:ss.st.base,final:ss.st.final,
-      recordT:ss.st.recordT||0,hist:ss.st.hist.slice(-2000),
-      plant:{dem:ss.st.plant.dem,lag:ss.st.plant.lag,stem:ss.st.plant.stem,
-        x:ss.st.plant.x,buf:ss.st.plant.buf,load:ss.st.plant.load,
-        travel:ss.st.plant.travel,top:ss.st.plant.top,bot:ss.st.plant.bot}}};
-}
-function restoreStep(saved){
-  if(!saved||!saved.st)return null;
-  var ss=newStepState();
-  ss.test=saved.test===1?1:0;ss.phase=saved.phase||"ready";
-  ss.columns=saved.columns||[null,null];
-  ss.captured=saved.captured||[null,null];
-  ss.retests=saved.retests||[0,0];
-  ss.entered=saved.entered||[null,null];
-  var st=makeStepTest(ss.test),sv=saved.st;
-  st.t=Math.max(0,+sv.t||0);st.started=!!sv.started;
-  st.recorded=!!sv.recorded;st.base=sv.base||[TT0,TB0];
-  st.final=sv.final||null;st.recordT=sv.recordT||0;
-  if(Array.isArray(sv.hist)&&sv.hist.length)st.hist=sv.hist;
-  if(sv.plant){
-    var p=st.plant;
-    ["dem","stem","lag","x","buf"].forEach(function(f){
-      if(Array.isArray(sv.plant[f]))p[f]=sv.plant[f];});
-    p.load=+sv.plant.load||p.load;p.travel=+sv.plant.travel||0;
-    p.top=TT0+p.x[0][0]+p.x[0][1];p.bot=TB0+p.x[1][0]+p.x[1][1];
-  }
-  st.settled=stepTestSettled(st);
-  ss.st=st;
-  return ss;
-}
 function saveLocal(){
   if(TEST||spectator||!roundKey)return;
   if(phase==="locked"||phase==="standby")return;
@@ -1737,31 +1436,7 @@ function tick(now){
     return;
   }
   if(phase!=="running")return;
-  if(stage==="step"){
-    /* 6-minute activity timeout: incomplete matrix -> partial/fallback. */
-    if(stepState.phase!=="complete"&&elapsedNow()>=stepDuration()){
-      if(stepState.phase==="running"&&!stepState.st.recorded){
-        recordStepTest(stepState.st);
-        stepState.captured[stepState.test]=stepState.st.final.slice();
-      }
-      finishStepTest();
-      return;
-    }
-    if(stepState.phase==="running"){
-      var target=(now-stepStamp)/1000*TIME_SCALE; /* plant-s */
-      while(stepState.st.t+DT<=target+1e-9&&!stepState.st.recorded){
-        stepStepTest(stepState.st,DT);
-        sampleSeries(stepState.st.t,stepState.st.plant.top,
-          stepState.st.plant.bot,TT0,TB0);
-      }
-      renderAll();
-      if(stepState.st.recorded){enterEntry();return;}
-      if(now-liveMsgAt>500){liveMsgAt=now;renderWorksheet();
-        applyStepControlState();}
-    }
-    raf=requestAnimationFrame(tick);
-    return;
-  }
+
   /* Wall-clock integration in fixed substeps: a hidden/backgrounded
      tab does not pause the process; catch-up runs missed substeps
      with demand held. */
@@ -2348,21 +2023,7 @@ if(TEST){
   if(ph==="standby"){applyConfig(config);}
   else{
     stage=round;roundKey="test-round";enteredRound="test-round";
-    if(round==="step"){
-      stepState=newStepState();game=null;
-      series=[{t:0,top:TT0,bot:TB0,spTop:TT0,spBot:TB0}];
-      lastSample=0;lastReportSample=0;buildControls();
-      phase="running";$("banner").hidden=true;
-      stepState.st.started=true;stepState.phase="running";
-      stepStamp=performance.now();
-      while(stepState.st.t+DT<=tEnd+1e-9&&!stepState.st.recorded){
-        stepStepTest(stepState.st,DT);
-        sampleSeries(stepState.st.t,stepState.st.plant.top,
-          stepState.st.plant.bot,TT0,TB0);
-      }
-      if(stepState.st.recorded)enterEntry();
-      else{buildStepControls();renderAll();}
-    }else{
+{
       game=freshGame(round,[0,0,0]);
       series=[{t:0,top:TT0,bot:TB0,spTop:TT0,spBot:TB0}];
       lastSample=0;lastReportSample=0;buildControls();syncTuningControls();
@@ -2402,16 +2063,7 @@ if(TEST){
       spectator:spectator,report:reportData()};},
     setValves:function(r,s2){if(game)game.manDem=[r,s2];},
     advance:function(sec){
-      if(stage==="step"&&stepState&&stepState.phase==="running"){
-        var endT=stepState.st.t+sec;
-        while(stepState.st.t+DT<=endT+1e-9&&!stepState.st.recorded){
-          stepStepTest(stepState.st,DT);
-          sampleSeries(stepState.st.t,stepState.st.plant.top,
-            stepState.st.plant.bot,TT0,TB0);
-        }
-        if(stepState.st.recorded)enterEntry();
-        else{renderWorksheet();applyStepControlState();renderAll();}
-      }else if(game){advanceTo(Math.min(DUR,game.t+sec));
+      if(game){advanceTo(Math.min(DUR,game.t+sec));
         if(game.done)finishHeat();else renderAll();}
     }};
 }else{

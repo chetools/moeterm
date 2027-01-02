@@ -399,7 +399,7 @@
     display: inline-block; width: 19ch; min-height: 1.45em;
     white-space: nowrap; font-variant-numeric: tabular-nums; }
   .activity-controls .stage-btn { flex: 0 1 17rem; white-space: nowrap; }
-  .activity-controls .btn-unleash { flex: 0 1 15rem; white-space: nowrap;
+  .activity-controls .btn-enable { flex: 0 1 15rem; white-space: nowrap;
     background: linear-gradient(90deg, #b97d00, #5b4a8a); color: #fff;
     border: 2px solid #5b4a8a; font-weight: 900; }
   #piUnleashBtn { background: linear-gradient(90deg, #b97d00, #5b4a8a);
@@ -792,13 +792,13 @@
     background: #e8e8e8; color: #3d3d3d; border-color: #9a9a9a;
   }
   #piPanel .activity-controls{flex-wrap:wrap;align-items:center;}
-  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;}
   #piPanel .submitted-count{flex:0 0 auto;white-space:nowrap;}
   #piPanel .stage-btn{flex:0 1 auto;white-space:nowrap;font-size:.78rem;padding:.3rem .45rem;}
-  #piPanel .btn-unleash{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
+  #piPanel .btn-enable{flex:0 0 auto;white-space:nowrap;font-size:.82rem;padding:.3rem .6rem;}
   #piPanel .submitted-count{width:auto;flex:0 0 auto;}
   @media (max-width:1320px){#piPanel .stage-btn{font-size:.7rem;padding:.25rem .3rem;}
-   #piPanel .btn-unleash{font-size:.74rem;padding:.25rem .4rem;}
+   #piPanel .btn-enable{font-size:.74rem;padding:.25rem .4rem;}
    #piPanel .submitted-count{font-size:.8rem;}}
 .phase-badge { display: inline-flex; align-items: center; height: 24px; min-width: 92px; justify-content: center; padding: 0 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
 </style>
@@ -920,7 +920,7 @@
         snapshots the results and awards before anything can overwrite them.
         The 7-step interactive sequence runs top-to-bottom: Unit 100
         Rounds 1–4, Unit 110 Rounds 1–2, then Unit 200 Stages 1–4 with the
-        Final Boss unleash in Stage 4. Units 210 and 300 follow below.</p>
+        MPC Benchmark enable in Stage 4. Units 210 and 300 follow below.</p>
       <div id="snapshotError" role="alert" hidden></div>
       <div id="unknownRecovery" class="activity-row" role="alert" hidden></div>
       <div class="activity-list" id="activityList">
@@ -933,12 +933,12 @@
         <div class="activity-head">
           <div class="activity-unit">UNIT 200</div>
           <div>
-            <div class="activity-title">PI tuning — 4 instructor stages + Showdown</div>
+            <div class="activity-title">PI tuning — 4 instructor stages + Comparison Run</div>
             <div class="activity-sub" id="piStatus">Locked. Arm Stage 1 when the
               class is ready; students experiment freely, then submit one
               K<sub>c</sub> + τ<sub>I</sub> scored on both tests. Stage 4 races
-              the room's top student against autotune — then you unleash
-              the Final Boss: MPC.</div>
+              the room's top student against autotune — then you enable
+              the MPC Benchmark: MPC.</div>
           </div>
           <span class="activity-state" id="piState">LOCKED</span>
         </div>
@@ -948,8 +948,8 @@
           <button type="button" class="stage-btn" id="piStage1Btn" aria-pressed="false">Stage 1 · Lagged P-Only (find Ku)</button>
           <button type="button" class="stage-btn" id="piStage2Btn" aria-pressed="false">Stage 2 · Lagged Manual PI</button>
           <button type="button" class="stage-btn" id="piStage3Btn" aria-pressed="false">Stage 3 · IMC Starter + Fine-Tune</button>
-          <button type="button" class="stage-btn" id="piStage4Btn" aria-pressed="false">Stage 4 · Showdown</button>
-          <button type="button" class="primary btn-unleash" id="piUnleashBtn">Unleash Final Boss: MPC</button>
+          <button type="button" class="stage-btn" id="piStage4Btn" aria-pressed="false">Stage 4 · Comparison Run</button>
+          <button type="button" class="primary btn-enable" id="piUnleashBtn">Enable MPC Benchmark: MPC</button>
           <span class="submitted-count" id="piSubmittedCount" aria-live="polite"></span>
           <span class="controls-break" aria-hidden="true"></span>
           <button type="button" id="piSubmitBtn">Close experiment → submissions</button>
@@ -957,7 +957,7 @@
           <button type="button" id="piReopenBtn">Reopen experiment</button>
           <label>Competitor K<sub>c</sub> <input id="piCompKc" type="number" min="0" max="30" step="0.05" value="1.9" style="width:5.5rem"></label>
           <label>Competitor τ<sub>I</sub> (s) <input id="piCompTauI" type="number" min="3" max="180" step="1" value="9" style="width:5.5rem"></label>
-          <button type="button" id="piRematchBtn">Arm rematch (send competitor tuning)</button>
+          <button type="button" id="piRematchBtn">Arm second run (send competitor tuning)</button>
           <span class="controls-break" aria-hidden="true"></span><button type="button" class="danger" id="piEndBtn" style="margin-left:auto;">End / abort competition</button>
         </div>
         <div id="piCompetitorInfo" class="activity-sub" aria-live="polite"></div>
@@ -3872,7 +3872,7 @@ function buildActivityRows() {
       submitted, practiceToggle });
   }
   // 7-step sequence order top-to-bottom: U100 R1-R4, U110 R1-R2
-  // (+ teacher drain panel), U200 Stages 1-4 (+ Unleash), then
+  // (+ teacher drain panel), U200 Stages 1-4 (+ Enable), then
   // Units 210/300. The PI and drain panels are static HTML after
   // the list; move them into sequence position once rows exist.
   const piPanel = document.getElementById("piPanel");
@@ -4798,7 +4798,7 @@ function updatePiPanel() {
           `competition is not in a phase where this step is ` +
           `available (state: ${st}).`
       : null, consoleBusy() ? "busy" : null); };
-  // Stage arm buttons + Final Boss unleash: gated with a visible
+  // Stage arm buttons + MPC Benchmark enable: gated with a visible
   // reason (aria-disabled + title), never silently disabled.
   for (let n = 1; n <= 4; n++) {
     const btn = document.getElementById(`piStage${n}Btn`);
@@ -4815,10 +4815,10 @@ function updatePiPanel() {
   const unleashBtn = document.getElementById("piUnleashBtn");
   if (unleashBtn) {
     unleashBtn.textContent = config.finalBoss === true && stage === 4
-      ? "Final Boss MPC unleashed ✓" : "Unleash Final Boss: MPC";
+      ? "MPC Benchmark MPC enabled ✓" : "Enable MPC Benchmark: MPC";
     gateButton(unleashBtn,
       consoleBusy() ? "busy"
-      : busy ? "Unleash NOT applied: the console is not ready " +
+      : busy ? "Enable NOT applied: the console is not ready " +
           "(projector, pending snapshot, or clock)."
       : piUnleashGateReason(), consoleBusy() ? "busy" : null);
   }
@@ -4873,16 +4873,16 @@ function updatePiPanel() {
       document.getElementById("piCompTauI").value = config.competitorTauI;
     if (status) status.textContent = stage === 4
       ? (config.finalBoss === true
-          ? "Stage 4 Showdown · Act 2 — Final Boss MPC is unleashed: top student vs autotune vs MPC."
-          : "Stage 4 Showdown · Act 1 — top student vs Autotuned PI. Unleash the Final Boss when the class is ready.")
+          ? "Stage 4 Comparison Run · Act 2 — MPC Benchmark MPC is enabled: top student vs autotune vs MPC."
+          : "Stage 4 Comparison Run · Act 1 — top student vs Autotuned PI. Enable the MPC Benchmark when the class is ready.")
       : {
         experiment: `Stage ${stage ?? "—"} experiment open — unlimited trials. ` +
           (stage === 1
             ? "P-only: find Ku, nothing to submit yet. Arm Stage 2 when ready."
             : "Close the experiment when the class is ready to submit."),
         submit: `Submissions open — ${ranked.length} valid submitted. Resubmission allowed until you close.`,
-        reveal: "Submissions closed and snapshotted. Arm Stage 4 Showdown to race the top student.",
-        rematch: `Rematch armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
+        reveal: "Submissions closed and snapshotted. Arm Stage 4 Comparison Run to race the top student.",
+        rematch: `Second Run armed — competitor K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s sent to student laptops.`,
       }[st];
     if (compInfo) compInfo.textContent = stage !== 4
       ? (config.competitorName
@@ -4891,14 +4891,14 @@ function updatePiPanel() {
       : config.competitorName
         ? `Top student: ${config.competitorName} ` +
           `(K_c ${config.competitorKc}, τ_I ${config.competitorTauI} s) ` +
-          `vs Autotuned PI${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
+          `vs Autotuned PI${config.finalBoss === true ? " vs MPC Benchmark MPC" : ""}.`
         : submittedX > 0
           ? `${submittedX} submitted — top student is set from the ` +
             `recorded submissions; autotune races them` +
-            `${config.finalBoss === true ? " vs Final Boss MPC" : ""}.`
-          : "No submitted tuning yet — competitor unset. The Showdown " +
+            `${config.finalBoss === true ? " vs MPC Benchmark MPC" : ""}.`
+          : "No submitted tuning yet — competitor unset. The Comparison Run " +
             "has no top student until a submission exists; autotune " +
-            "still races, and the Final Boss can still be unleashed.";
+            "still races, and the MPC Benchmark can still be enabled.";
   } else {
     if (counter) counter.textContent = "";
     if (compInfo) compInfo.textContent = "";
@@ -4929,9 +4929,9 @@ function updatePiPanel() {
       : stage === 2 ? "Stage 2 · Lagged Manual PI — tune K_c and τ_I, then submit."
       : stage === 3 ? "Stage 3 · IMC Starter — load model-based values, fine-tune."
       : stage === 4 && st === "rematch"
-        ? "Rematch — retuning locally against the competitor tuning."
+        ? "Second Run — retuning locally against the competitor tuning."
       : stage === 4 && config.finalBoss === true
-        ? "Stage 4 Act 2 — Watch MPC: Final Boss unleashed vs top student vs autotune."
+        ? "Stage 4 Act 2 — Watch MPC: MPC Benchmark enabled vs top student vs autotune."
       : stage === 4
         ? "Stage 4 Act 1 · Reveal — top student vs Autotuned PI."
       : `Unit 200 ${st}.`;
@@ -4939,7 +4939,7 @@ function updatePiPanel() {
   }
   // UX-016: subtitle never stale under the stage badge.
   if (status && mine && st === "rematch")
-    status.textContent = "Stage 4 · Rematch armed — competitor " +
+    status.textContent = "Stage 4 · Second Run armed — competitor " +
       `K_c ${config.competitorKc}, tauI ${config.competitorTauI} s ` +
       "sent to student laptops.";
 }
@@ -4976,13 +4976,13 @@ function piStageGateReason(n) {
 function piUnleashGateReason() {
   const st = roundState();
   if (config.activeActivity !== "pi-tuning" || +config.heat !== 4)
-    return "Unleash NOT applied: arm Stage 4 · Showdown first — " +
-      "the Final Boss only enters in Stage 4.";
+    return "Enable NOT applied: arm Stage 4 · Comparison Run first — " +
+      "the MPC Benchmark only enters in Stage 4.";
   if (!["reveal", "rematch"].includes(st))
-    return `Unleash NOT applied: Stage 4 is in ${st}, not the ` +
-      `Showdown reveal.`;
+    return `Enable NOT applied: Stage 4 is in ${st}, not the ` +
+      `Comparison Run reveal.`;
   if (config.finalBoss === true)
-    return "Final Boss MPC is already unleashed.";
+    return "MPC Benchmark MPC is already enabled.";
   return null;
 }
 async function piTransition(to, patch = {}, opts = {}) {
@@ -5113,7 +5113,7 @@ async function piRevealInner() {
     return true;
   } catch (err) { showActionError(err); return false; }
 }
-const piRematch = () => withConsoleAction("Arm rematch", async () => {
+const piRematch = () => withConsoleAction("Arm second run", async () => {
   const kc = Number(document.getElementById("piCompKc").value);
   const tauI = Number(document.getElementById("piCompTauI").value);
   if (!validTuning(kc, tauI) || tauI < 3) { // rules: competitorTauI>=3
@@ -5129,8 +5129,8 @@ const piRematch = () => withConsoleAction("Arm rematch", async () => {
       competitorKc: kc, competitorTauI: tauI,
       competitorName: top && +top.kc === kc && +top.tauI === tauI
         ? top.name : null,
-      // Rematch follows the Showdown; it does not re-lock a boss
-      // the instructor already unleashed.
+      // Second Run follows the Comparison Run; it does not re-lock a boss
+      // the instructor already enabled.
       finalBoss: config.finalBoss === true });
   } catch (err) { showActionError(err); }
 });
@@ -5179,8 +5179,8 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
       +config.heat === 4 &&
       ["reveal", "rematch"].includes(roundState())) {
     showActionNotice(config.finalBoss === true
-      ? "Stage 4 Showdown already armed — Act 2 Final Boss stays unleashed."
-      : "Stage 4 Showdown already armed — nothing changed.");
+      ? "Stage 4 Comparison Run already armed — Act 2 MPC Benchmark stays enabled."
+      : "Stage 4 Comparison Run already armed — nothing changed.");
     return;
   }
   const a = registry.find((x) => x.id === "pi-tuning");
@@ -5240,34 +5240,34 @@ const piArmStage = (n) => withConsoleAction(`Arm Stage ${n}`, async () => {
       piCompetitorPrefillRound = config.roundId;
       document.getElementById("piCompKc").value = top.kc;
       document.getElementById("piCompTauI").value = top.tauI;
-      showActionNotice(`Stage 4 Showdown armed — top student ` +
+      showActionNotice(`Stage 4 Comparison Run armed — top student ` +
         `${top.name} (K_c ${top.kc}, τ_I ${top.tauI} s) vs ` +
-        `Autotuned PI. Unleash the Final Boss when ready.`);
+        `Autotuned PI. Enable the MPC Benchmark when ready.`);
     } else if (n === 4) {
-      showActionNotice("Stage 4 Showdown armed — no submitted " +
+      showActionNotice("Stage 4 Comparison Run armed — no submitted " +
         "tuning yet, so the competitor is unset (no top student " +
-        "in Act 1). Autotune still races; the Final Boss can " +
-        "still be unleashed.");
+        "in Act 1). Autotune still races; the MPC Benchmark can " +
+        "still be enabled.");
     }
   } catch (err) { showActionError(err); }
   updateActivityStates();
 });
-const piUnleash = () => withConsoleAction("Unleash Final Boss", async () => {
+const piUnleash = () => withConsoleAction("Enable MPC Benchmark", async () => {
   if (PROJECTOR || pendingSnapshot) return;
   const reason = piUnleashGateReason();
   if (reason) { showActionError(localRefusal(reason)); return; }
   clearActionError();
   try {
     const captured = captureConfigIdentity();
-    if (!await configStillMatches("Unleash Final Boss", (freshCfg) =>
+    if (!await configStillMatches("Enable MPC Benchmark", (freshCfg) =>
         freshCfg.activeActivity === "pi-tuning" &&
         +freshCfg.heat === 4 &&
         ["reveal", "rematch"].includes(freshState(freshCfg)) &&
         freshCfg.finalBoss !== true &&
         (freshCfg.roundId || null) === captured.roundId)) return;
     await writeConfig({ finalBoss: true });
-    showActionNotice("Final Boss unleashed — MPC joins the " +
-      "Showdown on every student screen.");
+    showActionNotice("MPC Benchmark enabled — MPC joins the " +
+      "Comparison Run on every student screen.");
   } catch (err) { showActionError(err); }
   updateActivityStates();
 });

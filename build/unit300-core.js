@@ -29,9 +29,6 @@
    award-late line = ~3.3 wall-s). */
 var DUR=130, DT=0.05, STEP_T=10, REV_T=68, EXTRA_T=98, SCORE_A=3.2, BAND=0.5;
 var TIME_SCALE=3, WALL_DUR=DUR/TIME_SCALE;
-var STEP_RECORD_T=75, STEP_AUTO_T=90;
-var STEP_RECORD_WALL=STEP_RECORD_T/TIME_SCALE;
-var STEP_AUTO_WALL=STEP_AUTO_T/TIME_SCALE;
 var R0=35, S0=38, TT0=76, TB0=104;
 var K=[[-0.20,0.18],[-0.15,0.22]];
 var TAU=[[12,18],[22,14]], THETA=[[2,5],[7,3]];
@@ -274,68 +271,6 @@ function recoveryMetric(g){
     (g.purPeakTop-79)/3,(101-g.purMinBot)/3,(g.purPeakBot-109)/3);
   return Math.min(1,Math.max(0,r));
 }
-/* ---- Step-test activity core (spec S3) ---- */
-function makeStepTest(valve){ /* valve 0 reflux, 1 steam */
-  var p=makePlant();
-  return{valve:valve,plant:p,t:0,started:false,recorded:false,
-    base:[TT0,TB0],final:null,hist:[{t:0,top:TT0,bot:TB0}],
-    deltaU:20,settled:false};
-}
-function stepStepTest(st,dt){
-  dt=dt||DT;
-  if(st.recorded)return st;
-  var dem=[R0,S0];
-  if(st.started)dem[st.valve]+=20;
-  st.plant.dem=dem;
-  stepPlant(st.plant,dt);
-  st.t+=dt;
-  st.hist.push({t:st.t,top:st.plant.top,bot:st.plant.bot});
-  if(st.hist.length>4000)st.hist.splice(0,1000);
-  st.settled=stepTestSettled(st);
-  if(st.started&&st.t>=STEP_AUTO_T-1e-9)recordStepTest(st);
-  return st;
-}
-function avgWindow(st,seconds){
-  var t1=st.t,t0=t1-seconds,top=0,bot=0,n=0;
-  for(var i=st.hist.length-1;i>=0;i--){
-    var h=st.hist[i];
-    if(h.t<t0-1e-9)break;
-    top+=h.top;bot+=h.bot;n++;
-  }
-  if(!n)return[st.plant.top,st.plant.bot];
-  return[top/n,bot/n];
-}
-function stepTestSettled(st){
-  if(!st.started||st.t<10)return false;
-  var past=null;
-  for(var i=st.hist.length-1;i>=0;i--){
-    if(st.hist[i].t<=st.t-10+1e-9){past=st.hist[i];break;}
-  }
-  if(!past)return false;
-  var dtv=st.t-past.t;
-  return Math.abs((st.plant.top-past.top)/dtv)<0.008&&
-         Math.abs((st.plant.bot-past.bot)/dtv)<0.008;
-}
-function recordStepTest(st){
-  if(st.recorded)return st;
-  st.final=avgWindow(st,5);
-  st.recorded=true;st.recordT=st.t;
-  return st;
-}
-/* Validate entered gains for one test column against captured data.
-   Returns {ok, errors:[...], expected:[gTop,gBot]}. */
-function checkColumn(st,entered){
-  var expected=[(st.final[0]-st.base[0])/20,(st.final[1]-st.base[1])/20];
-  var signs=st.valve===0?[-1,-1]:[1,1];
-  var errors=[];
-  for(var i=0;i<2;i++){
-    var v=entered[i];
-    if(v===null||v===undefined||isNaN(v)){errors.push({row:i,kind:"blank"});continue;}
-    if(v*signs[i]<=0){errors.push({row:i,kind:"sign"});continue;}
-    if(Math.abs(v-expected[i])>0.01)errors.push({row:i,kind:"mismatch"}); /* 2027-01-01: 0.03->0.01 so a shared true matrix fails an early (50 s) record; honest 2dp arithmetic from 2dp captured temps errs <=0.006 */
-  }
-  return{ok:errors.length===0,errors:errors,expected:expected};
-}
 function matrixError(m){ /* relative Frobenius vs true (Closest Matrix) */
   var num=0,den=0;
   for(var i=0;i<2;i++)for(var j=0;j<2;j++){
@@ -347,13 +282,9 @@ function matrixError(m){ /* relative Frobenius vs true (Closest Matrix) */
 
 /* ---- Adapter exports (roster/console API, unit210-core pattern) ---- */
 export { stepGame, scores, settleMetric, recoveryMetric, guardrail,
-  makeStepTest, stepStepTest, recordStepTest, checkColumn, matrixError };
+  matrixError };
 export const CORE_DUR = DUR, CORE_DT = DT;
 export const CORE_TIME_SCALE = TIME_SCALE, CORE_WALL_DUR = WALL_DUR;
-export const CORE_STEP_RECORD_T = STEP_RECORD_T;
-export const CORE_STEP_AUTO_T = STEP_AUTO_T;
-export const CORE_STEP_RECORD_WALL = STEP_RECORD_WALL;
-export const CORE_STEP_AUTO_WALL = STEP_AUTO_WALL;
 export const wallToSim = (wallS) => wallS * TIME_SCALE;
 export const simToWall = (simS) => simS / TIME_SCALE;
 export function validJitter(raw) {
