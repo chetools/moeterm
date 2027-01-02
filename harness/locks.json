@@ -1,0 +1,18 @@
+{
+  "base_sha": "adcd994349ceb83eede1a9c324435756ca295998",
+  "baseline_tag": "single-tank-baseline-20270102-modular",
+  "branch": "feat/two-tank-redesign",
+  "locks": {
+    "activities_single_source": "build/activities.js",
+    "units": [100, 200, 210, 300],
+    "unit100_rounds": ["R1 Manual", "R2 Manual + Lag", "R3 Manual + Lag + Measured Drain", "R4 P-only", "R5 PI"],
+    "unit300_rounds": ["R1 Manual", "R2 Two Independent PI Loops", "R3 Coordinated / Decoupled PI Controller"],
+    "teacher_top_bar_max_vh_pct": 10,
+    "student_armed_strip_non_occluding": true,
+    "p_only_tau_I": "Infinity",
+    "reaction_delay_s": [0.7, 1.0],
+    "reachable_Ku_min_clean_cycles": 4,
+    "drain_sound_wired_to": "unit100 R3"
+  },
+  "pre_existing_failures": {"count_at_baseline": 12, "triage": "update-or-retire-if-asserts-deleted-feature else keep"}
+}

@@ -1,0 +1,7 @@
+{
+  "description": "Literals allowed to appear outside build/activities.js (tests, harness, documentation). Runtime code must read unit IDs, titles, round order, and descriptions from build/activities.js.",
+  "allowed_literals": ["100", "200", "210", "300"],
+  "allowed_files": ["build/tests/", "harness/"],
+  "banned_copy": ["Final Boss", "unleash", "showdown", "rematch", "boss fight", "crush", "epic", "hack", "secret", "magic", "ghost traces"],
+  "banned_section_labels": ["Beat", "Beats"]
+}
