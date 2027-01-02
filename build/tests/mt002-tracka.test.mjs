@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const pagePath = process.env.MT002_UNIT210_HTML ||
   fileURLToPath(new URL("../unit210.html", import.meta.url));
-const html = readFileSync(pagePath, "utf8");
+const html = readFileSync(pagePath, "utf8") + readFileSync(fileURLToPath(new URL("../unit210/app.js", import.meta.url)), "utf8") + readFileSync(fileURLToPath(new URL("../unit210/early.js", import.meta.url)), "utf8") + readFileSync(fileURLToPath(new URL("../unit210/unit210.css", import.meta.url)), "utf8"); // MT-017 split: code moved to build/unit210/*
 
 test("finished banner appends a computed biggest-loss tip", () => {
   assert.match(html, /function finishTip\(sc\)/);
